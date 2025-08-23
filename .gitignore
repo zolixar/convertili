@@ -1,0 +1,43 @@
+# Chrome Extension Development
+*.crx
+*.pem
+key.pem
+
+# API Keys (if stored in files)
+config.json
+.env
+api-key.txt
+
+# Development files
+.vscode/
+.idea/
+*.log
+debug.log
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Node.js (if using build tools)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Package files
+*.zip
+*.tar.gz
+
+# Temporary files
+temp/
+tmp/
+*.tmp
+
+# Test files
+test-pages/
+mock-data/

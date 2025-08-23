@@ -1,0 +1,72 @@
+/**
+ * Convertili - Styles for converted price display
+ * Non-intrusive styling for converted TND prices
+ */
+
+.convertili-converted-price {
+  font-size: 0.85em !important;
+  color: #666666 !important;
+  font-weight: normal !important;
+  margin-left: 4px !important;
+  opacity: 0.8 !important;
+  text-decoration: none !important;
+  background: none !important;
+  border: none !important;
+  padding: 0 !important;
+  display: inline !important;
+  line-height: inherit !important;
+  font-family: inherit !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  vertical-align: baseline !important;
+  white-space: nowrap !important;
+}
+
+/* Hover effect for better visibility */
+.convertili-converted-price:hover {
+  opacity: 1 !important;
+  color: #444444 !important;
+}
+
+/* Dark theme support */
+@media (prefers-color-scheme: dark) {
+  .convertili-converted-price {
+    color: #999999 !important;
+  }
+  
+  .convertili-converted-price:hover {
+    color: #bbbbbb !important;
+  }
+}
+
+/* Mobile responsive adjustments */
+@media (max-width: 768px) {
+  .convertili-converted-price {
+    font-size: 0.8em !important;
+    margin-left: 2px !important;
+  }
+}
+
+/* Ensure converted price doesn't break layout */
+.convertili-converted-price {
+  word-break: keep-all !important;
+  overflow-wrap: normal !important;
+  hyphens: none !important;
+}
+
+/* Special styling for price containers that might have specific layouts */
+[class*="price"] .convertili-converted-price,
+[class*="fiyat"] .convertili-converted-price,
+[class*="tutar"] .convertili-converted-price {
+  font-size: 0.75em !important;
+  display: block !important;
+  margin-left: 0 !important;
+  margin-top: 2px !important;
+  color: #777777 !important;
+}
+
+/* Ensure visibility in various e-commerce site themes */
+.convertili-converted-price {
+  z-index: 1 !important;
+  position: relative !important;
+}
