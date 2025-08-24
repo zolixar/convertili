@@ -1,11 +1,12 @@
 # Convertili 🔄
 
-**Real-time Turkish Lira to Tunisian Dinar price converter for Turkish e-commerce websites**
+**Multi-Currency Turkish Lira Price Converter for Turkish E-commerce Websites**
 
-Convertili is a Chrome extension that automatically converts prices from Turkish Lira (TRY) to Tunisian Dinar (TND) on Turkish e-commerce websites like Trendyol, Hepsiburada, and others.
+Convertili is a Chrome extension that automatically converts prices from Turkish Lira (TRY) to multiple currencies (EUR, TND, USD) on Turkish e-commerce websites like Trendyol, Hepsiburada, and others.
 
 ## 🌟 Features
 
+- **Multi-Currency Support**: Converts TRY to EUR, TND, and USD simultaneously
 - **Automatic Detection**: Scans Turkish e-commerce sites (.tr domains) for price elements
 - **Real-time Conversion**: Fetches current exchange rates from reliable API sources
 - **Smart Caching**: Caches exchange rates locally to minimize API calls (refreshes hourly)
@@ -14,6 +15,7 @@ Convertili is a Chrome extension that automatically converts prices from Turkish
 - **Non-intrusive Display**: Shows converted prices alongside original prices without modifying page content
 - **Error Handling**: Graceful fallbacks when API is unavailable
 - **Performance Optimized**: Only scans relevant elements to maintain page performance
+- **Toggle Control**: Enable/disable conversion through popup interface
 
 ## 💰 Supported Price Formats
 
@@ -21,8 +23,15 @@ The extension recognizes various Turkish price formats:
 - `1.234,56 ₺` (standard Turkish format)
 - `₺ 1.234,56`
 - `1.234,56 TL`
-- `1.234,56 lira`
-- `TL 1.234,56`
+- `1.234,56 Türk Lirası`
+
+## 🎯 Example Output
+
+When you visit a Turkish e-commerce site, prices will be displayed like this:
+```
+Original: 1.500 ₺
+Converted: 1.500 ₺ (≈ 43.50 € • 141.00 د.ت • 45.00 $)
+```
 
 ## 🚀 Installation
 
@@ -38,17 +47,13 @@ The extension recognizes various Turkish price formats:
 
 3. Enable "Developer mode" (toggle in top-right corner)
 
-4. Click "Load unpacked" and select the `convertili` folder
+## 🎯 Usage
 
-5. The extension will be installed and active on Turkish websites
-
-### API Key Setup (Optional)
-
-If you want to use a premium API service:
-
-1. Sign up for an API key at [ExchangeRate-API](https://app.exchangerate-api.com/sign-up)
-2. Open `content.js` and replace `YOUR_API_KEY_HERE` with your actual API key
-3. Reload the extension
+1. **Install the Extension**: Follow installation steps above
+2. **Visit Turkish E-commerce Sites**: Navigate to sites like trendyol.com.tr or hepsiburada.com
+3. **Automatic Conversion**: Prices will be automatically detected and converted
+4. **View Conversions**: Converted prices appear next to original prices
+5. **Toggle Feature**: Use the extension popup to enable/disable conversions
 
 ## 📁 Project Structure
 
@@ -56,6 +61,7 @@ If you want to use a premium API service:
 convertili/
 ├── manifest.json          # Extension configuration (Manifest V3)
 ├── content.js             # Main conversion logic and DOM manipulation
+├── background.js          # Service worker for lifecycle management
 ├── styles.css             # Styling for converted price display
 ├── popup.html             # Extension popup interface
 ├── popup.js               # Popup functionality and status display
@@ -67,40 +73,53 @@ convertili/
 ## ⚙️ Technical Details
 
 ### Manifest V3 Compliance
-- Uses modern Chrome extension APIs
+- Uses modern Chrome extension APIs and service workers
 - Proper host permissions for target sites and API
 - Content scripts with CSS injection
 
+### Multi-Currency Conversion
+- **Target Currencies**: EUR (Euro), TND (Tunisian Dinar), USD (US Dollar)
+- **Display Format**: `100 ₺ (≈ 2.90 € • 9.40 د.ت • 3.00 $)`
+- **Currency Symbols**: €, د.ت, $ for clear identification
+
 ### Price Detection Algorithm
-1. Scans text nodes using TreeWalker API
+1. Scans text nodes using TreeWalker API for optimal performance
 2. Applies multiple regex patterns for Turkish price formats
 3. Parses Turkish number formatting (dot as thousand separator, comma as decimal)
-4. Converts using cached exchange rate
-5. Injects converted price as new DOM element
+4. Converts using cached exchange rates for all target currencies
+5. Injects converted prices as styled DOM elements
 
 ### Dynamic Content Handling
-- MutationObserver monitors DOM changes
-- Debounced processing to avoid performance issues
-- Tracks processed elements to prevent duplicates
+- MutationObserver monitors DOM changes for SPA support
+- Debounced processing (100ms) to avoid performance issues
+- WeakSet tracking to prevent duplicate processing
+- Selective scanning based on currency indicators
 
 ### Exchange Rate Management
-- Fetches rates from ExchangeRate-API
-- Caches rates in chrome.storage.local
-- 1-hour cache validity with fallback to expired cache
-- Graceful error handling
+- Fetches rates from ExchangeRate-API (free tier supported)
+- Caches all target currency rates in chrome.storage.local
+- 1-hour cache validity with automatic refresh
+- Fallback to cached rates if API unavailable
+- Hardcoded emergency fallback rates
+
+### Performance Optimizations
+- **Efficient DOM Traversal**: TreeWalker for text node scanning
+- **Selective Processing**: Only elements with currency indicators
+- **Minimal API Calls**: Smart caching with 1-hour refresh
+- **Debounced Updates**: Prevents excessive processing on dynamic pages
 
 ## 🎯 Target Websites
 
 The extension automatically activates on Turkish e-commerce websites:
 - `*.tr/*` (all Turkish domains)
-- Trendyol, Hepsiburada, GittiGidiyor, N11, and others
+- Popular sites: Trendyol, Hepsiburada, GittiGidiyor, N11, Sahibinden, and others
 
 ## 🔧 Development
 
 ### Prerequisites
-- Chrome/Chromium browser
+- Chrome/Chromium browser (version 88+)
 - Basic knowledge of JavaScript ES6+
-- Understanding of Chrome Extension APIs
+- Understanding of Chrome Extension APIs (Manifest V3)
 
 ### Local Development
 1. Make changes to the source files
@@ -108,32 +127,35 @@ The extension automatically activates on Turkish e-commerce websites:
 3. Click the refresh icon for Convertili
 4. Test on Turkish e-commerce websites
 
-### Code Structure
-- **content.js**: Main extension logic
-  - `PriceConverter` class handles all conversion operations
-  - Modular design with separate methods for each functionality
-  - Comprehensive error handling and logging
+### Code Architecture
+- **CurrencyConverter Class** (`content.js`):
+  - Manages multi-currency exchange rate fetching and caching
+  - Handles price detection using comprehensive regex patterns
+  - Processes DOM mutations for dynamic content support
+  - Creates and injects conversion display elements
 
-- **styles.css**: Non-intrusive styling
-  - Uses `!important` to override site styles
-  - Responsive design considerations
-  - Dark theme support
+- **Service Worker** (`background.js`):
+  - Handles extension lifecycle events
+  - Manages settings and storage cleanup
+  - Provides message passing between components
 
-- **popup.html/js**: User interface
-  - Shows current exchange rate
-  - Displays last update time
+- **Popup Interface** (`popup.html/js`):
+  - Shows current exchange rates for all currencies
+  - Displays last update time and cache status
+  - Provides toggle control for enabling/disabling conversions
   - Indicates if current site is supported
 
 ## 🛡️ Privacy & Security
 
-- **No Data Collection**: Extension doesn't collect or transmit user data
-- **Local Storage Only**: Exchange rates cached locally in browser
-- **Minimal Permissions**: Only requests necessary permissions
-- **API Communication**: Only communicates with exchange rate API
+- **No Data Collection**: Extension doesn't collect, store, or transmit user data
+- **Local Storage Only**: Exchange rates cached locally in browser storage
+- **Minimal Permissions**: Only requests necessary permissions for functionality
+- **Secure API Communication**: Only communicates with trusted exchange rate API
+- **No User Tracking**: No analytics or tracking mechanisms
 
 ## 📝 Permissions
 
-- `storage`: For caching exchange rates locally
+- `storage`: For caching exchange rates and settings locally
 - `activeTab`: For popup to display current tab information
 - `*://*.tr/*`: Access to Turkish websites for price conversion
 - `https://api.exchangerate-api.com/*`: Access to exchange rate API
@@ -141,27 +163,42 @@ The extension automatically activates on Turkish e-commerce websites:
 ## 🐛 Troubleshooting
 
 ### Extension Not Working
-1. Check if you're on a Turkish website (.tr domain)
+1. Verify you're on a Turkish website (.tr domain)
 2. Refresh the page after installing the extension
-3. Check browser console for error messages
+3. Check browser console (F12) for error messages
+4. Ensure extension is enabled in chrome://extensions/
 
 ### No Converted Prices Showing
-1. Ensure the page contains Turkish Lira prices
-2. Check if your internet connection allows API access
-3. Try refreshing the page
+1. Confirm the page contains Turkish Lira prices (₺, TL symbols)
+2. Check internet connection for API access
+3. Try refreshing the page or reloading the extension
+4. Verify extension is enabled via popup interface
 
 ### API Issues
-1. Check if ExchangeRate-API is accessible
-2. Verify API key if using premium service
-3. Extension will use cached rates as fallback
+1. Check if ExchangeRate-API is accessible from your network
+2. Review browser console for network errors
+3. Extension will automatically use cached rates as fallback
+4. Hardcoded emergency rates available if all else fails
+
+### Performance Issues
+1. Extension is optimized but may impact very heavy pages
+2. Disable and re-enable if needed via popup toggle
+3. Clear browser cache if experiencing slowdowns
 
 ## 🤝 Contributing
 
 1. Fork the repository
 2. Create a feature branch: `git checkout -b feature-name`
-3. Commit your changes: `git commit -am 'Add feature'`
-4. Push to the branch: `git push origin feature-name`
-5. Submit a pull request
+3. Implement your changes with proper testing
+4. Commit your changes: `git commit -am 'Add feature'`
+5. Push to the branch: `git push origin feature-name`
+6. Submit a pull request with detailed description
+
+### Development Guidelines
+- Follow existing code style and patterns
+- Test on multiple Turkish e-commerce sites
+- Ensure performance optimizations are maintained
+- Update documentation for new features
 
 ## 📄 License
 
@@ -170,16 +207,28 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 🙏 Acknowledgments
 
 - Exchange rates provided by [ExchangeRate-API](https://exchangerate-api.com/)
-- Icons and design inspired by modern currency converter tools
-- Thanks to the Turkish e-commerce community for inspiration
+- Turkish e-commerce community for feature inspiration
+- Chrome Extensions development community for best practices
 
 ## 📞 Support
 
 If you encounter any issues or have suggestions:
-- Open an issue on GitHub
-- Check the troubleshooting section above
-- Review browser console for error messages
+- **GitHub Issues**: Open an issue with detailed description
+- **Documentation**: Review troubleshooting section above
+- **Browser Console**: Check F12 console for error messages
+- **Community**: Share feedback with the Turkish e-commerce community
+
+## 🔄 Version History
+
+- **v1.0.0**: Initial release with multi-currency support
+  - Support for EUR, TND, USD conversions
+  - Real-time exchange rates with smart caching
+  - Dynamic content support via MutationObserver
+  - Non-intrusive design with performance optimizations
+  - Toggle control via popup interface
 
 ---
+
+**Made with ❤️ for the Turkish e-commerce community**
 
 **Made with ❤️ for the Turkish-Tunisian e-commerce community**

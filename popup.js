@@ -1,68 +1,111 @@
 /**
  * Convertili - Popup Script
- * Displays extension status and exchange rate information
+ * Handles the extension popup interface and settings
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const exchangeRateElement = document.getElementById('exchangeRate');
+  const exchangeRatesElement = document.getElementById('exchangeRates');
   const lastUpdatedElement = document.getElementById('lastUpdated');
   const activeSiteElement = document.getElementById('activeSite');
-  
+  const enableToggle = document.getElementById('enableToggle');
+
+  // Load current settings
+  const settings = await chrome.storage.local.get([
+    'convertili_enabled',
+    'convertili_rates',
+    'convertili_cache_time'
+  ]);
+
+  // Set toggle state
+  enableToggle.checked = settings.convertili_enabled !== false;
+
+  // Load exchange rates
+  if (settings.convertili_rates) {
+    displayExchangeRates(settings.convertili_rates);
+  } else {
+    exchangeRatesElement.textContent = 'Not loaded';
+    exchangeRatesElement.className = 'value error';
+  }
+
+  // Load last updated time
+  if (settings.convertili_cache_time) {
+    const lastUpdated = new Date(settings.convertili_cache_time);
+    lastUpdatedElement.textContent = formatRelativeTime(lastUpdated);
+  } else {
+    lastUpdatedElement.textContent = 'Never';
+  }
+
+  // Get current tab info
   try {
-    // Get cached exchange rate data
-    const result = await chrome.storage.local.get([
-      'convertili_exchange_rate',
-      'convertili_cache_timestamp'
-    ]);
-    
-    if (result.convertili_exchange_rate) {
-      // Format exchange rate with 4 decimal places
-      const rate = parseFloat(result.convertili_exchange_rate);
-      exchangeRateElement.textContent = `1 TRY = ${rate.toFixed(4)} TND`;
-      exchangeRateElement.classList.remove('error');
-      
-      // Format last updated time
-      if (result.convertili_cache_timestamp) {
-        const lastUpdate = new Date(result.convertili_cache_timestamp);
-        const now = new Date();
-        const timeDiff = now - lastUpdate;
-        
-        let timeText;
-        if (timeDiff < 60000) { // Less than 1 minute
-          timeText = 'Just now';
-        } else if (timeDiff < 3600000) { // Less than 1 hour
-          const minutes = Math.floor(timeDiff / 60000);
-          timeText = `${minutes} min ago`;
-        } else if (timeDiff < 86400000) { // Less than 1 day
-          const hours = Math.floor(timeDiff / 3600000);
-          timeText = `${hours}h ago`;
-        } else {
-          timeText = lastUpdate.toLocaleDateString();
-        }
-        
-        lastUpdatedElement.textContent = timeText;
-      }
-    } else {
-      exchangeRateElement.textContent = 'Not available';
-      exchangeRateElement.classList.add('error');
-    }
-    
-    // Get current active tab to show if it's a Turkish site
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tab && tab.url) {
       const url = new URL(tab.url);
       if (url.hostname.endsWith('.tr')) {
         activeSiteElement.textContent = url.hostname;
-        activeSiteElement.classList.remove('error');
+        activeSiteElement.className = 'value';
       } else {
-        activeSiteElement.textContent = 'Not a .tr site';
-        activeSiteElement.classList.add('error');
+        activeSiteElement.textContent = 'Not a Turkish site';
+        activeSiteElement.className = 'value error';
       }
     }
-    
   } catch (error) {
-    console.error('Popup error:', error);
-    exchangeRateElement.textContent = 'Error loading';
-    exchangeRateElement.classList.add('error');
+    activeSiteElement.textContent = 'Unknown';
+    activeSiteElement.className = 'value error';
   }
+
+  // Handle toggle changes
+  enableToggle.addEventListener('change', async () => {
+    await chrome.storage.local.set({
+      convertili_enabled: enableToggle.checked
+    });
+
+    // Notify content scripts of the change
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab && tab.id) {
+        chrome.tabs.sendMessage(tab.id, {
+          action: 'toggleEnabled',
+          enabled: enableToggle.checked
+        });
+      }
+    } catch (error) {
+      console.log('Could not notify content script:', error);
+    }
+  });
 });
+
+function displayExchangeRates(rates) {
+  const exchangeRatesElement = document.getElementById('exchangeRates');
+  
+  if (rates && Object.keys(rates).length > 0) {
+    const rateStrings = Object.entries(rates).map(([currency, rate]) => {
+      return `1 TRY = ${rate.toFixed(4)} ${currency}`;
+    });
+    
+    exchangeRatesElement.innerHTML = rateStrings.join('<br>');
+    exchangeRatesElement.className = 'value';
+  } else {
+    exchangeRatesElement.textContent = 'No rates available';
+    exchangeRatesElement.className = 'value error';
+  }
+}
+
+function formatRelativeTime(date) {
+  const now = new Date();
+  const diffMs = now - date;
+  const diffMins = Math.floor(diffMs / 60000);
+  
+  if (diffMins < 1) {
+    return 'Just now';
+  } else if (diffMins < 60) {
+    return `${diffMins} min ago`;
+  } else {
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) {
+      return `${diffHours}h ago`;
+    } else {
+      const diffDays = Math.floor(diffHours / 24);
+      return `${diffDays}d ago`;
+    }
+  }
+}

@@ -1,53 +1,90 @@
 /**
- * Convertili - Styles for converted price display
- * Non-intrusive styling for converted TND prices
+ * Convertili - Styles for converted currency display
  */
 
-.convertili-converted-price {
+.convertili-conversion {
+  color: #666 !important;
   font-size: 0.85em !important;
-  color: #666666 !important;
   font-weight: normal !important;
   margin-left: 4px !important;
-  opacity: 0.8 !important;
+  opacity: 0.9 !important;
+  transition: opacity 0.2s ease !important;
+  display: inline !important;
+  white-space: nowrap !important;
+  font-style: italic !important;
   text-decoration: none !important;
   background: none !important;
   border: none !important;
   padding: 0 !important;
-  display: inline !important;
   line-height: inherit !important;
   font-family: inherit !important;
   letter-spacing: normal !important;
   text-transform: none !important;
   vertical-align: baseline !important;
-  white-space: nowrap !important;
 }
 
-/* Hover effect for better visibility */
-.convertili-converted-price:hover {
+.convertili-conversion:hover {
   opacity: 1 !important;
-  color: #444444 !important;
+  color: #444 !important;
 }
 
-/* Dark theme support */
+/* Prevent interference with existing price styling */
+[data-convertili="true"] {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+}
+
+/* Responsive adjustments for mobile */
+@media (max-width: 768px) {
+  .convertili-conversion {
+    font-size: 0.8em !important;
+    display: block !important;
+    margin-left: 0 !important;
+    margin-top: 2px !important;
+  }
+}
+
+/* Dark mode support */
 @media (prefers-color-scheme: dark) {
-  .convertili-converted-price {
-    color: #999999 !important;
+  .convertili-conversion {
+    color: #aaa !important;
   }
   
-  .convertili-converted-price:hover {
-    color: #bbbbbb !important;
+  .convertili-conversion:hover {
+    color: #ccc !important;
   }
 }
 
-/* Mobile responsive adjustments */
-@media (max-width: 768px) {
-  .convertili-converted-price {
-    font-size: 0.8em !important;
-    margin-left: 2px !important;
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .convertili-conversion {
+    color: #000 !important;
+    font-weight: bold !important;
   }
 }
 
-/* Ensure converted price doesn't break layout */
+/* Ensure good contrast on various backgrounds */
+.convertili-conversion {
+  text-shadow: 0 0 1px rgba(255, 255, 255, 0.5) !important;
+}
+
+/* Animation for newly added conversions */
+@keyframes convertili-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 0.9;
+    transform: translateY(0);
+  }
+}
+
+.convertili-conversion {
+  animation: convertili-fade-in 0.3s ease-out !important;
+}
 .convertili-converted-price {
   word-break: keep-all !important;
   overflow-wrap: normal !important;

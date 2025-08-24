@@ -1,39 +1,35 @@
 {
   "manifest_version": 3,
-  "name": "Convertili - TRY to TND Price Converter",
+  "name": "Convertili - Turkish Lira Price Converter",
   "version": "1.0.0",
-  "description": "Convert Turkish Lira (TRY) prices to Tunisian Dinar (TND) on Turkish e-commerce websites",
-  
+  "description": "Converts Turkish Lira prices to multiple currencies (EUR, TND, USD) on Turkish e-commerce websites",
   "permissions": [
     "storage",
     "activeTab"
   ],
-  
   "host_permissions": [
     "*://*.tr/*",
     "https://api.exchangerate-api.com/*"
   ],
-  
   "content_scripts": [
     {
-      "matches": [
-        "*://*.tr/*"
-      ],
+      "matches": ["*://*.tr/*"],
       "js": ["content.js"],
       "css": ["styles.css"],
       "run_at": "document_end"
     }
   ],
-  
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Convertili Settings"
+  },
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  
-  "action": {
-    "default_popup": "popup.html",
-    "default_title": "Convertili - Price Converter"
+  "background": {
+    "service_worker": "background.js"
   }
 }
