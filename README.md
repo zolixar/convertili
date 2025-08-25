@@ -2,20 +2,41 @@
 
 **Multi-Currency Turkish Lira Price Converter for Turkish E-commerce Websites**
 
-Convertili is a Chrome extension that automatically converts prices from Turkish Lira (TRY) to multiple currencies (EUR, TND, USD) on Turkish e-commerce websites like Trendyol, Hepsiburada, and others.
+Convertili is a Chrome extension that automatically converts prices from Turkish Lira (TRY) to multiple currencies (EUR, TND, USD) on Turkish e-commerce websites with optimized support for major platforms like Trendyol, Akakce, and Sahibinden.
 
 ## 🌟 Features
 
 - **Multi-Currency Support**: Converts TRY to EUR, TND, and USD simultaneously
-- **Automatic Detection**: Scans Turkish e-commerce sites (.tr domains) for price elements
+- **Site-Specific Optimization**: Enhanced support for major Turkish e-commerce platforms:
+  - 🛒 **Trendyol** - Product pages, search results, favorites
+  - 💰 **Akakce** - Price comparison listings, product cards
+  - 🏪 **Sahibinden** - Classified ads, product listings
+  - 🌐 **Generic .tr sites** - Universal support for all Turkish domains
+- **Automatic Detection**: Intelligent price recognition with site-specific parsing
 - **Real-time Conversion**: Fetches current exchange rates from reliable API sources
 - **Smart Caching**: Caches exchange rates locally to minimize API calls (refreshes hourly)
 - **Dynamic Content Support**: Uses MutationObserver to handle single-page applications and dynamic content
-- **Turkish Number Formatting**: Correctly parses Turkish price formats (e.g., "1.234,56 ₺")
-- **Non-intrusive Display**: Shows converted prices alongside original prices without modifying page content
+- **Turkish Number Formatting**: Correctly parses various Turkish price formats
+- **Non-intrusive Display**: Shows converted prices alongside original prices with site-appropriate styling
 - **Error Handling**: Graceful fallbacks when API is unavailable
-- **Performance Optimized**: Only scans relevant elements to maintain page performance
+- **Performance Optimized**: Site-specific selectors for efficient price detection
 - **Toggle Control**: Enable/disable conversion through popup interface
+
+## 🎯 Supported Sites & Optimizations
+
+### Primary Supported Platforms
+| Site | Status | Features |
+|------|--------|----------|
+| **Trendyol** | ✅ Fully Optimized | Product cards, current prices, discounted prices, sponsored products |
+| **Akakce** | ✅ Fully Optimized | Price comparison tables, vendor listings, product cards |
+| **Sahibinden** | ✅ Fully Optimized | Classified ads, search results, detailed listings |
+| **All .tr domains** | ✅ Generic Support | Universal Turkish site compatibility |
+
+### Site-Specific Features
+- **Trendyol**: Detects prices in product cards, favorites, search results
+- **Akakce**: Handles price comparison tables and vendor price displays
+- **Sahibinden**: Works with classified ad prices and table listings
+- **Generic**: Fallback text-based scanning for any Turkish site
 
 ## 💰 Supported Price Formats
 

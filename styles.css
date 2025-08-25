@@ -28,6 +28,38 @@
   color: #444 !important;
 }
 
+/* Site-specific styling */
+
+/* Trendyol specific styles */
+.convertili-conversion.trendyol {
+  font-size: 0.75em !important;
+  color: #f27a1a !important;
+  display: block !important;
+  margin-top: 2px !important;
+  margin-left: 0 !important;
+}
+
+/* Akakce specific styles */
+.convertili-conversion.akakce {
+  font-size: 0.8em !important;
+  color: #1a73e8 !important;
+  display: inline-block !important;
+  margin-left: 8px !important;
+  padding: 2px 4px !important;
+  background: rgba(26, 115, 232, 0.1) !important;
+  border-radius: 3px !important;
+}
+
+/* Sahibinden specific styles */
+.convertili-conversion.sahibinden {
+  font-size: 0.8em !important;
+  color: #52B788 !important;
+  display: block !important;
+  margin-top: 3px !important;
+  margin-left: 0 !important;
+  font-weight: 500 !important;
+}
+
 /* Prevent interference with existing price styling */
 [data-convertili="true"] {
   user-select: none !important;

@@ -9,11 +9,19 @@
   ],
   "host_permissions": [
     "*://*.tr/*",
+    "*://*.trendyol.com/*",
+    "*://*.akakce.com/*",
+    "*://*.sahibinden.com/*",
     "https://api.exchangerate-api.com/*"
   ],
   "content_scripts": [
     {
-      "matches": ["*://*.tr/*"],
+      "matches": [
+        "*://*.tr/*",
+        "*://*.trendyol.com/*",
+        "*://*.akakce.com/*",
+        "*://*.sahibinden.com/*"
+      ],
       "js": ["content.js"],
       "css": ["styles.css"],
       "run_at": "document_end"

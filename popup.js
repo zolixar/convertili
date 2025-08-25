@@ -40,13 +40,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tab && tab.url) {
       const url = new URL(tab.url);
-      if (url.hostname.endsWith('.tr')) {
-        activeSiteElement.textContent = url.hostname;
-        activeSiteElement.className = 'value';
+      let siteType = 'Unknown';
+      let siteClass = 'error';
+      
+      if (url.hostname.includes('trendyol.com')) {
+        siteType = '🛒 Trendyol (Optimized)';
+        siteClass = 'success';
+      } else if (url.hostname.includes('akakce.com')) {
+        siteType = '💰 Akakce (Optimized)';
+        siteClass = 'success';
+      } else if (url.hostname.includes('sahibinden.com')) {
+        siteType = '🏪 Sahibinden (Optimized)';
+        siteClass = 'success';
+      } else if (url.hostname.endsWith('.tr')) {
+        siteType = '🌐 Turkish Site (Generic)';
+        siteClass = 'warning';
       } else {
-        activeSiteElement.textContent = 'Not a Turkish site';
-        activeSiteElement.className = 'value error';
+        siteType = 'Not a Turkish site';
+        siteClass = 'error';
       }
+      
+      activeSiteElement.textContent = siteType;
+      activeSiteElement.className = `value ${siteClass}`;
     }
   } catch (error) {
     activeSiteElement.textContent = 'Unknown';

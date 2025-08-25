@@ -13,15 +13,65 @@ class CurrencyConverter {
     this.cacheTimeout = 3600000; // 1 hour in milliseconds
     this.processedElements = new WeakSet();
     
-    // Turkish price patterns
+    // Site-specific configurations
+    this.siteConfig = this.detectSite();
+    
+    // Enhanced Turkish price patterns for different sites
     this.pricePatterns = [
-      /(\d{1,3}(?:\.\d{3})*(?:,\d{2})?)\s*[₺]/g, // 1.234,56 ₺
-      /[₺]\s*(\d{1,3}(?:\.\d{3})*(?:,\d{2})?)/g, // ₺ 1.234,56
-      /(\d{1,3}(?:\.\d{3})*(?:,\d{2})?)\s*TL/gi, // 1.234,56 TL
-      /(\d{1,3}(?:\.\d{3})*(?:,\d{2})?)\s*Türk\s*Lirası/gi // 1.234,56 Türk Lirası
+      /(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)\s*[₺]/g, // 1.234,56 ₺ or 1,234.56 ₺
+      /[₺]\s*(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)/g, // ₺ 1.234,56
+      /(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)\s*TL/gi, // 1.234,56 TL
+      /(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)\s*Türk\s*Lirası/gi, // 1.234,56 Türk Lirası
+      // Additional patterns for specific sites
+      />(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)\s*TL</gi, // >1.234,56 TL (Sahibinden)
+      /(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)<[^>]*>TL/gi // 1.234,56<something>TL (Akakce)
     ];
     
     this.init();
+  }
+
+  detectSite() {
+    const hostname = window.location.hostname.toLowerCase();
+    
+    if (hostname.includes('trendyol.com')) {
+      return {
+        name: 'trendyol',
+        priceSelectors: [
+          '.current-price__current',
+          '.basket-price-discounted',
+          '.original-price',
+          '.discounted-price',
+          '.sponsored-product-price .original-price',
+          '.sponsored-product-price .discounted-price'
+        ],
+        containerSelectors: ['.price-wrapper', '.current-price', '.sponsored-product-price-wrapper']
+      };
+    } else if (hostname.includes('akakce.com')) {
+      return {
+        name: 'akakce',
+        priceSelectors: [
+          '.pt_v8',
+          '.pt_v9',
+          '.pb_v8'
+        ],
+        containerSelectors: ['.pb_v8', '.iC']
+      };
+    } else if (hostname.includes('sahibinden.com')) {
+      return {
+        name: 'sahibinden',
+        priceSelectors: [
+          '.classified-price-container span',
+          '.searchResultsPriceValue span'
+        ],
+        containerSelectors: ['.classified-price-container', '.searchResultsPriceValue']
+      };
+    }
+    
+    return {
+      name: 'generic',
+      priceSelectors: [],
+      containerSelectors: []
+    };
   }
   async init() {
     try {
@@ -111,19 +161,43 @@ class CurrencyConverter {
   }
   parseTurkishPrice(priceText) {
     // Remove currency symbols and clean text
-    let cleanText = priceText.replace(/[₺TLTürk Lirası]/gi, '').trim();
+    let cleanText = priceText.replace(/[₺TLTürk Lirası<>]/gi, '').trim();
     
-    // Handle Turkish number format: 1.234,56 (dot for thousands, comma for decimal)
+    // Handle different number formats
+    // Turkish format: 1.234,56 (dot for thousands, comma for decimal)
+    // English format: 1,234.56 (comma for thousands, dot for decimal)
+    
     if (cleanText.includes(',') && cleanText.includes('.')) {
-      // Format: 1.234,56
-      cleanText = cleanText.replace(/\./g, '').replace(',', '.');
+      // Determine which format by checking position
+      const lastDotIndex = cleanText.lastIndexOf('.');
+      const lastCommaIndex = cleanText.lastIndexOf(',');
+      
+      if (lastCommaIndex > lastDotIndex) {
+        // Turkish format: 1.234,56
+        cleanText = cleanText.replace(/\./g, '').replace(',', '.');
+      } else {
+        // English format: 1,234.56
+        cleanText = cleanText.replace(/,/g, '');
+      }
     } else if (cleanText.includes(',')) {
-      // Format: 1234,56
-      cleanText = cleanText.replace(',', '.');
-    }
-    // If only dots, assume it's thousands separator: 1.234
-    else if (cleanText.split('.').length > 2 || (cleanText.includes('.') && cleanText.split('.')[1].length === 3)) {
-      cleanText = cleanText.replace(/\./g, '');
+      // Check if it's decimal or thousands separator
+      const parts = cleanText.split(',');
+      if (parts.length === 2 && parts[1].length <= 2) {
+        // Decimal separator: 1234,56
+        cleanText = cleanText.replace(',', '.');
+      } else {
+        // Thousands separator: 1,234
+        cleanText = cleanText.replace(/,/g, '');
+      }
+    } else if (cleanText.includes('.')) {
+      // Check if it's decimal or thousands separator
+      const parts = cleanText.split('.');
+      if (parts.length === 2 && parts[1].length <= 2) {
+        // Decimal separator: 1234.56 - keep as is
+      } else {
+        // Thousands separator: 1.234 or 1.234.567
+        cleanText = cleanText.replace(/\./g, '');
+      }
     }
 
     const price = parseFloat(cleanText);
@@ -158,18 +232,59 @@ class CurrencyConverter {
     return `${formatted} ${symbols[currency] || currency}`;
   }
 
-  createConversionElement(conversions) {
+  createConversionElement(conversions, inline = false) {
     const container = document.createElement('span');
-    container.className = 'convertili-conversion';
+    container.className = `convertili-conversion ${this.siteConfig.name}`;
     
     const conversionTexts = Object.entries(conversions).map(([currency, amount]) => {
       return this.formatCurrency(amount, currency);
     });
 
-    container.textContent = ` (≈ ${conversionTexts.join(' • ')})`;
-    container.setAttribute('data-convertili', 'true');
+    if (inline) {
+      container.textContent = ` (≈ ${conversionTexts.join(' • ')})`;
+    } else {
+      container.innerHTML = `<br><small style="color: #666; font-size: 0.85em;">≈ ${conversionTexts.join(' • ')}</small>`;
+    }
     
+    container.setAttribute('data-convertili', 'true');
     return container;
+  }
+
+  processElementContent(element) {
+    if (this.processedElements.has(element)) return;
+
+    const originalText = element.textContent;
+    const priceValue = this.parseTurkishPrice(originalText);
+    
+    if (priceValue && priceValue > 0) {
+      const conversions = this.convertPrice(priceValue);
+      
+      if (Object.keys(conversions).length > 0) {
+        const conversionElement = this.createConversionElement(conversions, true);
+        
+        // For specific sites, append conversion differently
+        if (this.siteConfig.name === 'trendyol') {
+          element.appendChild(conversionElement);
+        } else if (this.siteConfig.name === 'akakce') {
+          // For Akakce, try to append to price container
+          const container = element.closest('.pb_v8') || element.parentElement;
+          if (container && !container.querySelector('[data-convertili]')) {
+            container.appendChild(conversionElement);
+          }
+        } else if (this.siteConfig.name === 'sahibinden') {
+          // For Sahibinden, append to price container
+          const container = element.closest('.classified-price-container') || element.parentElement;
+          if (container && !container.querySelector('[data-convertili]')) {
+            container.appendChild(conversionElement);
+          }
+        } else {
+          // Generic approach
+          element.appendChild(conversionElement);
+        }
+        
+        this.processedElements.add(element);
+      }
+    }
   }
   
   processTextNode(textNode) {
@@ -212,7 +327,20 @@ class CurrencyConverter {
   }
 
   scanAndConvertPrices() {
-    // Use TreeWalker to find all text nodes
+    // First, try site-specific selectors
+    if (this.siteConfig.priceSelectors.length > 0) {
+      this.siteConfig.priceSelectors.forEach(selector => {
+        const elements = document.querySelectorAll(selector);
+        elements.forEach(element => {
+          if (!this.processedElements.has(element) && 
+              !element.querySelector('[data-convertili]')) {
+            this.processElementContent(element);
+          }
+        });
+      });
+    }
+
+    // Fallback to generic text node scanning
     const walker = document.createTreeWalker(
       document.body,
       NodeFilter.SHOW_TEXT,
