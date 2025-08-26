@@ -248,6 +248,81 @@ If you encounter any issues or have suggestions:
   - Non-intrusive design with performance optimizations
   - Toggle control via popup interface
 
+## 🚧 Future features
+
+These are prioritized, practical improvements that will make Convertili more flexible, robust and user-friendly. Each item includes a short implementation hint and the files likely to change.
+
+1. User-selectable currencies (up to 3)
+  - Priority: High — UX improvement many users expect.
+  - What: Allow users to pick which target currencies appear (save selection in storage).
+  - Files: `popup.html`, `popup.js`, `content.js`, `background.js` (optional for centralized settings).
+  - Effort: Medium — add UI controls, storage read/write, use selections when formatting conversions.
+
+2. Manual rate override & offline mode
+  - Priority: High — works around API outages and gives power users control.
+  - What: Let users edit a rate manually and enable an "offline/local rates" toggle that prevents network calls.
+  - Files: `popup.html`, `popup.js`, `content.js`, `background.js`.
+  - Effort: Medium — storage UI + guard in rate-fetching logic.
+
+3. Per-site enable/disable and custom selectors
+  - Priority: High — reduce false positives and let power users tune behaviour per domain.
+  - What: Provide site-specific toggles and an advanced panel to add custom CSS selectors for price detection.
+  - Files: `popup.html`, `popup.js`, `content.js`.
+  - Effort: Medium → High depending on UI polish.
+
+4. Multiple exchange-rate providers & aggregator fallback
+  - Priority: Medium — increase reliability and accuracy.
+  - What: Query two or more APIs, prefer fastest/most-recent, fallback to cached or alternative provider if primary fails.
+  - Files: `background.js`, `content.js`.
+  - Effort: Medium.
+
+5. Sync settings across devices (chrome.storage.sync)
+  - Priority: Medium — convenient for users who use multiple browsers/devices.
+  - What: Move user settings (selected currencies, per-site toggles, manual rates) to `chrome.storage.sync` where applicable.
+  - Files: `popup.js`, `background.js`, `content.js`.
+  - Effort: Low → Medium.
+
+6. Localisation (TR / EN / AR) + number/currency formatting presets
+  - Priority: Medium — improves accessibility for non-Turkish speakers and Tunisian users.
+  - What: Add text translations for the popup and let users choose number formatting presets (decimals, separators, symbol placement).
+  - Files: `popup.html`, `popup.js`, `styles.css`, `content.js`.
+  - Effort: Medium.
+
+7. Export / Import settings and presets
+  - Priority: Low — useful for backup and sharing presets.
+  - What: Add JSON export/import for the extension settings and custom selector lists.
+  - Files: `popup.js`, `background.js`.
+  - Effort: Low.
+
+8. Visual options & accessibility improvements
+  - Priority: Low → Medium
+  - What: Theme options (compact/inline/stacked), contrast adjustments, larger fonts for better readability and WCAG considerations.
+  - Files: `styles.css`, `popup.html`, `popup.js`.
+  - Effort: Low.
+
+9. Debug mode & selector tuning helper
+  - Priority: Low
+  - What: Provide a developer/debug panel that highlights detected price elements, shows parsed numeric values and applied selectors — useful for fine-tuning site support.
+  - Files: `content.js`, `popup.js`.
+  - Effort: Medium.
+
+10. Automated tests, linting and CI
+   - Priority: Medium (engineering quality)
+   - What: Add unit tests for parsing logic, end-to-end tests for conversion rendering, ESLint/Prettier and a GitHub Actions workflow to run tests and lint on PRs.
+   - Files: new `package.json`, test files (e.g., `test/parse.test.js`), GitHub Actions workflow.
+   - Effort: Medium → High depending on test coverage.
+
+11. Packaging & release automation
+   - Priority: Low
+   - What: Add a small build script to produce a versioned zip for Chrome Web Store upload and optionally automate releases/tags via CI.
+   - Files: `package.json`, GitHub Actions workflows.
+   - Effort: Low → Medium.
+
+Notes & edge cases
+- When adding per-site selectors or custom rules, keep a simple UI and provide sensible defaults (auto-detected per-host config).  
+- Persist settings defensively and validate manual rate inputs to avoid bad conversions.  
+- Keep performance in mind: prefer targeted selectors over full-text scans and debounce mutation handling.
+
 ---
 
 **Made with ❤️ for the Turkish e-commerce community**
