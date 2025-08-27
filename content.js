@@ -26,7 +26,7 @@ class CurrencyConverter {
       />(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)\s*TL</gi, // >1.234,56 TL (Sahibinden)
       /(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)<[^>]*>TL/gi // 1.234,56<something>TL (Akakce)
     ];
-    
+    //initialising
     this.init();
   }
 
