@@ -8,11 +8,17 @@ chrome.runtime.onInstalled.addListener((details) => {
   console.log('Convertili extension installed/updated:', details.reason);
   
   if (details.reason === 'install') {
-    // Set default settings on first install
-    chrome.storage.local.set({
+    // Set default settings on first install using sync storage
+    chrome.storage.sync.set({
       convertili_enabled: true,
       convertili_currencies: ['EUR', 'TND', 'USD'],
-      convertili_display_mode: 'inline'
+      convertili_offline_mode: false,
+      convertili_site_settings: {}
+    });
+    
+    // Keep local storage for cache and manual rates
+    chrome.storage.local.set({
+      convertili_manual_rates: {}
     });
   }
 });
@@ -26,10 +32,32 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
   
   if (request.action === 'updateSettings') {
-    // Update extension settings
-    chrome.storage.local.set(request.settings, () => {
-      sendResponse({ success: true });
+    // Update extension settings - use sync for user preferences, local for cache
+    const syncSettings = {};
+    const localSettings = {};
+    
+    Object.keys(request.settings).forEach(key => {
+      if (key.includes('rates') || key.includes('cache_time') || key.includes('manual_rates')) {
+        localSettings[key] = request.settings[key];
+      } else {
+        syncSettings[key] = request.settings[key];
+      }
     });
+    
+    const promises = [];
+    if (Object.keys(syncSettings).length > 0) {
+      promises.push(new Promise(resolve => chrome.storage.sync.set(syncSettings, resolve)));
+    }
+    if (Object.keys(localSettings).length > 0) {
+      promises.push(new Promise(resolve => chrome.storage.local.set(localSettings, resolve)));
+    }
+    
+    Promise.all(promises).then(() => {
+      sendResponse({ success: true });
+    }).catch(error => {
+      sendResponse({ success: false, error: error.message });
+    });
+    
     return true;
   }
 });

@@ -6,12 +6,48 @@
 class CurrencyConverter {
   constructor() {
     this.exchangeRates = {};
-    this.targetCurrencies = ['EUR', 'TND', 'USD'];
-    this.apiUrl = 'https://api.exchangerate-api.com/v4/latest/TRY';
+    this.targetCurrencies = ['EUR', 'TND', 'USD']; // Default currencies
+    this.apiProviders = [
+      {
+        name: 'ExchangeRate-API',
+        url: 'https://api.exchangerate-api.com/v4/latest/TRY',
+        parser: (data) => data.rates
+      },
+      {
+        name: 'Fixer.io (fallback)',
+        url: 'https://api.fixer.io/latest?base=TRY',
+        parser: (data) => data.rates
+      },
+      {
+        name: 'CurrencyLayer (fallback)',
+        url: 'https://api.currencylayer.com/live?access_key=YOUR_API_KEY&source=TRY',
+        parser: (data) => {
+          const rates = {};
+          Object.keys(data.quotes).forEach(key => {
+            const currency = key.replace('TRY', '');
+            rates[currency] = data.quotes[key];
+          });
+          return rates;
+        }
+      }
+    ];
     this.cacheKey = 'convertili_rates';
     this.cacheTimeKey = 'convertili_cache_time';
+    this.settingsKey = 'convertili_currencies';
+    this.enabledKey = 'convertili_enabled';
+    this.offlineModeKey = 'convertili_offline_mode';
+    this.manualRatesKey = 'convertili_manual_rates';
+    this.siteSettingsKey = 'convertili_site_settings';
     this.cacheTimeout = 3600000; // 1 hour in milliseconds
     this.processedElements = new WeakSet();
+    this.isEnabled = true;
+    this.isOfflineMode = false;
+    this.manualRates = {};
+    this.siteSettings = {};
+    this.currentHostname = window.location.hostname;
+    this.language = 'en';
+    this.numberFormat = 'en';
+    this.displayMode = 'inline';
     
     // Site-specific configurations
     this.siteConfig = this.detectSite();
@@ -26,6 +62,57 @@ class CurrencyConverter {
       />(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)\s*TL</gi, // >1.234,56 TL (Sahibinden)
       /(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)<[^>]*>TL/gi // 1.234,56<something>TL (Akakce)
     ];
+    
+    // Listen for messages from popup
+    chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+      if (request.action === 'currenciesChanged') {
+        this.targetCurrencies = request.currencies;
+        this.processedElements = new WeakSet(); // Reset processed elements
+        this.scanAndConvertPrices(); // Re-scan with new currencies
+      } else if (request.action === 'toggleEnabled') {
+        this.isEnabled = request.enabled;
+        if (request.enabled) {
+          this.scanAndConvertPrices();
+        } else {
+          this.removeAllConversions();
+        }
+      } else if (request.action === 'offlineModeChanged') {
+        this.isOfflineMode = request.offlineMode;
+      } else if (request.action === 'manualRatesChanged') {
+        this.manualRates = request.manualRates;
+        this.processedElements = new WeakSet(); // Reset processed elements
+        this.scanAndConvertPrices(); // Re-scan with new rates
+      } else if (request.action === 'refreshRates') {
+        this.loadExchangeRates(true); // Force refresh
+        this.processedElements = new WeakSet();
+        this.scanAndConvertPrices();
+      } else if (request.action === 'siteSettingsChanged') {
+        if (request.hostname === this.currentHostname) {
+          this.siteSettings[request.hostname] = request.settings;
+          this.processedElements = new WeakSet();
+          this.scanAndConvertPrices();
+        }
+      } else if (request.action === 'testSelectors') {
+        this.testCustomSelectors(request.selectors);
+      } else if (request.action === 'languageChanged') {
+        this.language = request.language;
+      } else if (request.action === 'formatChanged') {
+        this.numberFormat = request.format;
+        this.processedElements = new WeakSet();
+        this.scanAndConvertPrices();
+      } else if (request.action === 'displayModeChanged') {
+        this.displayMode = request.displayMode;
+        this.processedElements = new WeakSet();
+        this.scanAndConvertPrices();
+      } else if (request.action === 'debugHighlightPrices') {
+        this.debugHighlightPrices();
+      } else if (request.action === 'debugShowParsingInfo') {
+        this.debugShowParsingInfo();
+      } else if (request.action === 'debugClearHighlights') {
+        this.debugClearHighlights();
+      }
+    });
+    
     //initialising
     this.init();
   }
@@ -75,6 +162,14 @@ class CurrencyConverter {
   }
   async init() {
     try {
+      // Load user preferences first
+      await this.loadUserPreferences();
+      
+      // Only proceed if enabled
+      if (!this.isEnabled) {
+        return;
+      }
+      
       await this.loadExchangeRates();
       this.scanAndConvertPrices();
       this.setupMutationObserver();
@@ -83,35 +178,96 @@ class CurrencyConverter {
     }
   }
 
-  async loadExchangeRates() {
+  async loadUserPreferences() {
+    return new Promise((resolve) => {
+      // Load sync settings (user preferences)
+      chrome.storage.sync.get([
+        this.settingsKey, 
+        this.enabledKey, 
+        this.offlineModeKey,
+        this.siteSettingsKey,
+        'convertili_language',
+        'convertili_number_format',
+        'convertili_display_mode'
+      ], (syncResult) => {
+        // Load local settings (cache and manual rates)
+        chrome.storage.local.get([
+          this.manualRatesKey
+        ], (localResult) => {
+          const result = { ...syncResult, ...localResult };
+          
+          if (result[this.settingsKey]) {
+            this.targetCurrencies = result[this.settingsKey];
+          }
+          if (result[this.enabledKey] !== undefined) {
+            this.isEnabled = result[this.enabledKey];
+          }
+          if (result[this.offlineModeKey] !== undefined) {
+            this.isOfflineMode = result[this.offlineModeKey];
+          }
+          if (result[this.manualRatesKey]) {
+            this.manualRates = result[this.manualRatesKey];
+          }
+          if (result[this.siteSettingsKey]) {
+            this.siteSettings = result[this.siteSettingsKey];
+          }
+          if (result.convertili_language) {
+            this.language = result.convertili_language;
+          }
+          if (result.convertili_number_format) {
+            this.numberFormat = result.convertili_number_format;
+          }
+          if (result.convertili_display_mode) {
+            this.displayMode = result.convertili_display_mode;
+          }
+          resolve();
+        });
+      });
+    });
+  }
+
+  async loadExchangeRates(forceRefresh = false) {
     try {
-      // Check cache first
-      const cached = await this.getCachedRates();
-      if (cached && this.isCacheValid(cached.timestamp)) {
-        this.exchangeRates = cached.rates;
+      // If offline mode is enabled, use manual rates only
+      if (this.isOfflineMode && Object.keys(this.manualRates).length > 0) {
+        this.exchangeRates = { ...this.manualRates };
         return;
       }
 
-      // Fetch fresh rates
-      const response = await fetch(this.apiUrl);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+      // Check cache first (unless force refresh)
+      if (!forceRefresh) {
+        const cached = await this.getCachedRates();
+        if (cached && this.isCacheValid(cached.timestamp)) {
+          this.exchangeRates = cached.rates;
+          // Merge with manual rates if any
+          if (Object.keys(this.manualRates).length > 0) {
+            this.exchangeRates = { ...this.exchangeRates, ...this.manualRates };
+          }
+          return;
+        }
       }
 
-      const data = await response.json();
-      
-      // Extract only the currencies we need
-      const relevantRates = {};
-      this.targetCurrencies.forEach(currency => {
-        if (data.rates[currency]) {
-          relevantRates[currency] = data.rates[currency];
-        }
-      });
+      // Skip API call if offline mode is enabled
+      if (this.isOfflineMode) {
+        console.log('Offline mode enabled, using cached or manual rates only');
+        return;
+      }
 
-      this.exchangeRates = relevantRates;
-      
-      // Cache the rates
-      await this.cacheRates(relevantRates);
+      // Try multiple providers in order
+      const rates = await this.fetchFromMultipleProviders();
+      if (rates) {
+        this.exchangeRates = rates;
+        
+        // Merge with manual rates if any
+        if (Object.keys(this.manualRates).length > 0) {
+          this.exchangeRates = { ...this.exchangeRates, ...this.manualRates };
+        }
+        
+        // Cache the rates
+        await this.cacheRates(rates);
+      } else {
+        throw new Error('All API providers failed');
+      }
       
     } catch (error) {
       console.warn('Failed to fetch exchange rates:', error);
@@ -120,20 +276,71 @@ class CurrencyConverter {
       const cached = await this.getCachedRates();
       if (cached) {
         this.exchangeRates = cached.rates;
+        // Merge with manual rates if any
+        if (Object.keys(this.manualRates).length > 0) {
+          this.exchangeRates = { ...this.exchangeRates, ...this.manualRates };
+        }
         console.log('Using cached exchange rates');
       } else {
-        // Fallback rates (approximate)
-        this.exchangeRates = {
-          'EUR': 0.029,
-          'TND': 0.094,
-          'USD': 0.030
-        };
-        console.warn('Using fallback exchange rates');
+        // Use manual rates if available, otherwise fallback rates
+        if (Object.keys(this.manualRates).length > 0) {
+          this.exchangeRates = { ...this.manualRates };
+          console.log('Using manual exchange rates');
+        } else {
+          // Fallback rates (approximate)
+          this.exchangeRates = {
+            'EUR': 0.029,
+            'TND': 0.094,
+            'USD': 0.030,
+            'GBP': 0.025,
+            'CHF': 0.027,
+            'CAD': 0.041,
+            'AUD': 0.045,
+            'JPY': 4.35
+          };
+          console.warn('Using fallback exchange rates');
+        }
       }
     }
   }
 
-  async getCachedRates() {
+  async fetchFromMultipleProviders() {
+    for (const provider of this.apiProviders) {
+      try {
+        console.log(`Trying ${provider.name}...`);
+        const response = await fetch(provider.url);
+        
+        if (!response.ok) {
+          console.warn(`${provider.name} returned HTTP ${response.status}`);
+          continue;
+        }
+
+        const data = await response.json();
+        const allRates = provider.parser(data);
+        
+        // Extract only the currencies we need
+        const relevantRates = {};
+        let foundAny = false;
+        
+        this.targetCurrencies.forEach(currency => {
+          if (allRates[currency]) {
+            relevantRates[currency] = allRates[currency];
+            foundAny = true;
+          }
+        });
+
+        if (foundAny) {
+          console.log(`Successfully fetched rates from ${provider.name}`);
+          return relevantRates;
+        }
+      } catch (error) {
+        console.warn(`${provider.name} failed:`, error);
+        continue;
+      }
+    }
+    
+    return null;
+  }  async getCachedRates() {
     return new Promise((resolve) => {
       chrome.storage.local.get([this.cacheKey, this.cacheTimeKey], (result) => {
         if (result[this.cacheKey] && result[this.cacheTimeKey]) {
@@ -221,15 +428,78 @@ class CurrencyConverter {
     const symbols = {
       'EUR': '€',
       'TND': 'د.ت',
-      'USD': '$'
+      'USD': '$',
+      'GBP': '£',
+      'CHF': 'CHF',
+      'CAD': 'C$',
+      'AUD': 'A$',
+      'JPY': '¥'
     };
 
-    const formatted = amount.toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
+    let formatted;
+    
+    // Special formatting for Japanese Yen (no decimals)
+    if (currency === 'JPY') {
+      formatted = Math.round(amount);
+    } else {
+      formatted = amount;
+    }
 
-    return `${formatted} ${symbols[currency] || currency}`;
+    // Apply number formatting based on user preference
+    let formattedString;
+    if (this.numberFormat === 'tr') {
+      // Turkish format: 1.234,56
+      if (currency === 'JPY') {
+        formattedString = formatted.toLocaleString('tr-TR', {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 0
+        });
+      } else {
+        formattedString = formatted.toLocaleString('tr-TR', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+    } else if (this.numberFormat === 'ar') {
+      // Arabic format
+      if (currency === 'JPY') {
+        formattedString = formatted.toLocaleString('ar-TN', {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 0
+        });
+      } else {
+        formattedString = formatted.toLocaleString('ar-TN', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+    } else {
+      // English format: 1,234.56
+      if (currency === 'JPY') {
+        formattedString = formatted.toLocaleString('en-US', {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 0
+        });
+      } else {
+        formattedString = formatted.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+    }
+
+    return `${formattedString} ${symbols[currency] || currency}`;
+  }
+
+  removeAllConversions() {
+    // Remove all conversion elements
+    const conversionElements = document.querySelectorAll('[data-convertili]');
+    conversionElements.forEach(element => {
+      element.remove();
+    });
+    
+    // Clear processed elements set
+    this.processedElements = new WeakSet();
   }
 
   createConversionElement(conversions, inline = false) {
@@ -240,10 +510,12 @@ class CurrencyConverter {
       return this.formatCurrency(amount, currency);
     });
 
-    if (inline) {
-      container.textContent = ` (≈ ${conversionTexts.join(' • ')})`;
-    } else {
+    if (this.displayMode === 'compact') {
+      container.textContent = ` (${conversionTexts.join(' • ')})`;
+    } else if (this.displayMode === 'below' || !inline) {
       container.innerHTML = `<br><small style="color: #666; font-size: 0.85em;">≈ ${conversionTexts.join(' • ')}</small>`;
+    } else {
+      container.textContent = ` (≈ ${conversionTexts.join(' • ')})`;
     }
     
     container.setAttribute('data-convertili', 'true');
@@ -327,16 +599,41 @@ class CurrencyConverter {
   }
 
   scanAndConvertPrices() {
-    // First, try site-specific selectors
-    if (this.siteConfig.priceSelectors.length > 0) {
-      this.siteConfig.priceSelectors.forEach(selector => {
-        const elements = document.querySelectorAll(selector);
-        elements.forEach(element => {
-          if (!this.processedElements.has(element) && 
-              !element.querySelector('[data-convertili]')) {
-            this.processElementContent(element);
-          }
-        });
+    // Check if conversion is enabled
+    if (!this.isEnabled) {
+      return;
+    }
+    
+    // Check site-specific settings
+    const currentSiteSetting = this.siteSettings[this.currentHostname];
+    if (currentSiteSetting && currentSiteSetting.enabled === false) {
+      return;
+    }
+    
+    // Get selectors to use
+    let selectorsToUse = [];
+    
+    // Add custom selectors if available
+    if (currentSiteSetting && currentSiteSetting.selectors && currentSiteSetting.selectors.length > 0) {
+      selectorsToUse = currentSiteSetting.selectors;
+    } else if (this.siteConfig.priceSelectors.length > 0) {
+      selectorsToUse = this.siteConfig.priceSelectors;
+    }
+    
+    // First, try site-specific or custom selectors
+    if (selectorsToUse.length > 0) {
+      selectorsToUse.forEach(selector => {
+        try {
+          const elements = document.querySelectorAll(selector);
+          elements.forEach(element => {
+            if (!this.processedElements.has(element) && 
+                !element.querySelector('[data-convertili]')) {
+              this.processElementContent(element);
+            }
+          });
+        } catch (error) {
+          console.warn(`Invalid selector: ${selector}`, error);
+        }
       });
     }
 
@@ -372,6 +669,187 @@ class CurrencyConverter {
     textNodes.forEach(textNode => {
       this.processTextNode(textNode);
     });
+  }
+
+  testCustomSelectors(selectors) {
+    // Remove any existing test highlights
+    document.querySelectorAll('.convertili-test-highlight').forEach(el => {
+      el.classList.remove('convertili-test-highlight');
+    });
+    
+    // Add test highlighting
+    const style = document.createElement('style');
+    style.id = 'convertili-test-style';
+    style.textContent = `
+      .convertili-test-highlight {
+        outline: 3px solid #ff6b6b !important;
+        background-color: rgba(255, 107, 107, 0.1) !important;
+      }
+    `;
+    
+    // Remove existing test style
+    const existingStyle = document.getElementById('convertili-test-style');
+    if (existingStyle) {
+      existingStyle.remove();
+    }
+    
+    document.head.appendChild(style);
+    
+    // Highlight elements found by selectors
+    let totalFound = 0;
+    selectors.forEach(selector => {
+      try {
+        const elements = document.querySelectorAll(selector);
+        elements.forEach(element => {
+          element.classList.add('convertili-test-highlight');
+          totalFound++;
+        });
+      } catch (error) {
+        console.warn(`Invalid selector: ${selector}`, error);
+      }
+    });
+    
+    // Show notification
+    const notification = document.createElement('div');
+    notification.style.cssText = `
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #333;
+      color: white;
+      padding: 10px 15px;
+      border-radius: 5px;
+      z-index: 10000;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+    `;
+    notification.textContent = `Found ${totalFound} elements with custom selectors`;
+    document.body.appendChild(notification);
+    
+    // Remove notification and highlights after 5 seconds
+    setTimeout(() => {
+      notification.remove();
+      document.querySelectorAll('.convertili-test-highlight').forEach(el => {
+        el.classList.remove('convertili-test-highlight');
+      });
+      if (style) {
+        style.remove();
+      }
+    }, 5000);
+  }
+
+  debugHighlightPrices() {
+    this.debugClearHighlights();
+    
+    const style = document.createElement('style');
+    style.id = 'convertili-debug-style';
+    style.textContent = `
+      .convertili-debug-price {
+        outline: 2px solid #4CAF50 !important;
+        background-color: rgba(76, 175, 80, 0.1) !important;
+      }
+      .convertili-debug-converted {
+        outline: 2px solid #2196F3 !important;
+        background-color: rgba(33, 150, 243, 0.1) !important;
+      }
+    `;
+    document.head.appendChild(style);
+    
+    // Highlight detected prices
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+      {
+        acceptNode: (node) => {
+          const text = node.textContent;
+          return /[₺]|TL|Türk\s*Lirası/i.test(text) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        }
+      }
+    );
+    
+    let foundPrices = 0;
+    let node;
+    while (node = walker.nextNode()) {
+      if (node.parentElement) {
+        node.parentElement.classList.add('convertili-debug-price');
+        foundPrices++;
+      }
+    }
+    
+    // Highlight converted elements
+    document.querySelectorAll('[data-convertili]').forEach(el => {
+      el.classList.add('convertili-debug-converted');
+    });
+    
+    this.showDebugNotification(`Found ${foundPrices} potential price elements`);
+  }
+
+  debugShowParsingInfo() {
+    const info = {
+      enabled: this.isEnabled,
+      offlineMode: this.isOfflineMode,
+      language: this.language,
+      numberFormat: this.numberFormat,
+      displayMode: this.displayMode,
+      targetCurrencies: this.targetCurrencies,
+      siteConfig: this.siteConfig.name,
+      processedElementsCount: this.processedElements ? 'WeakSet (cannot count)' : 0,
+      exchangeRatesCount: Object.keys(this.exchangeRates).length,
+      manualRatesCount: Object.keys(this.manualRates).length,
+      currentHostname: this.currentHostname
+    };
+    
+    const infoText = Object.entries(info)
+      .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
+      .join('\n');
+    
+    this.showDebugNotification(`Convertili Debug Info:\n${infoText}`, 10000);
+    console.log('Convertili Debug Info:', info);
+  }
+
+  debugClearHighlights() {
+    // Remove debug styling
+    const debugStyle = document.getElementById('convertili-debug-style');
+    if (debugStyle) {
+      debugStyle.remove();
+    }
+    
+    // Remove debug classes
+    document.querySelectorAll('.convertili-debug-price').forEach(el => {
+      el.classList.remove('convertili-debug-price');
+    });
+    document.querySelectorAll('.convertili-debug-converted').forEach(el => {
+      el.classList.remove('convertili-debug-converted');
+    });
+    
+    this.showDebugNotification('Debug highlights cleared');
+  }
+
+  showDebugNotification(message, duration = 5000) {
+    const notification = document.createElement('div');
+    notification.style.cssText = `
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #333;
+      color: white;
+      padding: 15px;
+      border-radius: 5px;
+      z-index: 10000;
+      font-family: monospace;
+      font-size: 12px;
+      max-width: 300px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    `;
+    notification.textContent = message;
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+      if (notification.parentNode) {
+        notification.remove();
+      }
+    }, duration);
   }
 
   setupMutationObserver() {

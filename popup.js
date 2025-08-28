@@ -3,25 +3,221 @@
  * Handles the extension popup interface and settings
  */
 
+// Localization strings
+const translations = {
+  en: {
+    enableConversion: 'Enable Conversion:',
+    targetCurrencies: 'Target Currencies (Select up to 3):',
+    maxCurrencyWarning: '⚠️ Maximum 3 currencies can be selected',
+    exchangeRateSettings: 'Exchange Rate Settings',
+    offlineMode: 'Offline Mode',
+    refreshRates: '🔄 Refresh Rates',
+    resetRates: '↻ Reset to Default',
+    siteSpecificSettings: 'Site-Specific Settings',
+    advanced: '⚙️ Advanced',
+    enableForSite: 'Enable for current site',
+    customSelectors: 'Custom Price Selectors (CSS):',
+    testSelectors: '🔍 Test Selectors',
+    save: '💾 Save',
+    displayLanguageSettings: 'Display & Language Settings',
+    language: 'Language:',
+    numberFormat: 'Number Format:',
+    displayMode: 'Display Mode:',
+    inline: 'Inline (next to price)',
+    below: 'Below price',
+    compact: 'Compact'
+  },
+  tr: {
+    enableConversion: 'Dönüşümü Etkinleştir:',
+    targetCurrencies: 'Hedef Para Birimleri (En fazla 3 seçin):',
+    maxCurrencyWarning: '⚠️ En fazla 3 para birimi seçilebilir',
+    exchangeRateSettings: 'Döviz Kuru Ayarları',
+    offlineMode: 'Çevrimdışı Mod',
+    refreshRates: '🔄 Kurları Yenile',
+    resetRates: '↻ Varsayılana Sıfırla',
+    siteSpecificSettings: 'Siteye Özel Ayarlar',
+    advanced: '⚙️ Gelişmiş',
+    enableForSite: 'Bu site için etkinleştir',
+    customSelectors: 'Özel Fiyat Seçicileri (CSS):',
+    testSelectors: '🔍 Seçicileri Test Et',
+    save: '💾 Kaydet',
+    displayLanguageSettings: 'Görünüm ve Dil Ayarları',
+    language: 'Dil:',
+    numberFormat: 'Sayı Formatı:',
+    displayMode: 'Görünüm Modu:',
+    inline: 'Satır içi (fiyatın yanında)',
+    below: 'Fiyatın altında',
+    compact: 'Kompakt'
+  },
+  ar: {
+    enableConversion: ':تفعيل التحويل',
+    targetCurrencies: ':(اختر حتى 3) العملات المستهدفة',
+    maxCurrencyWarning: 'يمكن اختيار 3 عملات كحد أقصى ⚠️',
+    exchangeRateSettings: 'إعدادات أسعار الصرف',
+    offlineMode: 'الوضع غير المتصل',
+    refreshRates: 'تحديث الأسعار 🔄',
+    resetRates: 'إعادة تعيين إلى الافتراضي ↻',
+    siteSpecificSettings: 'إعدادات خاصة بالموقع',
+    advanced: 'متقدم ⚙️',
+    enableForSite: 'تفعيل للموقع الحالي',
+    customSelectors: ':(CSS) محددات الأسعار المخصصة',
+    testSelectors: 'اختبار المحددات 🔍',
+    save: 'حفظ 💾',
+    displayLanguageSettings: 'إعدادات العرض واللغة',
+    language: ':اللغة',
+    numberFormat: ':تنسيق الأرقام',
+    displayMode: ':وضع العرض',
+    inline: '(في السطر (بجانب السعر',
+    below: 'تحت السعر',
+    compact: 'مضغوط'
+  }
+};
+
+let currentLanguage = 'en';
+
 document.addEventListener('DOMContentLoaded', async () => {
   const exchangeRatesElement = document.getElementById('exchangeRates');
   const lastUpdatedElement = document.getElementById('lastUpdated');
   const activeSiteElement = document.getElementById('activeSite');
   const enableToggle = document.getElementById('enableToggle');
+  const currencyCheckboxes = document.querySelectorAll('.currency-checkbox');
+  const currencyWarning = document.getElementById('currencyWarning');
+  const offlineModeToggle = document.getElementById('offlineMode');
+  const manualRatesContainer = document.getElementById('manualRatesContainer');
+  const refreshRatesButton = document.getElementById('refreshRates');
+  const resetRatesButton = document.getElementById('resetRates');
+  const currentSiteToggle = document.getElementById('currentSiteEnabled');
+  const currentSiteLabel = document.getElementById('currentSiteLabel');
+  const advancedToggle = document.getElementById('advancedToggle');
+  const advancedSettings = document.getElementById('advancedSettings');
+  const customSelectors = document.getElementById('customSelectors');
+  const testSelectorsButton = document.getElementById('testSelectors');
+  const saveSelectorsButton = document.getElementById('saveSelectors');
+  const languageSelect = document.getElementById('languageSelect');
+  const formatSelect = document.getElementById('formatSelect');
+  const displayModeSelect = document.getElementById('displayModeSelect');
+  const exportSettingsButton = document.getElementById('exportSettings');
+  const importFileInput = document.getElementById('importFile');
+  const debugModeToggle = document.getElementById('debugMode');
+  const debugActions = document.getElementById('debugActions');
+  const highlightPricesButton = document.getElementById('highlightPrices');
+  const showParsingInfoButton = document.getElementById('showParsingInfo');
+  const clearHighlightsButton = document.getElementById('clearHighlights');
 
   // Load current settings
   const settings = await chrome.storage.local.get([
-    'convertili_enabled',
     'convertili_rates',
-    'convertili_cache_time'
+    'convertili_cache_time',
+    'convertili_manual_rates'
   ]);
+  
+  const syncSettings = await chrome.storage.sync.get([
+    'convertili_enabled',
+    'convertili_currencies',
+    'convertili_offline_mode',
+    'convertili_site_settings',
+    'convertili_language',
+    'convertili_number_format',
+    'convertili_display_mode'
+  ]);
+  
+  // Merge settings
+  Object.assign(settings, syncSettings);
+
+  let currentHostname = '';
+  let siteSettings = settings.convertili_site_settings || {};
 
   // Set toggle state
   enableToggle.checked = settings.convertili_enabled !== false;
 
+  // Set selected currencies (default to EUR, TND, USD)
+  const selectedCurrencies = settings.convertili_currencies || ['EUR', 'TND', 'USD'];
+  currencyCheckboxes.forEach(checkbox => {
+    checkbox.checked = selectedCurrencies.includes(checkbox.value);
+  });
+
+  // Set offline mode state
+  offlineModeToggle.checked = settings.convertili_offline_mode || false;
+  
+  // Generate manual rate inputs
+  generateManualRateInputs(selectedCurrencies, settings);
+
+  // Handle offline mode toggle
+  offlineModeToggle.addEventListener('change', () => {
+    chrome.storage.sync.set({
+      convertili_offline_mode: offlineModeToggle.checked
+    });
+    
+    updateManualRateInputsState();
+    notifyContentScript('offlineModeChanged', { offlineMode: offlineModeToggle.checked });
+  });
+
+  // Handle refresh rates button
+  refreshRatesButton.addEventListener('click', async () => {
+    refreshRatesButton.disabled = true;
+    refreshRatesButton.textContent = '🔄 Refreshing...';
+    
+    try {
+      // Force refresh rates
+      await chrome.storage.local.remove(['convertili_rates', 'convertili_cache_time']);
+      notifyContentScript('refreshRates', {});
+      
+      // Reload popup data after a short delay
+      setTimeout(() => {
+        location.reload();
+      }, 1000);
+    } catch (error) {
+      console.error('Failed to refresh rates:', error);
+      refreshRatesButton.disabled = false;
+      refreshRatesButton.textContent = '🔄 Refresh Rates';
+    }
+  });
+
+  // Handle reset rates button
+  resetRatesButton.addEventListener('click', () => {
+    chrome.storage.local.remove(['convertili_manual_rates']);
+    generateManualRateInputs(selectedCurrencies, {});
+    notifyContentScript('manualRatesChanged', { manualRates: {} });
+  });
+
+  // Handle currency selection
+  currencyCheckboxes.forEach(checkbox => {
+    checkbox.addEventListener('change', () => {
+      const checked = Array.from(currencyCheckboxes).filter(cb => cb.checked);
+      
+      if (checked.length > 3) {
+        checkbox.checked = false;
+        currencyWarning.style.display = 'block';
+        setTimeout(() => {
+          currencyWarning.style.display = 'none';
+        }, 3000);
+        return;
+      }
+
+      currencyWarning.style.display = 'none';
+      
+      const newSelectedCurrencies = checked.map(cb => cb.value);
+      chrome.storage.sync.set({
+        convertili_currencies: newSelectedCurrencies
+      });
+
+      // Update the currency list display
+      updateCurrencyListDisplay(newSelectedCurrencies);
+      
+      // Regenerate manual rate inputs for new currencies
+      generateManualRateInputs(newSelectedCurrencies, settings);
+
+      // Notify content scripts of the change
+      notifyContentScript('currenciesChanged', { currencies: newSelectedCurrencies });
+    });
+  });
+
+  // Update currency list display
+  updateCurrencyListDisplay(selectedCurrencies);
+
   // Load exchange rates
   if (settings.convertili_rates) {
-    displayExchangeRates(settings.convertili_rates);
+    displayExchangeRates(settings.convertili_rates, selectedCurrencies);
   } else {
     exchangeRatesElement.textContent = 'Not loaded';
     exchangeRatesElement.className = 'value error';
@@ -40,6 +236,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tab && tab.url) {
       const url = new URL(tab.url);
+      currentHostname = url.hostname;
       let siteType = 'Unknown';
       let siteClass = 'error';
       
@@ -62,40 +259,199 @@ document.addEventListener('DOMContentLoaded', async () => {
       
       activeSiteElement.textContent = siteType;
       activeSiteElement.className = `value ${siteClass}`;
+      
+      // Update site-specific settings
+      setupSiteSettings(currentHostname, siteSettings);
     }
   } catch (error) {
     activeSiteElement.textContent = 'Unknown';
     activeSiteElement.className = 'value error';
   }
 
+  // Setup language and format preferences
+  currentLanguage = settings.convertili_language || 'en';
+  languageSelect.value = currentLanguage;
+  formatSelect.value = settings.convertili_number_format || 'en';
+  displayModeSelect.value = settings.convertili_display_mode || 'inline';
+
+  // Handle language change
+  languageSelect.addEventListener('change', () => {
+    currentLanguage = languageSelect.value;
+    chrome.storage.sync.set({
+      convertili_language: currentLanguage
+    });
+    updateUILanguage();
+    notifyContentScript('languageChanged', { language: currentLanguage });
+  });
+
+  // Handle format change
+  formatSelect.addEventListener('change', () => {
+    chrome.storage.sync.set({
+      convertili_number_format: formatSelect.value
+    });
+    notifyContentScript('formatChanged', { format: formatSelect.value });
+  });
+
+  // Handle display mode change
+  displayModeSelect.addEventListener('change', () => {
+    chrome.storage.sync.set({
+      convertili_display_mode: displayModeSelect.value
+    });
+    notifyContentScript('displayModeChanged', { displayMode: displayModeSelect.value });
+  });
+
+  // Initialize UI language
+  updateUILanguage();
+
+  // Handle export settings
+  exportSettingsButton.addEventListener('click', async () => {
+    const allSettings = {
+      ...settings,
+      exportDate: new Date().toISOString(),
+      extensionVersion: '2.0.0'
+    };
+    
+    const blob = new Blob([JSON.stringify(allSettings, null, 2)], {
+      type: 'application/json'
+    });
+    
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `convertili-settings-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Handle import settings
+  importFileInput.addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const importedSettings = JSON.parse(e.target.result);
+        
+        // Validate and import settings
+        const syncSettings = {};
+        const localSettings = {};
+        
+        // Sync settings
+        if (importedSettings.convertili_enabled !== undefined) {
+          syncSettings.convertili_enabled = importedSettings.convertili_enabled;
+        }
+        if (importedSettings.convertili_currencies) {
+          syncSettings.convertili_currencies = importedSettings.convertili_currencies;
+        }
+        if (importedSettings.convertili_offline_mode !== undefined) {
+          syncSettings.convertili_offline_mode = importedSettings.convertili_offline_mode;
+        }
+        if (importedSettings.convertili_site_settings) {
+          syncSettings.convertili_site_settings = importedSettings.convertili_site_settings;
+        }
+        if (importedSettings.convertili_language) {
+          syncSettings.convertili_language = importedSettings.convertili_language;
+        }
+        if (importedSettings.convertili_number_format) {
+          syncSettings.convertili_number_format = importedSettings.convertili_number_format;
+        }
+        if (importedSettings.convertili_display_mode) {
+          syncSettings.convertili_display_mode = importedSettings.convertili_display_mode;
+        }
+        
+        // Local settings
+        if (importedSettings.convertili_manual_rates) {
+          localSettings.convertili_manual_rates = importedSettings.convertili_manual_rates;
+        }
+        
+        // Apply settings
+        if (Object.keys(syncSettings).length > 0) {
+          await chrome.storage.sync.set(syncSettings);
+        }
+        if (Object.keys(localSettings).length > 0) {
+          await chrome.storage.local.set(localSettings);
+        }
+        
+        // Show success message and reload
+        alert('Settings imported successfully! The popup will reload.');
+        location.reload();
+        
+      } catch (error) {
+        alert('Failed to import settings. Please check the file format.');
+        console.error('Import error:', error);
+      }
+    };
+    reader.readAsText(file);
+    
+    // Reset file input
+    event.target.value = '';
+  });
+
+  // Handle debug mode toggle
+  debugModeToggle.addEventListener('change', () => {
+    debugActions.style.display = debugModeToggle.checked ? 'flex' : 'none';
+  });
+
+  // Debug actions
+  highlightPricesButton.addEventListener('click', () => {
+    notifyContentScript('debugHighlightPrices', {});
+  });
+
+  showParsingInfoButton.addEventListener('click', () => {
+    notifyContentScript('debugShowParsingInfo', {});
+  });
+
+  clearHighlightsButton.addEventListener('click', () => {
+    notifyContentScript('debugClearHighlights', {});
+  });
+
   // Handle toggle changes
   enableToggle.addEventListener('change', async () => {
-    await chrome.storage.local.set({
+    await chrome.storage.sync.set({
       convertili_enabled: enableToggle.checked
     });
 
     // Notify content scripts of the change
-    try {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (tab && tab.id) {
-        chrome.tabs.sendMessage(tab.id, {
-          action: 'toggleEnabled',
-          enabled: enableToggle.checked
-        });
-      }
-    } catch (error) {
-      console.log('Could not notify content script:', error);
-    }
+    notifyContentScript('toggleEnabled', { enabled: enableToggle.checked });
   });
 });
 
-function displayExchangeRates(rates) {
+function updateCurrencyListDisplay(currencies) {
+  const currencyListElement = document.getElementById('currencyList');
+  currencyListElement.innerHTML = '';
+  
+  currencies.forEach(currency => {
+    const tag = document.createElement('span');
+    tag.className = 'currency-tag';
+    tag.textContent = currency;
+    currencyListElement.appendChild(tag);
+  });
+}
+
+function notifyContentScript(action, data) {
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    if (tabs[0] && tabs[0].id) {
+      chrome.tabs.sendMessage(tabs[0].id, {
+        action: action,
+        ...data
+      }).catch(() => {
+        // Ignore errors if content script is not available
+      });
+    }
+  });
+}
+
+function displayExchangeRates(rates, selectedCurrencies = null) {
   const exchangeRatesElement = document.getElementById('exchangeRates');
   
   if (rates && Object.keys(rates).length > 0) {
-    const rateStrings = Object.entries(rates).map(([currency, rate]) => {
-      return `1 TRY = ${rate.toFixed(4)} ${currency}`;
-    });
+    const currenciesToShow = selectedCurrencies || Object.keys(rates);
+    const rateStrings = currenciesToShow
+      .filter(currency => rates[currency])
+      .map(currency => {
+        return `1 TRY = ${rates[currency].toFixed(4)} ${currency}`;
+      });
     
     exchangeRatesElement.innerHTML = rateStrings.join('<br>');
     exchangeRatesElement.className = 'value';
@@ -123,4 +479,182 @@ function formatRelativeTime(date) {
       return `${diffDays}d ago`;
     }
   }
+}
+
+function generateManualRateInputs(currencies, settings) {
+  const container = document.getElementById('manualRatesContainer');
+  const manualRates = settings.convertili_manual_rates || {};
+  const apiRates = settings.convertili_rates || {};
+  
+  container.innerHTML = '';
+  
+  currencies.forEach(currency => {
+    const group = document.createElement('div');
+    group.className = 'rate-input-group';
+    
+    const label = document.createElement('label');
+    label.textContent = `1 TRY =`;
+    
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.step = '0.0001';
+    input.placeholder = apiRates[currency] ? apiRates[currency].toFixed(4) : '0.0000';
+    input.value = manualRates[currency] || '';
+    input.id = `rate-${currency}`;
+    
+    const currencyLabel = document.createElement('span');
+    currencyLabel.textContent = currency;
+    currencyLabel.style.marginLeft = '8px';
+    currencyLabel.style.minWidth = '40px';
+    currencyLabel.style.fontWeight = '500';
+    
+    // Handle input changes
+    input.addEventListener('input', () => {
+      const value = parseFloat(input.value);
+      if (!isNaN(value) && value > 0) {
+        const newManualRates = { ...manualRates, [currency]: value };
+        chrome.storage.local.set({
+          convertili_manual_rates: newManualRates
+        });
+        notifyContentScript('manualRatesChanged', { manualRates: newManualRates });
+      } else if (input.value === '') {
+        const newManualRates = { ...manualRates };
+        delete newManualRates[currency];
+        chrome.storage.local.set({
+          convertili_manual_rates: newManualRates
+        });
+        notifyContentScript('manualRatesChanged', { manualRates: newManualRates });
+      }
+    });
+    
+    group.appendChild(label);
+    group.appendChild(input);
+    group.appendChild(currencyLabel);
+    container.appendChild(group);
+  });
+  
+  updateManualRateInputsState();
+}
+
+function updateManualRateInputsState() {
+  const offlineMode = document.getElementById('offlineMode').checked;
+  const inputs = document.querySelectorAll('#manualRatesContainer input');
+  const refreshButton = document.getElementById('refreshRates');
+  
+  inputs.forEach(input => {
+    input.disabled = !offlineMode;
+  });
+  
+  refreshButton.disabled = offlineMode;
+}
+
+function setupSiteSettings(hostname, siteSettings) {
+  const currentSiteToggle = document.getElementById('currentSiteEnabled');
+  const currentSiteLabel = document.getElementById('currentSiteLabel');
+  const advancedToggle = document.getElementById('advancedToggle');
+  const advancedSettings = document.getElementById('advancedSettings');
+  const customSelectors = document.getElementById('customSelectors');
+  const testSelectorsButton = document.getElementById('testSelectors');
+  const saveSelectorsButton = document.getElementById('saveSelectors');
+  
+  if (!hostname) {
+    document.querySelector('.site-settings').style.display = 'none';
+    return;
+  }
+  
+  // Update label
+  currentSiteLabel.textContent = `Enable for ${hostname}`;
+  
+  // Set current site toggle state
+  const siteSetting = siteSettings[hostname];
+  currentSiteToggle.checked = siteSetting ? siteSetting.enabled !== false : true;
+  
+  // Set custom selectors
+  customSelectors.value = siteSetting ? (siteSetting.selectors || []).join(', ') : '';
+  
+  // Handle current site toggle
+  currentSiteToggle.addEventListener('change', () => {
+    const newSiteSettings = { ...siteSettings };
+    if (!newSiteSettings[hostname]) {
+      newSiteSettings[hostname] = {};
+    }
+    newSiteSettings[hostname].enabled = currentSiteToggle.checked;
+    
+    chrome.storage.sync.set({
+      convertili_site_settings: newSiteSettings
+    });
+    
+    notifyContentScript('siteSettingsChanged', {
+      hostname: hostname,
+      settings: newSiteSettings[hostname]
+    });
+  });
+  
+  // Handle advanced toggle
+  advancedToggle.addEventListener('click', () => {
+    const isVisible = advancedSettings.style.display !== 'none';
+    advancedSettings.style.display = isVisible ? 'none' : 'block';
+    advancedToggle.textContent = isVisible ? '⚙️ Advanced' : '✖️ Close';
+  });
+  
+  // Handle test selectors
+  testSelectorsButton.addEventListener('click', () => {
+    const selectors = customSelectors.value.split(',').map(s => s.trim()).filter(s => s);
+    notifyContentScript('testSelectors', { selectors: selectors });
+  });
+  
+  // Handle save selectors
+  saveSelectorsButton.addEventListener('click', () => {
+    const selectors = customSelectors.value.split(',').map(s => s.trim()).filter(s => s);
+    const newSiteSettings = { ...siteSettings };
+    if (!newSiteSettings[hostname]) {
+      newSiteSettings[hostname] = {};
+    }
+    newSiteSettings[hostname].selectors = selectors;
+    
+    chrome.storage.sync.set({
+      convertili_site_settings: newSiteSettings
+    });
+    
+    notifyContentScript('siteSettingsChanged', {
+      hostname: hostname,
+      settings: newSiteSettings[hostname]
+    });
+    
+    // Visual feedback
+    saveSelectorsButton.textContent = '✓ Saved';
+    setTimeout(() => {
+      saveSelectorsButton.textContent = '💾 Save';
+    }, 2000);
+  });
+}
+
+function updateUILanguage() {
+  const t = translations[currentLanguage];
+  
+  // Update text content based on current language
+  document.querySelector('label[for="enableToggle"]').textContent = t.enableConversion;
+  document.querySelector('.currency-selection h3').textContent = t.targetCurrencies;
+  document.querySelector('#currencyWarning small').textContent = t.maxCurrencyWarning;
+  document.querySelector('.manual-rates h3').textContent = t.exchangeRateSettings;
+  document.querySelector('.offline-toggle span').textContent = t.offlineMode;
+  document.querySelector('#refreshRates').textContent = t.refreshRates;
+  document.querySelector('#resetRates').textContent = t.resetRates;
+  document.querySelector('.site-settings h3').textContent = t.siteSpecificSettings;
+  document.querySelector('#advancedToggle').textContent = t.advanced;
+  document.querySelector('label[for="customSelectors"]').textContent = t.customSelectors;
+  document.querySelector('#testSelectors').textContent = t.testSelectors;
+  document.querySelector('#saveSelectors').textContent = t.save;
+  document.querySelector('.display-settings h3').textContent = t.displayLanguageSettings;
+  
+  // Update labels
+  document.querySelector('label[for="languageSelect"]').textContent = t.language;
+  document.querySelector('label[for="formatSelect"]').textContent = t.numberFormat;
+  document.querySelector('label[for="displayModeSelect"]').textContent = t.displayMode;
+  
+  // Update select options
+  const displayOptions = document.querySelectorAll('#displayModeSelect option');
+  displayOptions[0].textContent = t.inline;
+  displayOptions[1].textContent = t.below;
+  displayOptions[2].textContent = t.compact;
 }
