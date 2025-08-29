@@ -98,6 +98,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const displayModeSelect = document.getElementById('displayModeSelect');
   const exportSettingsButton = document.getElementById('exportSettings');
   const importFileInput = document.getElementById('importFile');
+  const comparisonAmountInput = document.getElementById('comparisonAmount');
+  const calculateComparisonButton = document.getElementById('calculateComparison');
+  const comparisonResultsDiv = document.getElementById('comparisonResults');
+  const quickAmountButtons = document.querySelectorAll('.quick-amount-btn');
   const debugModeToggle = document.getElementById('debugMode');
   const debugActions = document.getElementById('debugActions');
   const highlightPricesButton = document.getElementById('highlightPrices');
@@ -406,6 +410,39 @@ document.addEventListener('DOMContentLoaded', async () => {
     notifyContentScript('debugClearHighlights', {});
   });
 
+  // Rate comparison tool
+  quickAmountButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      // Remove active class from all buttons
+      quickAmountButtons.forEach(btn => btn.classList.remove('active'));
+      // Add active class to clicked button
+      button.classList.add('active');
+      // Set amount in input
+      const amount = parseFloat(button.dataset.amount);
+      comparisonAmountInput.value = amount;
+      // Calculate comparison
+      calculateRateComparison(amount);
+    });
+  });
+
+  comparisonAmountInput.addEventListener('input', () => {
+    // Remove active class from quick buttons when user types
+    quickAmountButtons.forEach(btn => btn.classList.remove('active'));
+    const amount = parseFloat(comparisonAmountInput.value);
+    if (amount > 0) {
+      calculateRateComparison(amount);
+    } else {
+      comparisonResultsDiv.style.display = 'none';
+    }
+  });
+
+  calculateComparisonButton.addEventListener('click', () => {
+    const amount = parseFloat(comparisonAmountInput.value);
+    if (amount > 0) {
+      calculateRateComparison(amount);
+    }
+  });
+
   // Handle toggle changes
   enableToggle.addEventListener('change', async () => {
     await chrome.storage.sync.set({
@@ -657,4 +694,150 @@ function updateUILanguage() {
   displayOptions[0].textContent = t.inline;
   displayOptions[1].textContent = t.below;
   displayOptions[2].textContent = t.compact;
+}
+
+async function calculateRateComparison(amount) {
+  if (!amount || amount <= 0) {
+    comparisonResultsDiv.style.display = 'none';
+    return;
+  }
+
+  try {
+    // Get current rates and settings
+    const result = await chrome.storage.local.get([
+      'convertili_rates', 
+      'convertili_manual_rates',
+      'convertili_cache_time'
+    ]);
+    
+    const syncResult = await chrome.storage.sync.get([
+      'convertili_currencies',
+      'convertili_offline_mode',
+      'convertili_number_format'
+    ]);
+
+    const rates = result.convertili_rates || {};
+    const manualRates = result.convertili_manual_rates || {};
+    const selectedCurrencies = syncResult.convertili_currencies || ['EUR', 'TND', 'USD'];
+    const offlineMode = syncResult.convertili_offline_mode || false;
+    const numberFormat = syncResult.convertili_number_format || 'en';
+
+    // Get effective rates (manual overrides API rates)
+    const effectiveRates = { ...rates, ...manualRates };
+
+    const comparisons = [];
+    
+    for (const currency of selectedCurrencies) {
+      if (effectiveRates[currency]) {
+        const convertedAmount = amount * effectiveRates[currency];
+        comparisons.push({
+          currency,
+          amount: convertedAmount,
+          rate: effectiveRates[currency],
+          isManual: manualRates.hasOwnProperty(currency)
+        });
+      }
+    }
+
+    // Display results
+    displayComparisonResults(comparisons, numberFormat, amount);
+    
+  } catch (error) {
+    console.error('Error calculating rate comparison:', error);
+    comparisonResultsDiv.innerHTML = '<div style="color: #e74c3c; text-align: center;">Error calculating rates</div>';
+    comparisonResultsDiv.style.display = 'block';
+  }
+}
+
+function displayComparisonResults(comparisons, numberFormat, originalAmount) {
+  if (comparisons.length === 0) {
+    comparisonResultsDiv.innerHTML = '<div style="color: #7f8c8d; text-align: center;">No rates available</div>';
+    comparisonResultsDiv.style.display = 'block';
+    return;
+  }
+
+  const currencySymbols = {
+    'EUR': '€',
+    'USD': '$',
+    'TND': 'د.ت',
+    'GBP': '£',
+    'CHF': 'CHF',
+    'CAD': 'CA$',
+    'AUD': 'AU$',
+    'JPY': '¥'
+  };
+
+  const currencyFlags = {
+    'EUR': '🇪🇺',
+    'USD': '🇺🇸',
+    'TND': '🇹🇳',
+    'GBP': '🇬🇧',
+    'CHF': '🇨🇭',
+    'CAD': '🇨🇦',
+    'AUD': '🇦🇺',
+    'JPY': '🇯🇵'
+  };
+
+  let html = '';
+  
+  comparisons.forEach(comp => {
+    const formattedAmount = formatCurrency(comp.amount, comp.currency, numberFormat);
+    const flag = currencyFlags[comp.currency] || '';
+    const symbol = currencySymbols[comp.currency] || comp.currency;
+    const manualIndicator = comp.isManual ? ' 📌' : '';
+    
+    html += `
+      <div class="comparison-row">
+        <div class="comparison-currency">
+          ${flag} ${comp.currency}${manualIndicator}
+        </div>
+        <div class="comparison-amount">${formattedAmount}</div>
+      </div>
+    `;
+  });
+
+  // Add rate info at the bottom
+  const formattedOriginal = formatNumber(originalAmount, numberFormat);
+  html += `
+    <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #eee; font-size: 11px; color: #666; text-align: center;">
+      ${formattedOriginal} ₺ = ${comparisons.map(c => formatCurrency(c.amount, c.currency, numberFormat)).join(' • ')}
+    </div>
+  `;
+
+  comparisonResultsDiv.innerHTML = html;
+  comparisonResultsDiv.style.display = 'block';
+}
+
+function formatCurrency(amount, currency, locale) {
+  const currencySymbols = {
+    'EUR': '€',
+    'USD': '$',
+    'TND': 'د.ت',
+    'GBP': '£',
+    'CHF': 'CHF',
+    'CAD': 'CA$',
+    'AUD': 'AU$',
+    'JPY': '¥'
+  };
+
+  const symbol = currencySymbols[currency] || currency;
+  const formattedNumber = formatNumber(amount, locale);
+  
+  // For currencies like JPY that don't use decimals
+  if (currency === 'JPY') {
+    return `${Math.round(amount)} ${symbol}`;
+  }
+  
+  return `${formattedNumber} ${symbol}`;
+}
+
+function formatNumber(number, locale) {
+  switch (locale) {
+    case 'tr':
+      return number.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    case 'ar':
+      return number.toLocaleString('ar-TN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    default:
+      return number.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
 }

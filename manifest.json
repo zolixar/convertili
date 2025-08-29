@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Convertili - Turkish Lira Price Converter",
-  "version": "1.0.0",
+  "version": "2.1.0",
   "description": "Converts Turkish Lira prices to multiple currencies (EUR, TND, USD) on Turkish e-commerce websites",
   "permissions": [
     "storage",

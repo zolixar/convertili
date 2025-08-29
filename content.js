@@ -855,12 +855,10 @@ class CurrencyConverter {
   setupMutationObserver() {
     const observer = new MutationObserver((mutations) => {
       let shouldScan = false;
-      
       mutations.forEach(mutation => {
         if (mutation.type === 'childList') {
           mutation.addedNodes.forEach(node => {
             if (node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.TEXT_NODE) {
-              // Check if the added content might contain prices
               const text = node.textContent || '';
               if (/[₺]|TL|Türk\s*Lirası|\d+/i.test(text)) {
                 shouldScan = true;
@@ -878,9 +876,12 @@ class CurrencyConverter {
       if (shouldScan) {
         // Debounce the scanning to avoid excessive processing
         clearTimeout(this.scanTimeout);
+        if (this.scanInProgress) return;
         this.scanTimeout = setTimeout(() => {
+          this.scanInProgress = true;
           this.scanAndConvertPrices();
-        }, 100);
+          setTimeout(() => { this.scanInProgress = false; }, 400);
+        }, 400);
       }
     });
 

@@ -552,6 +552,22 @@ We welcome suggestions for:
 
 ## 🔄 Version History
 
+
+## 🆕 v2.1.0 (Current)
+
+- **New: Rate Comparison Tool**
+  - Instantly convert any TL amount to all selected currencies in the popup
+  - Quick amount buttons for common values (100, 500, 1000, etc.)
+  - Results adapt to your language and number format settings
+- **Performance Improvements**
+  - Improved MutationObserver debounce and scan lock for better performance on dynamic sites
+  - Reduced CPU usage on heavy e-commerce pages
+- **Manifest & UI Updates**
+  - Updated manifest version to 2.1.0
+  - Minor UI/UX tweaks for clarity and accessibility
+
+---
+
 - **v2.0.0**: Major feature update
   - User-selectable currencies (up to 3 from 8 options)
   - Manual rate override and offline mode
