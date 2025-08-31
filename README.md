@@ -205,6 +205,24 @@ convertili/
 - **Offline Support**: Manual rate override capabilities
 - **Fallback System**: Emergency rates when all APIs fail
 
+#### Provider Configuration (new)
+You can now manage exchange-rate providers directly from the popup UI (Settings → Exchange Rate Settings → Rate Providers).
+
+- Add providers with a friendly name, the provider URL, and an optional API key.
+- The UI accepts provider objects and replaces placeholders in the URL:
+  - Use `{API_KEY}` or `YOUR_API_KEY` in the URL and enter the key in the API Key field — the popup will inject it when saving.
+- The content script will try providers in the configured order and will skip obvious placeholder-only providers.
+- CORS note: Some providers block browser-based requests. If you see network/CORS errors, use a provider that allows browser access or proxy the requests through your own backend.
+
+Example provider entries:
+
+1. ExchangeRate-API (no key required)
+   - URL: https://api.exchangerate-api.com/v4/latest/TRY
+
+2. CurrencyLayer (key required)
+   - URL: https://api.currencylayer.com/live?access_key={API_KEY}&source=TRY
+   - API Key: paste your key into the API Key field in the popup
+
 #### API Providers & Keys
 Some fallback providers used by the extension may require an API key. The repository ships a placeholder key for one of the fallback providers in `content.js` (look for `YOUR_API_KEY`).
 

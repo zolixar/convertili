@@ -181,25 +181,89 @@ document.addEventListener('DOMContentLoaded', async () => {
       const row = document.createElement('div');
       row.style.display = 'flex';
       row.style.gap = '8px';
+      row.style.alignItems = 'center';
+      row.draggable = true;
+      row.dataset.index = idx;
 
-      const label = document.createElement('div');
+      // Drag handlers for reordering
+      row.addEventListener('dragstart', (e) => {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(idx));
+        row.style.opacity = '0.5';
+      });
+      row.addEventListener('dragend', () => {
+        row.style.opacity = '';
+        // cleanup borders
+        document.querySelectorAll('.provider-drop-target').forEach(el => el.classList.remove('provider-drop-target'));
+      });
+      row.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        row.classList.add('provider-drop-target');
+      });
+      row.addEventListener('dragleave', () => {
+        row.classList.remove('provider-drop-target');
+      });
+      row.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const src = parseInt(e.dataTransfer.getData('text/plain'), 10);
+        const dest = parseInt(row.dataset.index, 10);
+        if (!isNaN(src) && !isNaN(dest) && src !== dest) {
+          const moved = providers.splice(src, 1)[0];
+          providers.splice(dest, 0, moved);
+          renderProviders();
+        }
+      });
+      const label = document.createElement('input');
       label.style.flex = '1';
-      label.textContent = p.name || `Provider ${idx+1}`;
+      label.value = p.name || '';
+      label.placeholder = `Provider ${idx+1}`;
 
-      const url = document.createElement('div');
+      const url = document.createElement('input');
       url.style.flex = '2';
       url.style.fontFamily = 'monospace';
       url.style.fontSize = '12px';
-      url.textContent = p.url;
+      url.value = p.url || '';
+
+      const keyInput = document.createElement('input');
+      keyInput.style.flex = '1';
+      keyInput.placeholder = 'API Key (optional)';
+      keyInput.value = p.key || '';
+
+      const btns = document.createElement('div');
+      btns.style.display = 'flex';
+      btns.style.gap = '6px';
+
+  const upBtn = document.createElement('button');
+  upBtn.className = 'action-button secondary';
+  upBtn.textContent = '↑';
+  upBtn.onclick = () => { if (idx > 0) { const t = providers[idx-1]; providers[idx-1] = providers[idx]; providers[idx] = t; renderProviders(); } };
+
+  const downBtn = document.createElement('button');
+  downBtn.className = 'action-button secondary';
+  downBtn.textContent = '↓';
+  downBtn.onclick = () => { if (idx < providers.length -1) { const t = providers[idx+1]; providers[idx+1] = providers[idx]; providers[idx] = t; renderProviders(); } };
 
       const removeBtn = document.createElement('button');
       removeBtn.className = 'action-button secondary';
       removeBtn.textContent = 'Remove';
       removeBtn.onclick = () => { providers.splice(idx, 1); renderProviders(); };
 
+      // update provider object when inputs change
+      [label, url, keyInput].forEach((el) => {
+        el.oninput = () => {
+          providers[idx] = { name: label.value.trim(), url: url.value.trim(), key: keyInput.value.trim() };
+        };
+      });
+
+      btns.appendChild(upBtn);
+      btns.appendChild(downBtn);
+      btns.appendChild(removeBtn);
+
       row.appendChild(label);
       row.appendChild(url);
-      row.appendChild(removeBtn);
+      row.appendChild(keyInput);
+      row.appendChild(btns);
       providersContainer.appendChild(row);
     });
   }
@@ -264,6 +328,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Save providers
   saveProvidersButton.addEventListener('click', () => {
+    // Basic URL validation
+    try {
+      providers.forEach(p => {
+        if (!p.url) throw new Error('Provider URL cannot be empty');
+        new URL(p.url);
+      });
+    } catch (err) {
+      alert('One or more provider URLs are invalid. Please check and try again.');
+      return;
+    }
+
     // Persist provider objects
     chrome.storage.sync.set({ convertili_providers: providers });
     notifyContentScript('providersChanged', { providers });
