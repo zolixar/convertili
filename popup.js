@@ -75,6 +75,17 @@ const translations = {
 
 let currentLanguage = 'en';
 
+// Shared currency data to avoid duplication
+const CURRENCY_SYMBOLS = {
+  'EUR': '€', 'USD': '$', 'TND': 'د.ت', 'GBP': '£',
+  'CHF': 'CHF', 'CAD': 'CA$', 'AUD': 'AU$', 'JPY': '¥'
+};
+
+const CURRENCY_FLAGS = {
+  'EUR': '🇪🇺', 'USD': '🇺🇸', 'TND': '🇹🇳', 'GBP': '🇬🇧',
+  'CHF': '🇨🇭', 'CAD': '🇨🇦', 'AUD': '🇦🇺', 'JPY': '🇯🇵'
+};
+
 document.addEventListener('DOMContentLoaded', async () => {
   const exchangeRatesElement = document.getElementById('exchangeRates');
   const lastUpdatedElement = document.getElementById('lastUpdated');
@@ -467,15 +478,20 @@ function updateCurrencyListDisplay(currencies) {
 }
 
 function notifyContentScript(action, data) {
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    if (tabs[0] && tabs[0].id) {
-      chrome.tabs.sendMessage(tabs[0].id, {
-        action: action,
-        ...data
-      }).catch(() => {
-        // Ignore errors if content script is not available
-      });
-    }
+  return new Promise((resolve) => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const tab = tabs && tabs[0];
+      if (!tab || !tab.id) return resolve(false);
+      try {
+        chrome.tabs.sendMessage(tab.id, { action, ...data }, () => {
+          // callback runs even if receiver doesn't send response; resolve true
+          resolve(true);
+        });
+      } catch (e) {
+        // content script not available or sendMessage failed
+        resolve(false);
+      }
+    });
   });
 }
 
@@ -525,6 +541,20 @@ function generateManualRateInputs(currencies, settings) {
   
   container.innerHTML = '';
   
+  // local copy to accumulate manual rate changes before persisting
+  let stagedManualRates = { ...manualRates };
+
+  // small debounce helper to batch writes
+  function debounce(fn, wait) {
+    let t;
+    return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), wait); };
+  }
+
+  const persistStaged = debounce(() => {
+    chrome.storage.local.set({ convertili_manual_rates: stagedManualRates });
+    notifyContentScript('manualRatesChanged', { manualRates: stagedManualRates });
+  }, 250);
+
   currencies.forEach(currency => {
     const group = document.createElement('div');
     group.className = 'rate-input-group';
@@ -549,19 +579,12 @@ function generateManualRateInputs(currencies, settings) {
     input.addEventListener('input', () => {
       const value = parseFloat(input.value);
       if (!isNaN(value) && value > 0) {
-        const newManualRates = { ...manualRates, [currency]: value };
-        chrome.storage.local.set({
-          convertili_manual_rates: newManualRates
-        });
-        notifyContentScript('manualRatesChanged', { manualRates: newManualRates });
+        stagedManualRates[currency] = value;
       } else if (input.value === '') {
-        const newManualRates = { ...manualRates };
-        delete newManualRates[currency];
-        chrome.storage.local.set({
-          convertili_manual_rates: newManualRates
-        });
-        notifyContentScript('manualRatesChanged', { manualRates: newManualRates });
+        delete stagedManualRates[currency];
       }
+      // Persist after debounce
+      persistStaged();
     });
     
     group.appendChild(label);
@@ -609,61 +632,40 @@ function setupSiteSettings(hostname, siteSettings) {
   // Set custom selectors
   customSelectors.value = siteSetting ? (siteSetting.selectors || []).join(', ') : '';
   
-  // Handle current site toggle
-  currentSiteToggle.addEventListener('change', () => {
+  // Handle current site toggle (use property assignment to avoid duplicate listeners)
+  currentSiteToggle.onchange = () => {
     const newSiteSettings = { ...siteSettings };
-    if (!newSiteSettings[hostname]) {
-      newSiteSettings[hostname] = {};
-    }
+    if (!newSiteSettings[hostname]) newSiteSettings[hostname] = {};
     newSiteSettings[hostname].enabled = currentSiteToggle.checked;
-    
-    chrome.storage.sync.set({
-      convertili_site_settings: newSiteSettings
-    });
-    
-    notifyContentScript('siteSettingsChanged', {
-      hostname: hostname,
-      settings: newSiteSettings[hostname]
-    });
-  });
+    chrome.storage.sync.set({ convertili_site_settings: newSiteSettings });
+    notifyContentScript('siteSettingsChanged', { hostname, settings: newSiteSettings[hostname] });
+  };
   
   // Handle advanced toggle
-  advancedToggle.addEventListener('click', () => {
+  advancedToggle.onclick = () => {
     const isVisible = advancedSettings.style.display !== 'none';
     advancedSettings.style.display = isVisible ? 'none' : 'block';
     advancedToggle.textContent = isVisible ? '⚙️ Advanced' : '✖️ Close';
-  });
+  };
   
   // Handle test selectors
-  testSelectorsButton.addEventListener('click', () => {
-    const selectors = customSelectors.value.split(',').map(s => s.trim()).filter(s => s);
-    notifyContentScript('testSelectors', { selectors: selectors });
-  });
+  testSelectorsButton.onclick = () => {
+    const selectors = customSelectors.value.split(',').map(s => s.trim()).filter(Boolean);
+    notifyContentScript('testSelectors', { selectors });
+  };
   
   // Handle save selectors
-  saveSelectorsButton.addEventListener('click', () => {
-    const selectors = customSelectors.value.split(',').map(s => s.trim()).filter(s => s);
+  saveSelectorsButton.onclick = () => {
+    const selectors = customSelectors.value.split(',').map(s => s.trim()).filter(Boolean);
     const newSiteSettings = { ...siteSettings };
-    if (!newSiteSettings[hostname]) {
-      newSiteSettings[hostname] = {};
-    }
+    if (!newSiteSettings[hostname]) newSiteSettings[hostname] = {};
     newSiteSettings[hostname].selectors = selectors;
-    
-    chrome.storage.sync.set({
-      convertili_site_settings: newSiteSettings
-    });
-    
-    notifyContentScript('siteSettingsChanged', {
-      hostname: hostname,
-      settings: newSiteSettings[hostname]
-    });
-    
+    chrome.storage.sync.set({ convertili_site_settings: newSiteSettings });
+    notifyContentScript('siteSettingsChanged', { hostname, settings: newSiteSettings[hostname] });
     // Visual feedback
     saveSelectorsButton.textContent = '✓ Saved';
-    setTimeout(() => {
-      saveSelectorsButton.textContent = '💾 Save';
-    }, 2000);
-  });
+    setTimeout(() => { saveSelectorsButton.textContent = '💾 Save'; }, 2000);
+  };
 }
 
 function updateUILanguage() {
@@ -756,34 +758,14 @@ function displayComparisonResults(comparisons, numberFormat, originalAmount) {
     return;
   }
 
-  const currencySymbols = {
-    'EUR': '€',
-    'USD': '$',
-    'TND': 'د.ت',
-    'GBP': '£',
-    'CHF': 'CHF',
-    'CAD': 'CA$',
-    'AUD': 'AU$',
-    'JPY': '¥'
-  };
-
-  const currencyFlags = {
-    'EUR': '🇪🇺',
-    'USD': '🇺🇸',
-    'TND': '🇹🇳',
-    'GBP': '🇬🇧',
-    'CHF': '🇨🇭',
-    'CAD': '🇨🇦',
-    'AUD': '🇦🇺',
-    'JPY': '🇯🇵'
-  };
+  // use shared maps
 
   let html = '';
   
   comparisons.forEach(comp => {
-    const formattedAmount = formatCurrency(comp.amount, comp.currency, numberFormat);
-    const flag = currencyFlags[comp.currency] || '';
-    const symbol = currencySymbols[comp.currency] || comp.currency;
+  const formattedAmount = formatCurrency(comp.amount, comp.currency, numberFormat);
+  const flag = CURRENCY_FLAGS[comp.currency] || '';
+  const symbol = CURRENCY_SYMBOLS[comp.currency] || comp.currency;
     const manualIndicator = comp.isManual ? ' 📌' : '';
     
     html += `
@@ -809,26 +791,10 @@ function displayComparisonResults(comparisons, numberFormat, originalAmount) {
 }
 
 function formatCurrency(amount, currency, locale) {
-  const currencySymbols = {
-    'EUR': '€',
-    'USD': '$',
-    'TND': 'د.ت',
-    'GBP': '£',
-    'CHF': 'CHF',
-    'CAD': 'CA$',
-    'AUD': 'AU$',
-    'JPY': '¥'
-  };
-
-  const symbol = currencySymbols[currency] || currency;
-  const formattedNumber = formatNumber(amount, locale);
-  
+  const symbol = CURRENCY_SYMBOLS[currency] || currency;
   // For currencies like JPY that don't use decimals
-  if (currency === 'JPY') {
-    return `${Math.round(amount)} ${symbol}`;
-  }
-  
-  return `${formattedNumber} ${symbol}`;
+  if (currency === 'JPY') return `${Math.round(amount)} ${symbol}`;
+  return `${formatNumber(amount, locale)} ${symbol}`;
 }
 
 function formatNumber(number, locale) {
