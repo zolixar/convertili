@@ -610,6 +610,14 @@
         <span>Offline Mode</span>
       </label>
     </div>
+    <div class="provider-settings" style="margin-bottom:10px;">
+      <label style="display:block; font-size:12px; margin-bottom:6px; font-weight:500;">Rate Providers (one per line as URL)</label>
+      <textarea id="providerList" placeholder="https://api.exchangerate-api.com/v4/latest/TRY" rows="3" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; font-family:monospace;"></textarea>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button id="saveProviders" class="action-button">Save Providers</button>
+        <button id="resetProviders" class="action-button secondary">Reset to Defaults</button>
+      </div>
+    </div>
     <div class="manual-rates-container" id="manualRatesContainer">
       <!-- Manual rate inputs will be populated here -->
     </div>

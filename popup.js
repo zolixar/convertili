@@ -109,6 +109,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const displayModeSelect = document.getElementById('displayModeSelect');
   const exportSettingsButton = document.getElementById('exportSettings');
   const importFileInput = document.getElementById('importFile');
+  const providerListTextarea = document.getElementById('providerList');
+  const saveProvidersButton = document.getElementById('saveProviders');
+  const resetProvidersButton = document.getElementById('resetProviders');
   const comparisonAmountInput = document.getElementById('comparisonAmount');
   const calculateComparisonButton = document.getElementById('calculateComparison');
   const comparisonResultsDiv = document.getElementById('comparisonResults');
@@ -157,6 +160,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Generate manual rate inputs
   generateManualRateInputs(selectedCurrencies, settings);
 
+  // Load provider list into textarea (sync storage)
+  const storedProviders = settings.convertili_providers || null;
+  if (storedProviders && Array.isArray(storedProviders)) {
+    providerListTextarea.value = storedProviders.join('\n');
+  } else {
+    // Default provider list
+    providerListTextarea.value = 'https://api.exchangerate-api.com/v4/latest/TRY';
+  }
+
   // Handle offline mode toggle
   offlineModeToggle.addEventListener('change', () => {
     chrome.storage.sync.set({
@@ -193,6 +205,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     chrome.storage.local.remove(['convertili_manual_rates']);
     generateManualRateInputs(selectedCurrencies, {});
     notifyContentScript('manualRatesChanged', { manualRates: {} });
+  });
+
+  // Save providers
+  saveProvidersButton.addEventListener('click', () => {
+    const lines = providerListTextarea.value.split('\n').map(l => l.trim()).filter(Boolean);
+    chrome.storage.sync.set({ convertili_providers: lines });
+    notifyContentScript('providersChanged', { providers: lines });
+    saveProvidersButton.textContent = '✓ Saved';
+    setTimeout(() => { saveProvidersButton.textContent = 'Save Providers'; }, 1500);
+  });
+
+  // Reset providers to default
+  resetProvidersButton.addEventListener('click', () => {
+    const defaultProviders = ['https://api.exchangerate-api.com/v4/latest/TRY'];
+    providerListTextarea.value = defaultProviders.join('\n');
+    chrome.storage.sync.set({ convertili_providers: defaultProviders });
+    notifyContentScript('providersChanged', { providers: defaultProviders });
   });
 
   // Handle currency selection

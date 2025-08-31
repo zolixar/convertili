@@ -7,30 +7,13 @@ class CurrencyConverter {
   constructor() {
     this.exchangeRates = {};
     this.targetCurrencies = ['EUR', 'TND', 'USD']; // Default currencies
-    this.apiProviders = [
-      {
-        name: 'ExchangeRate-API',
-        url: 'https://api.exchangerate-api.com/v4/latest/TRY',
-        parser: (data) => data.rates
-      },
-      {
-        name: 'Fixer.io (fallback)',
-        url: 'https://api.fixer.io/latest?base=TRY',
-        parser: (data) => data.rates
-      },
-      {
-        name: 'CurrencyLayer (fallback)',
-        url: 'https://api.currencylayer.com/live?access_key=YOUR_API_KEY&source=TRY',
-        parser: (data) => {
-          const rates = {};
-          Object.keys(data.quotes).forEach(key => {
-            const currency = key.replace('TRY', '');
-            rates[currency] = data.quotes[key];
-          });
-          return rates;
-        }
-      }
+    // default provider URLs
+    this.defaultProviderUrls = [
+      'https://api.exchangerate-api.com/v4/latest/TRY'
     ];
+
+    // apiProviders will be built from configured provider URLs (loaded from storage)
+    this.apiProviders = [];
     this.cacheKey = 'convertili_rates';
     this.cacheTimeKey = 'convertili_cache_time';
     this.settingsKey = 'convertili_currencies';
@@ -86,6 +69,12 @@ class CurrencyConverter {
         this.loadExchangeRates(true); // Force refresh
         this.processedElements = new WeakSet();
         this.scanAndConvertPrices();
+      } else if (request.action === 'providersChanged') {
+        if (request.providers && Array.isArray(request.providers)) {
+          this.buildProvidersFromUrls(request.providers);
+          // Refresh rates using new providers
+          this.loadExchangeRates(true);
+        }
       } else if (request.action === 'siteSettingsChanged') {
         if (request.hostname === this.currentHostname) {
           this.siteSettings[request.hostname] = request.settings;
@@ -115,6 +104,14 @@ class CurrencyConverter {
     
     //initialising
     this.init();
+  }
+
+  buildProvidersFromUrls(urls) {
+    this.apiProviders = urls.map((u, idx) => ({
+      name: `Provider ${idx+1}`,
+      url: u,
+      parser: (data) => data && data.rates ? data.rates : (data && data.quotes ? Object.fromEntries(Object.keys(data.quotes).map(k => [k.replace('TRY',''), data.quotes[k]])) : {})
+    }));
   }
 
   detectSite() {
@@ -228,6 +225,13 @@ class CurrencyConverter {
 
   async loadExchangeRates(forceRefresh = false) {
     try {
+      // Ensure apiProviders are populated from storage if empty
+      if ((!this.apiProviders || this.apiProviders.length === 0) && chrome && chrome.storage) {
+        const synced = await new Promise(resolve => chrome.storage.sync.get(['convertili_providers'], resolve));
+        const urls = (synced && synced.convertili_providers && Array.isArray(synced.convertili_providers) && synced.convertili_providers.length > 0)
+          ? synced.convertili_providers : this.defaultProviderUrls;
+        this.buildProvidersFromUrls(urls);
+      }
       // If offline mode is enabled, use manual rates only
       if (this.isOfflineMode && Object.keys(this.manualRates).length > 0) {
         this.exchangeRates = { ...this.manualRates };
@@ -253,8 +257,8 @@ class CurrencyConverter {
         return;
       }
 
-      // Try multiple providers in order
-      const rates = await this.fetchFromMultipleProviders();
+  // Try multiple providers in order
+  const rates = await this.fetchFromMultipleProviders();
       if (rates) {
         this.exchangeRates = rates;
         
@@ -263,8 +267,8 @@ class CurrencyConverter {
           this.exchangeRates = { ...this.exchangeRates, ...this.manualRates };
         }
         
-        // Cache the rates
-        await this.cacheRates(rates);
+  // Cache the rates (wait for storage write)
+  await this.cacheRates(rates);
       } else {
         throw new Error('All API providers failed');
       }
@@ -305,23 +309,43 @@ class CurrencyConverter {
   }
 
   async fetchFromMultipleProviders() {
+    // helper: fetch with timeout
+    const fetchWithTimeout = (url, timeout = 8000) => {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeout);
+      return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(id));
+    };
+
     for (const provider of this.apiProviders) {
       try {
-        console.log(`Trying ${provider.name}...`);
-        const response = await fetch(provider.url);
-        
-        if (!response.ok) {
-          console.warn(`${provider.name} returned HTTP ${response.status}`);
+        // Skip providers with an obvious placeholder key
+        if (provider.url && provider.url.includes('YOUR_API_KEY')) {
+          console.warn(`${provider.name} skipped due to missing API key`);
           continue;
         }
 
-        const data = await response.json();
-        const allRates = provider.parser(data);
-        
+        console.log(`Trying ${provider.name}...`);
+        const response = await fetchWithTimeout(provider.url, 8000);
+
+        if (!response || !response.ok) {
+          console.warn(`${provider.name} returned HTTP ${response ? response.status : 'no response'}`);
+          continue;
+        }
+
+        let data;
+        try {
+          data = await response.json();
+        } catch (err) {
+          console.warn(`${provider.name} returned invalid JSON`, err);
+          continue;
+        }
+
+        const allRates = provider.parser(data) || {};
+
         // Extract only the currencies we need
         const relevantRates = {};
         let foundAny = false;
-        
+
         this.targetCurrencies.forEach(currency => {
           if (allRates[currency]) {
             relevantRates[currency] = allRates[currency];
@@ -338,7 +362,7 @@ class CurrencyConverter {
         continue;
       }
     }
-    
+
     return null;
   }  async getCachedRates() {
     return new Promise((resolve) => {
@@ -357,9 +381,11 @@ class CurrencyConverter {
 
   async cacheRates(rates) {
     const timestamp = Date.now();
-    chrome.storage.local.set({
-      [this.cacheKey]: rates,
-      [this.cacheTimeKey]: timestamp
+    return new Promise((resolve) => {
+      chrome.storage.local.set({
+        [this.cacheKey]: rates,
+        [this.cacheTimeKey]: timestamp
+      }, () => resolve());
     });
   }
 

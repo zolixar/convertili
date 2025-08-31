@@ -35,29 +35,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     // Update extension settings - use sync for user preferences, local for cache
     const syncSettings = {};
     const localSettings = {};
-    
     Object.keys(request.settings).forEach(key => {
-      if (key.includes('rates') || key.includes('cache_time') || key.includes('manual_rates')) {
-        localSettings[key] = request.settings[key];
-      } else {
-        syncSettings[key] = request.settings[key];
-      }
+      if (key.includes('rates') || key.includes('cache_time') || key.includes('manual_rates')) localSettings[key] = request.settings[key];
+      else syncSettings[key] = request.settings[key];
     });
-    
-    const promises = [];
-    if (Object.keys(syncSettings).length > 0) {
-      promises.push(new Promise(resolve => chrome.storage.sync.set(syncSettings, resolve)));
-    }
-    if (Object.keys(localSettings).length > 0) {
-      promises.push(new Promise(resolve => chrome.storage.local.set(localSettings, resolve)));
-    }
-    
-    Promise.all(promises).then(() => {
-      sendResponse({ success: true });
-    }).catch(error => {
-      sendResponse({ success: false, error: error.message });
-    });
-    
+
+    const tasks = [];
+    if (Object.keys(syncSettings).length > 0) tasks.push(new Promise(r => chrome.storage.sync.set(syncSettings, r)));
+    if (Object.keys(localSettings).length > 0) tasks.push(new Promise(r => chrome.storage.local.set(localSettings, r)));
+
+    Promise.all(tasks).then(() => sendResponse({ success: true })).catch(err => sendResponse({ success: false, error: err && err.message }));
     return true;
   }
 });
@@ -83,19 +70,19 @@ async function handleGetRates(sendResponse) {
 }
 
 // Periodic cleanup of old cache data
-setInterval(() => {
+// Use chrome.alarms to schedule periodic cleanup (MV3-friendly)
+chrome.alarms.create('convertili-cleanup', { periodInMinutes: 60 });
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name !== 'convertili-cleanup') return;
   chrome.storage.local.get(['convertili_cache_time'], (result) => {
     if (result.convertili_cache_time) {
       const cacheAge = Date.now() - result.convertili_cache_time;
       const maxAge = 24 * 60 * 60 * 1000; // 24 hours
-      
       if (cacheAge > maxAge) {
-        chrome.storage.local.remove([
-          'convertili_rates',
-          'convertili_cache_time'
-        ]);
-        console.log('Convertili: Cleaned up old cache data');
+        chrome.storage.local.remove(['convertili_rates', 'convertili_cache_time'], () => {
+          console.log('Convertili: Cleaned up old cache data');
+        });
       }
     }
   });
-}, 60 * 60 * 1000); // Check every hour
+});
