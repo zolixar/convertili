@@ -112,6 +112,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   const providerListTextarea = document.getElementById('providerList');
   const saveProvidersButton = document.getElementById('saveProviders');
   const resetProvidersButton = document.getElementById('resetProviders');
+  const providersContainer = document.getElementById('providersContainer');
+  const newProviderName = document.getElementById('newProviderName');
+  const newProviderUrl = document.getElementById('newProviderUrl');
+  const newProviderKey = document.getElementById('newProviderKey');
+  const addProviderButton = document.getElementById('addProvider');
+  const clearProvidersButton = document.getElementById('clearProviders');
   const comparisonAmountInput = document.getElementById('comparisonAmount');
   const calculateComparisonButton = document.getElementById('calculateComparison');
   const comparisonResultsDiv = document.getElementById('comparisonResults');
@@ -160,14 +166,45 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Generate manual rate inputs
   generateManualRateInputs(selectedCurrencies, settings);
 
-  // Load provider list into textarea (sync storage)
+  // Load providers from storage (structured provider objects)
   const storedProviders = settings.convertili_providers || null;
+  let providers = [];
   if (storedProviders && Array.isArray(storedProviders)) {
-    providerListTextarea.value = storedProviders.join('\n');
+    providers = storedProviders;
   } else {
-    // Default provider list
-    providerListTextarea.value = 'https://api.exchangerate-api.com/v4/latest/TRY';
+    providers = [{ name: 'ExchangeRate-API', url: 'https://api.exchangerate-api.com/v4/latest/TRY', key: '' }];
   }
+
+  function renderProviders() {
+    providersContainer.innerHTML = '';
+    providers.forEach((p, idx) => {
+      const row = document.createElement('div');
+      row.style.display = 'flex';
+      row.style.gap = '8px';
+
+      const label = document.createElement('div');
+      label.style.flex = '1';
+      label.textContent = p.name || `Provider ${idx+1}`;
+
+      const url = document.createElement('div');
+      url.style.flex = '2';
+      url.style.fontFamily = 'monospace';
+      url.style.fontSize = '12px';
+      url.textContent = p.url;
+
+      const removeBtn = document.createElement('button');
+      removeBtn.className = 'action-button secondary';
+      removeBtn.textContent = 'Remove';
+      removeBtn.onclick = () => { providers.splice(idx, 1); renderProviders(); };
+
+      row.appendChild(label);
+      row.appendChild(url);
+      row.appendChild(removeBtn);
+      providersContainer.appendChild(row);
+    });
+  }
+
+  renderProviders();
 
   // Handle offline mode toggle
   offlineModeToggle.addEventListener('change', () => {
@@ -207,21 +244,39 @@ document.addEventListener('DOMContentLoaded', async () => {
     notifyContentScript('manualRatesChanged', { manualRates: {} });
   });
 
+  // Add provider from input fields
+  addProviderButton.addEventListener('click', () => {
+    const name = newProviderName.value.trim();
+    const url = newProviderUrl.value.trim();
+    const key = newProviderKey.value.trim();
+    if (!url) return;
+    providers.push({ name, url, key });
+    newProviderName.value = '';
+    newProviderUrl.value = '';
+    newProviderKey.value = '';
+    renderProviders();
+  });
+
+  clearProvidersButton.addEventListener('click', () => {
+    providers = [];
+    renderProviders();
+  });
+
   // Save providers
   saveProvidersButton.addEventListener('click', () => {
-    const lines = providerListTextarea.value.split('\n').map(l => l.trim()).filter(Boolean);
-    chrome.storage.sync.set({ convertili_providers: lines });
-    notifyContentScript('providersChanged', { providers: lines });
+    // Persist provider objects
+    chrome.storage.sync.set({ convertili_providers: providers });
+    notifyContentScript('providersChanged', { providers });
     saveProvidersButton.textContent = '✓ Saved';
     setTimeout(() => { saveProvidersButton.textContent = 'Save Providers'; }, 1500);
   });
 
   // Reset providers to default
   resetProvidersButton.addEventListener('click', () => {
-    const defaultProviders = ['https://api.exchangerate-api.com/v4/latest/TRY'];
-    providerListTextarea.value = defaultProviders.join('\n');
-    chrome.storage.sync.set({ convertili_providers: defaultProviders });
-    notifyContentScript('providersChanged', { providers: defaultProviders });
+    providers = [{ name: 'ExchangeRate-API', url: 'https://api.exchangerate-api.com/v4/latest/TRY', key: '' }];
+    renderProviders();
+    chrome.storage.sync.set({ convertili_providers: providers });
+    notifyContentScript('providersChanged', { providers });
   });
 
   // Handle currency selection

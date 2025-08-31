@@ -611,11 +611,28 @@
       </label>
     </div>
     <div class="provider-settings" style="margin-bottom:10px;">
-      <label style="display:block; font-size:12px; margin-bottom:6px; font-weight:500;">Rate Providers (one per line as URL)</label>
-      <textarea id="providerList" placeholder="https://api.exchangerate-api.com/v4/latest/TRY" rows="3" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; font-family:monospace;"></textarea>
-      <div style="display:flex; gap:8px; margin-top:8px;">
+      <label style="display:block; font-size:12px; margin-bottom:6px; font-weight:500;">Rate Providers</label>
+      <div style="font-size:12px; color:#666; margin-bottom:8px;">Add provider entries with a friendly name, URL, and optional API key. Use <code>{API_KEY}</code> or <code>YOUR_API_KEY</code> in the URL if you want the key injected.</div>
+
+      <div id="providersContainer" style="display:flex; flex-direction:column; gap:8px; margin-bottom:8px;"></div>
+
+      <div style="display:flex; gap:8px; margin-bottom:8px;">
+        <input type="text" id="newProviderName" placeholder="Provider name (optional)" style="flex:1; padding:6px; border:1px solid #ddd; border-radius:4px;">
+        <input type="text" id="newProviderUrl" placeholder="https://api.exchangerate-api.com/v4/latest/TRY" style="flex:2; padding:6px; border:1px solid #ddd; border-radius:4px;">
+        <input type="text" id="newProviderKey" placeholder="API Key (optional)" style="flex:1; padding:6px; border:1px solid #ddd; border-radius:4px;">
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:8px;">
+        <button id="addProvider" class="action-button">Add Provider</button>
+        <button id="clearProviders" class="action-button secondary">Clear All</button>
+      </div>
+
+      <div style="display:flex; gap:8px;">
         <button id="saveProviders" class="action-button">Save Providers</button>
         <button id="resetProviders" class="action-button secondary">Reset to Defaults</button>
+      </div>
+
+      <div style="margin-top:8px; font-size:11px; color:#777;">
+        <strong>CORS note:</strong> Some public rate APIs block browser requests (CORS). If you see network errors in the console, try a provider that allows browser access or host a small proxy.
       </div>
     </div>
     <div class="manual-rates-container" id="manualRatesContainer">

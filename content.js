@@ -107,11 +107,22 @@ class CurrencyConverter {
   }
 
   buildProvidersFromUrls(urls) {
-    this.apiProviders = urls.map((u, idx) => ({
-      name: `Provider ${idx+1}`,
-      url: u,
-      parser: (data) => data && data.rates ? data.rates : (data && data.quotes ? Object.fromEntries(Object.keys(data.quotes).map(k => [k.replace('TRY',''), data.quotes[k]])) : {})
-    }));
+    // Accept either array of strings (urls) or array of objects {name,url,key}
+    this.apiProviders = urls.map((entry, idx) => {
+      if (typeof entry === 'string') {
+        return {
+          name: `Provider ${idx+1}`,
+          url: entry,
+          parser: (data) => data && data.rates ? data.rates : (data && data.quotes ? Object.fromEntries(Object.keys(data.quotes).map(k => [k.replace('TRY',''), data.quotes[k]])) : {})
+        };
+      }
+      const url = entry.key && entry.url ? entry.url.replace('{API_KEY}', encodeURIComponent(entry.key)).replace('YOUR_API_KEY', encodeURIComponent(entry.key)) : entry.url;
+      return {
+        name: entry.name || `Provider ${idx+1}`,
+        url,
+        parser: (data) => data && data.rates ? data.rates : (data && data.quotes ? Object.fromEntries(Object.keys(data.quotes).map(k => [k.replace('TRY',''), data.quotes[k]])) : {})
+      };
+    });
   }
 
   detectSite() {
