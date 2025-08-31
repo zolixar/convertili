@@ -205,6 +205,17 @@ convertili/
 - **Offline Support**: Manual rate override capabilities
 - **Fallback System**: Emergency rates when all APIs fail
 
+#### API Providers & Keys
+Some fallback providers used by the extension may require an API key. The repository ships a placeholder key for one of the fallback providers in `content.js` (look for `YOUR_API_KEY`).
+
+If you plan to use that provider (CurrencyLayer) in production, replace the placeholder key with your own API key or remove the provider entry and add another public provider that does not require a key. To change providers or keys:
+
+1. Open `content.js` and find the `apiProviders` array near the top of the file.
+2. For providers that require keys, update the URL to include your access key (or use environment-based templating during build).
+3. If you remove a provider, make sure the host permission (if any) is updated in `manifest.json`.
+
+Note: Some exchange-rate APIs enforce CORS restrictions. If you hit CORS errors while fetching rates, prefer providers that allow browser-based access or proxy the requests through a simple backend.
+
 ### Performance Optimizations
 - **Efficient DOM Traversal**: TreeWalker for text node scanning
 - **Selective Processing**: Only elements with currency indicators
@@ -281,6 +292,18 @@ convertili/
    - Go to `chrome://extensions/`
    - Click the refresh icon for Convertili
    - Test on Turkish e-commerce websites
+
+### Testing Checklist (recommended)
+
+- Load the extension unpacked via `chrome://extensions/` and enable Developer Mode.
+- Verify the popup opens and your selected currencies are shown.
+- On a target site (example: `trendyol.com.tr`) confirm:
+   - Prices containing `₺` or `TL` are detected and a conversion element is injected.
+   - The Rate Comparison tool in the popup converts arbitrary TL amounts as expected.
+- Toggle Offline Mode in the popup and verify manual rates are used instead of network rates.
+- Use the selector testing tool to validate any custom CSS selectors you add.
+- Open the DevTools console on a page with conversions to look for errors (useful for CORS or permission issues).
+
 
 ### Code Architecture
 
