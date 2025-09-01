@@ -182,19 +182,34 @@ document.addEventListener('DOMContentLoaded', async () => {
       row.style.display = 'flex';
       row.style.gap = '8px';
       row.style.alignItems = 'center';
-      row.draggable = true;
+  row.draggable = true;
       row.dataset.index = idx;
+
+  // accessibility: make row focusable and add drag handle
+  row.tabIndex = 0;
+  row.classList.add('provider-row');
+
+  const dragHandle = document.createElement('div');
+  dragHandle.className = 'drag-handle';
+  dragHandle.title = 'Drag to reorder or focus row and use Alt+↑ / Alt+↓ to move';
+  dragHandle.innerHTML = '≡';
+  // prevent dragging from inputs; allow starting drag from handle
+  dragHandle.addEventListener('mousedown', (e) => { e.stopPropagation(); });
+  dragHandle.addEventListener('touchstart', (e) => { e.stopPropagation(); });
+  row.prepend(dragHandle);
 
       // Drag handlers for reordering
       row.addEventListener('dragstart', (e) => {
         e.dataTransfer.effectAllowed = 'move';
         e.dataTransfer.setData('text/plain', String(idx));
         row.style.opacity = '0.5';
+        row.classList.add('dragging');
       });
       row.addEventListener('dragend', () => {
         row.style.opacity = '';
         // cleanup borders
         document.querySelectorAll('.provider-drop-target').forEach(el => el.classList.remove('provider-drop-target'));
+        row.classList.remove('dragging');
       });
       row.addEventListener('dragover', (e) => {
         e.preventDefault();
@@ -267,6 +282,31 @@ document.addEventListener('DOMContentLoaded', async () => {
       providersContainer.appendChild(row);
     });
   }
+
+  // keyboard accessibility: move focused provider with Alt+ArrowUp / Alt+ArrowDown
+  providersContainer.addEventListener('keydown', (e) => {
+    if (!(e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown'))) return;
+    const active = document.activeElement.closest && document.activeElement.closest('.provider-row') ? document.activeElement.closest('.provider-row') : null;
+    if (!active) return;
+    const idx = parseInt(active.dataset.index, 10);
+    if (isNaN(idx)) return;
+    if (e.key === 'ArrowUp' && idx > 0) {
+      const moved = providers.splice(idx, 1)[0];
+      providers.splice(idx-1, 0, moved);
+      renderProviders();
+      // focus moved row
+      const rows = providersContainer.querySelectorAll('.provider-row');
+      if (rows[idx-1]) rows[idx-1].focus();
+      e.preventDefault();
+    } else if (e.key === 'ArrowDown' && idx < providers.length - 1) {
+      const moved = providers.splice(idx, 1)[0];
+      providers.splice(idx+1, 0, moved);
+      renderProviders();
+      const rows = providersContainer.querySelectorAll('.provider-row');
+      if (rows[idx+1]) rows[idx+1].focus();
+      e.preventDefault();
+    }
+  });
 
   renderProviders();
 

@@ -546,6 +546,35 @@
       outline: 2px dashed #3498db !important;
       background: rgba(52,152,219,0.04);
     }
+
+    .drag-handle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      background: #f0f4f8;
+      color: #34495e;
+      cursor: grab;
+      user-select: none;
+      transition: transform 120ms ease, background 120ms ease;
+      margin-right: 6px;
+      font-size: 14px;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+      transform: scale(0.98);
+    }
+
+    .dragging .drag-handle {
+      transform: rotate(8deg) scale(1.02);
+    }
+
+    .provider-row:focus {
+      outline: 2px solid rgba(52,152,219,0.25);
+    }
     
     .site-icon {
       margin-right: 6px;
