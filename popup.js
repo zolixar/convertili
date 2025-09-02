@@ -118,6 +118,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   const newProviderKey = document.getElementById('newProviderKey');
   const addProviderButton = document.getElementById('addProvider');
   const clearProvidersButton = document.getElementById('clearProviders');
+  const a11yAnnouncer = document.getElementById('a11yAnnouncer');
+
+  function announce(message) {
+    try {
+      if (a11yAnnouncer) {
+        a11yAnnouncer.textContent = '';
+        setTimeout(() => { a11yAnnouncer.textContent = message; }, 50);
+      }
+    } catch (e) {}
+  }
   const comparisonAmountInput = document.getElementById('comparisonAmount');
   const calculateComparisonButton = document.getElementById('calculateComparison');
   const comparisonResultsDiv = document.getElementById('comparisonResults');
@@ -179,6 +189,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     providersContainer.innerHTML = '';
     providers.forEach((p, idx) => {
       const row = document.createElement('div');
+  // Accessibility attributes for the provider row
+  row.setAttribute('role', 'listitem');
+  row.setAttribute('aria-label', `Provider ${idx+1}: ${p.name || p.url}`);
+  row.setAttribute('aria-roledescription', 'draggable provider');
       row.style.display = 'flex';
       row.style.gap = '8px';
       row.style.alignItems = 'center';
@@ -192,6 +206,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const dragHandle = document.createElement('div');
   dragHandle.className = 'drag-handle';
   dragHandle.title = 'Drag to reorder or focus row and use Alt+↑ / Alt+↓ to move';
+  dragHandle.setAttribute('role', 'button');
+  dragHandle.setAttribute('aria-label', 'Drag handle. Use mouse or touch to drag.');
   dragHandle.innerHTML = '≡';
   // prevent dragging from inputs; allow starting drag from handle
   dragHandle.addEventListener('mousedown', (e) => { e.stopPropagation(); });
@@ -210,6 +226,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // cleanup borders
         document.querySelectorAll('.provider-drop-target').forEach(el => el.classList.remove('provider-drop-target'));
         row.classList.remove('dragging');
+  announce(`Moved provider ${idx+1}`);
       });
       row.addEventListener('dragover', (e) => {
         e.preventDefault();
@@ -227,6 +244,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           const moved = providers.splice(src, 1)[0];
           providers.splice(dest, 0, moved);
           renderProviders();
+          announce(`Provider moved to position ${dest+1}`);
         }
       });
       const label = document.createElement('input');
@@ -262,7 +280,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const removeBtn = document.createElement('button');
       removeBtn.className = 'action-button secondary';
       removeBtn.textContent = 'Remove';
-      removeBtn.onclick = () => { providers.splice(idx, 1); renderProviders(); };
+  removeBtn.onclick = () => { providers.splice(idx, 1); renderProviders(); announce('Provider removed'); };
 
       // update provider object when inputs change
       [label, url, keyInput].forEach((el) => {
@@ -270,6 +288,11 @@ document.addEventListener('DOMContentLoaded', async () => {
           providers[idx] = { name: label.value.trim(), url: url.value.trim(), key: keyInput.value.trim() };
         };
       });
+
+  // Make inputs accessible
+  label.setAttribute('aria-label', `Provider name ${idx+1}`);
+  url.setAttribute('aria-label', `Provider URL ${idx+1}`);
+  keyInput.setAttribute('aria-label', `Provider API key ${idx+1}`);
 
       btns.appendChild(upBtn);
       btns.appendChild(downBtn);
@@ -281,6 +304,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       row.appendChild(btns);
       providersContainer.appendChild(row);
     });
+  // Announce updated provider count for screen readers
+  announce(`${providers.length} providers configured`);
   }
 
   // keyboard accessibility: move focused provider with Alt+ArrowUp / Alt+ArrowDown
@@ -359,11 +384,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     newProviderUrl.value = '';
     newProviderKey.value = '';
     renderProviders();
+  announce('Provider added');
   });
 
   clearProvidersButton.addEventListener('click', () => {
     providers = [];
     renderProviders();
+  announce('All providers cleared');
   });
 
   // Save providers
@@ -380,10 +407,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // Persist provider objects
-    chrome.storage.sync.set({ convertili_providers: providers });
-    notifyContentScript('providersChanged', { providers });
-    saveProvidersButton.textContent = '✓ Saved';
-    setTimeout(() => { saveProvidersButton.textContent = 'Save Providers'; }, 1500);
+  chrome.storage.sync.set({ convertili_providers: providers });
+  notifyContentScript('providersChanged', { providers });
+  saveProvidersButton.textContent = '✓ Saved';
+  announce('Providers saved');
+  setTimeout(() => { saveProvidersButton.textContent = 'Save Providers'; }, 1500);
   });
 
   // Reset providers to default

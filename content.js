@@ -556,6 +556,14 @@ class CurrencyConverter {
     }
     
     container.setAttribute('data-convertili', 'true');
+    // Accessibility: expose conversions to assistive tech
+    try {
+      const ariaText = Object.entries(conversions).map(([c, a]) => `${c} ${this.formatCurrency(a, c)}`).join(', ');
+      container.setAttribute('role', 'note');
+      container.setAttribute('aria-label', `Converted amounts: ${ariaText}`);
+    } catch (e) {
+      // ignore formatting errors
+    }
     return container;
   }
 
