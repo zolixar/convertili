@@ -27,6 +27,7 @@ const translations = {
     below: 'Below price',
     compact: 'Compact'
   },
+  // announcement strings will be added below
   tr: {
     enableConversion: 'Dönüşümü Etkinleştir:',
     targetCurrencies: 'Hedef Para Birimleri (En fazla 3 seçin):',
@@ -71,6 +72,32 @@ const translations = {
     below: 'تحت السعر',
     compact: 'مضغوط'
   }
+};
+
+// Localized announcement strings
+translations.en.announcements = {
+  providerAdded: 'Provider added',
+  providerRemoved: 'Provider removed',
+  providersCleared: 'All providers cleared',
+  providersSaved: 'Providers saved',
+  providerMovedTo: 'Provider moved to position {pos}',
+  providersCount: '{count} providers configured'
+};
+translations.tr.announcements = {
+  providerAdded: 'Sağlayıcı eklendi',
+  providerRemoved: 'Sağlayıcı kaldırıldı',
+  providersCleared: 'Tüm sağlayıcılar temizlendi',
+  providersSaved: 'Sağlayıcılar kaydedildi',
+  providerMovedTo: 'Sağlayıcı {pos} konumuna taşındı',
+  providersCount: '{count} sağlayıcı yapılandırıldı'
+};
+translations.ar.announcements = {
+  providerAdded: 'تمت إضافة مصدر',
+  providerRemoved: 'تمت إزالة المصدر',
+  providersCleared: 'تم مسح جميع المصادر',
+  providersSaved: 'تم حفظ المصادر',
+  providerMovedTo: 'تم نقل المصدر إلى الموضع {pos}',
+  providersCount: '{count} مصادر تم تكوينها'
 };
 
 let currentLanguage = 'en';
@@ -122,10 +149,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function announce(message) {
     try {
-      if (a11yAnnouncer) {
-        a11yAnnouncer.textContent = '';
-        setTimeout(() => { a11yAnnouncer.textContent = message; }, 50);
+      if (!a11yAnnouncer) return;
+      let final = message;
+      // If message is an object with key/params, localize it
+      if (typeof message === 'object' && message.key) {
+        const key = message.key;
+        const params = message.params || {};
+        const ann = translations[currentLanguage] && translations[currentLanguage].announcements && translations[currentLanguage].announcements[key];
+        if (ann) {
+          final = ann.replace(/\{(\w+)\}/g, (_, p) => (params[p] !== undefined ? params[p] : ''));
+        } else {
+          final = key;
+        }
       }
+      a11yAnnouncer.textContent = '';
+      setTimeout(() => { a11yAnnouncer.textContent = final; }, 50);
     } catch (e) {}
   }
   const comparisonAmountInput = document.getElementById('comparisonAmount');
@@ -226,7 +264,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // cleanup borders
         document.querySelectorAll('.provider-drop-target').forEach(el => el.classList.remove('provider-drop-target'));
         row.classList.remove('dragging');
-  announce(`Moved provider ${idx+1}`);
+  announce({ key: 'providerMovedTo', params: { pos: idx+1 } });
       });
       row.addEventListener('dragover', (e) => {
         e.preventDefault();
@@ -244,7 +282,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           const moved = providers.splice(src, 1)[0];
           providers.splice(dest, 0, moved);
           renderProviders();
-          announce(`Provider moved to position ${dest+1}`);
+          announce({ key: 'providerMovedTo', params: { pos: dest+1 } });
         }
       });
       const label = document.createElement('input');
@@ -280,7 +318,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const removeBtn = document.createElement('button');
       removeBtn.className = 'action-button secondary';
       removeBtn.textContent = 'Remove';
-  removeBtn.onclick = () => { providers.splice(idx, 1); renderProviders(); announce('Provider removed'); };
+  removeBtn.onclick = () => { providers.splice(idx, 1); renderProviders(); announce({ key: 'providerRemoved' }); };
 
       // update provider object when inputs change
       [label, url, keyInput].forEach((el) => {
@@ -305,7 +343,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       providersContainer.appendChild(row);
     });
   // Announce updated provider count for screen readers
-  announce(`${providers.length} providers configured`);
+  announce({ key: 'providersCount', params: { count: providers.length } });
   }
 
   // keyboard accessibility: move focused provider with Alt+ArrowUp / Alt+ArrowDown
@@ -384,13 +422,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     newProviderUrl.value = '';
     newProviderKey.value = '';
     renderProviders();
-  announce('Provider added');
+  announce({ key: 'providerAdded' });
   });
 
   clearProvidersButton.addEventListener('click', () => {
     providers = [];
     renderProviders();
-  announce('All providers cleared');
+  announce({ key: 'providersCleared' });
   });
 
   // Save providers
@@ -410,7 +448,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   chrome.storage.sync.set({ convertili_providers: providers });
   notifyContentScript('providersChanged', { providers });
   saveProvidersButton.textContent = '✓ Saved';
-  announce('Providers saved');
+  announce({ key: 'providersSaved' });
   setTimeout(() => { saveProvidersButton.textContent = 'Save Providers'; }, 1500);
   });
 
