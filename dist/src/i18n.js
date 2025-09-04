@@ -19,6 +19,26 @@ const translations = {
     ui: {
       invalidProviderUrl: 'One or more provider URLs are invalid. Please check and try again.'
     }
+  },
+  tr: {
+    refreshing: '🔄 Yenileniyor...',
+    savedShort: '✓ Kaydedildi',
+    saveProviders: 'Sağlayıcıları Kaydet',
+    notLoaded: 'Yüklenmedi',
+    never: 'Hiçbir zaman',
+    noRatesAvailable: 'Kur bilgisi mevcut değil',
+    oneTRYEquals: '1 TRY =',
+    announcements: {
+      providerAdded: 'Sağlayıcı eklendi',
+      providerRemoved: 'Sağlayıcı kaldırıldı',
+      providersCleared: 'Tüm sağlayıcılar temizlendi',
+      providersSaved: 'Sağlayıcılar kaydedildi',
+      providerMovedTo: 'Sağlayıcı {pos} konumuna taşındı',
+      providersCount: '{count} sağlayıcı yapılandırıldı'
+    },
+    ui: {
+      invalidProviderUrl: 'Bir veya daha fazla sağlayıcı URL\'si geçersiz. Lütfen kontrol edip tekrar deneyin.'
+    }
   }
 };
 
@@ -51,3 +71,8 @@ function announce(announcerEl, currentLanguage, message) {
 try { if (typeof window !== 'undefined') {
   window.__convertili_i18n = { translations, tstr: (lang,key,params)=>tstr(lang,key,params), announce: (el,lang,msg)=>announce(el,lang,msg) };
 }} catch(e) {}
+
+// CommonJS exports for tests
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { tstr, announce, translations };
+}

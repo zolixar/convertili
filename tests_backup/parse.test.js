@@ -1,4 +1,4 @@
-const { parseTurkishPrice } = require('../src/parse');
+const { parseTurkishPrice } = require('../dist/content');
 
 test('parses Turkish formatted price 1.234,56 ₺', () => {
   expect(parseTurkishPrice('1.234,56 ₺')).toBeCloseTo(1234.56, 2);

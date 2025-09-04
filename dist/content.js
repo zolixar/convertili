@@ -46,61 +46,63 @@ class CurrencyConverter {
       /(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)<[^>]*>TL/gi // 1.234,56<something>TL (Akakce)
     ];
     
-    // Listen for messages from popup
-    chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-      if (request.action === 'currenciesChanged') {
-        this.targetCurrencies = request.currencies;
-        this.processedElements = new WeakSet(); // Reset processed elements
-        this.scanAndConvertPrices(); // Re-scan with new currencies
-      } else if (request.action === 'toggleEnabled') {
-        this.isEnabled = request.enabled;
-        if (request.enabled) {
-          this.scanAndConvertPrices();
-        } else {
-          this.removeAllConversions();
-        }
-      } else if (request.action === 'offlineModeChanged') {
-        this.isOfflineMode = request.offlineMode;
-      } else if (request.action === 'manualRatesChanged') {
-        this.manualRates = request.manualRates;
-        this.processedElements = new WeakSet(); // Reset processed elements
-        this.scanAndConvertPrices(); // Re-scan with new rates
-      } else if (request.action === 'refreshRates') {
-        this.loadExchangeRates(true); // Force refresh
-        this.processedElements = new WeakSet();
-        this.scanAndConvertPrices();
-      } else if (request.action === 'providersChanged') {
-        if (request.providers && Array.isArray(request.providers)) {
-          this.buildProvidersFromUrls(request.providers);
-          // Refresh rates using new providers
-          this.loadExchangeRates(true);
-        }
-      } else if (request.action === 'siteSettingsChanged') {
-        if (request.hostname === this.currentHostname) {
-          this.siteSettings[request.hostname] = request.settings;
+    // Listen for messages from popup (only in Chrome extension environment)
+    if (typeof chrome !== 'undefined' && chrome.runtime) {
+      chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+        if (request.action === 'currenciesChanged') {
+          this.targetCurrencies = request.currencies;
+          this.processedElements = new WeakSet(); // Reset processed elements
+          this.scanAndConvertPrices(); // Re-scan with new currencies
+        } else if (request.action === 'toggleEnabled') {
+          this.isEnabled = request.enabled;
+          if (request.enabled) {
+            this.scanAndConvertPrices();
+          } else {
+            this.removeAllConversions();
+          }
+        } else if (request.action === 'offlineModeChanged') {
+          this.isOfflineMode = request.offlineMode;
+        } else if (request.action === 'manualRatesChanged') {
+          this.manualRates = request.manualRates;
+          this.processedElements = new WeakSet(); // Reset processed elements
+          this.scanAndConvertPrices(); // Re-scan with new rates
+        } else if (request.action === 'refreshRates') {
+          this.loadExchangeRates(true); // Force refresh
           this.processedElements = new WeakSet();
           this.scanAndConvertPrices();
+        } else if (request.action === 'providersChanged') {
+          if (request.providers && Array.isArray(request.providers)) {
+            this.buildProvidersFromUrls(request.providers);
+            // Refresh rates using new providers
+            this.loadExchangeRates(true);
+          }
+        } else if (request.action === 'siteSettingsChanged') {
+          if (request.hostname === this.currentHostname) {
+            this.siteSettings[request.hostname] = request.settings;
+            this.processedElements = new WeakSet();
+            this.scanAndConvertPrices();
+          }
+        } else if (request.action === 'testSelectors') {
+          this.testCustomSelectors(request.selectors);
+        } else if (request.action === 'languageChanged') {
+          this.language = request.language;
+        } else if (request.action === 'formatChanged') {
+          this.numberFormat = request.format;
+          this.processedElements = new WeakSet();
+          this.scanAndConvertPrices();
+        } else if (request.action === 'displayModeChanged') {
+          this.displayMode = request.displayMode;
+          this.processedElements = new WeakSet();
+          this.scanAndConvertPrices();
+        } else if (request.action === 'debugHighlightPrices') {
+          this.debugHighlightPrices();
+        } else if (request.action === 'debugShowParsingInfo') {
+          this.debugShowParsingInfo();
+        } else if (request.action === 'debugClearHighlights') {
+          this.debugClearHighlights();
         }
-      } else if (request.action === 'testSelectors') {
-        this.testCustomSelectors(request.selectors);
-      } else if (request.action === 'languageChanged') {
-        this.language = request.language;
-      } else if (request.action === 'formatChanged') {
-        this.numberFormat = request.format;
-        this.processedElements = new WeakSet();
-        this.scanAndConvertPrices();
-      } else if (request.action === 'displayModeChanged') {
-        this.displayMode = request.displayMode;
-        this.processedElements = new WeakSet();
-        this.scanAndConvertPrices();
-      } else if (request.action === 'debugHighlightPrices') {
-        this.debugHighlightPrices();
-      } else if (request.action === 'debugShowParsingInfo') {
-        this.debugShowParsingInfo();
-      } else if (request.action === 'debugClearHighlights') {
-        this.debugClearHighlights();
-      }
-    });
+      });
+    }
     
     //initialising
     this.init();
@@ -188,6 +190,12 @@ class CurrencyConverter {
 
   async loadUserPreferences() {
     return new Promise((resolve) => {
+      if (typeof chrome === 'undefined' || !chrome.storage) {
+        // Test environment - use defaults
+        resolve();
+        return;
+      }
+      
       // Load sync settings (user preferences)
       chrome.storage.sync.get([
         this.settingsKey, 
@@ -237,7 +245,7 @@ class CurrencyConverter {
   async loadExchangeRates(forceRefresh = false) {
     try {
       // Ensure apiProviders are populated from storage if empty
-      if ((!this.apiProviders || this.apiProviders.length === 0) && chrome && chrome.storage) {
+      if ((!this.apiProviders || this.apiProviders.length === 0) && typeof chrome !== 'undefined' && chrome.storage) {
         const synced = await new Promise(resolve => chrome.storage.sync.get(['convertili_providers'], resolve));
         const urls = (synced && synced.convertili_providers && Array.isArray(synced.convertili_providers) && synced.convertili_providers.length > 0)
           ? synced.convertili_providers : this.defaultProviderUrls;
@@ -375,8 +383,15 @@ class CurrencyConverter {
     }
 
     return null;
-  }  async getCachedRates() {
+  }
+  
+  async getCachedRates() {
     return new Promise((resolve) => {
+      if (typeof chrome === 'undefined' || !chrome.storage) {
+        resolve(null);
+        return;
+      }
+      
       chrome.storage.local.get([this.cacheKey, this.cacheTimeKey], (result) => {
         if (result[this.cacheKey] && result[this.cacheTimeKey]) {
           resolve({
@@ -393,6 +408,11 @@ class CurrencyConverter {
   async cacheRates(rates) {
     const timestamp = Date.now();
     return new Promise((resolve) => {
+      if (typeof chrome === 'undefined' || !chrome.storage) {
+        resolve();
+        return;
+      }
+      
       chrome.storage.local.set({
         [this.cacheKey]: rates,
         [this.cacheTimeKey]: timestamp
@@ -945,4 +965,38 @@ if (document.readyState === 'loading') {
   });
 } else {
   new CurrencyConverter();
+}
+
+// CommonJS exports for tests
+if (typeof module !== 'undefined' && module.exports) {
+  // Mock Chrome API for tests
+  global.chrome = {
+    runtime: {
+      onMessage: {
+        addListener: jest ? jest.fn() : () => {}
+      }
+    },
+    storage: {
+      sync: {
+        get: jest ? jest.fn() : () => {},
+        set: jest ? jest.fn() : () => {}
+      },
+      local: {
+        get: jest ? jest.fn() : () => {},
+        set: jest ? jest.fn() : () => {}
+      }
+    }
+  };
+  
+  // Create a temporary instance to access methods for testing
+  const tempConverter = new CurrencyConverter();
+  module.exports = { 
+    parseTurkishPrice: (text) => tempConverter.parseTurkishPrice(text),
+    fetchFromProviders: (providers, currencies) => {
+      // Mock implementation for testing
+      tempConverter.apiProviders = providers;
+      return tempConverter.fetchFromMultipleProviders();
+    },
+    CurrencyConverter
+  };
 }

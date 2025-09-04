@@ -1,4 +1,4 @@
-const { fetchFromProviders } = require('../src/providers');
+const { fetchFromProviders } = require('../dist/content');
 
 // Note: These tests are basic smoke tests and don't perform real network calls.
 test('fetchFromProviders returns null for empty list', async () => {

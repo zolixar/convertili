@@ -1,4 +1,4 @@
-const { tstr, announce } = require('../src/i18n');
+const { tstr, announce } = require('../dist/src/i18n');
 
 describe('i18n tstr()', () => {
   test('returns English strings and formats params', () => {
