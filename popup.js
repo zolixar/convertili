@@ -212,6 +212,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   function announce(message) {
     try {
       if (!a11yAnnouncer) return;
+      // Prefer shared i18n implementation when present (exposed by src/i18n.js)
+      const i18n = (typeof window !== 'undefined' && window.__convertili_i18n) ? window.__convertili_i18n : null;
+      if (i18n && typeof i18n.announce === 'function') {
+        // i18n.announce expects (announcerEl, lang, message)
+        return i18n.announce(a11yAnnouncer, currentLanguage, message);
+      }
+
       let final = message;
       // If message is an object with key/params, localize it
       if (typeof message === 'object' && message.key) {
@@ -229,6 +236,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (e) {}
   }
   function tstr(key, params) {
+    // Prefer shared i18n implementation when present
+    try {
+      const i18n = (typeof window !== 'undefined' && window.__convertili_i18n) ? window.__convertili_i18n : null;
+      if (i18n && typeof i18n.tstr === 'function') {
+        return i18n.tstr(currentLanguage, key, params);
+      }
+    } catch (e) {}
+
     const t = translations[currentLanguage] || translations.en;
     let val = t[key];
     if (val === undefined && t.ui && t.ui[key]) val = t.ui[key];

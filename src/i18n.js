@@ -92,3 +92,15 @@ function announce(announcerEl, currentLanguage, message) {
 }
 
 module.exports = { translations, tstr, announce };
+// Expose a browser-friendly global for popup to consume without bundling
+try {
+  if (typeof window !== 'undefined') {
+    window.__convertili_i18n = {
+      translations,
+      tstr: (lang, key, params) => tstr(lang, key, params),
+      announce: (announcerEl, lang, message) => announce(announcerEl, lang, message)
+    };
+  }
+} catch (e) {
+  // noop
+}
