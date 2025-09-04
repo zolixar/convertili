@@ -26,6 +26,24 @@ const translations = {
     inline: 'Inline (next to price)',
     below: 'Below price',
     compact: 'Compact'
+  ,
+  // runtime UI strings
+  refreshing: '🔄 Refreshing...',
+  savedShort: '✓ Saved',
+  saveProviders: 'Save Providers',
+  notLoaded: 'Not loaded',
+  never: 'Never',
+  noRatesAvailable: 'No rates available',
+  oneTRYEquals: '1 TRY =',
+  enableForSiteHost: 'Enable for {site}',
+  trendyolLabel: '🛒 Trendyol (Optimized)',
+  akakceLabel: '💰 Akakce (Optimized)',
+  sahibindenLabel: '🏪 Sahibinden (Optimized)',
+  turkishSiteLabel: '🌐 Turkish Site (Generic)',
+  notTurkishSite: 'Not a Turkish site',
+  close: '✖️ Close',
+  importSuccess: 'Settings imported successfully! The popup will reload.',
+  importFailed: 'Failed to import settings. Please check the file format.'
   },
   // announcement strings will be added below
   tr: {
@@ -49,6 +67,23 @@ const translations = {
     inline: 'Satır içi (fiyatın yanında)',
     below: 'Fiyatın altında',
     compact: 'Kompakt'
+  ,
+  refreshing: '🔄 Yenileniyor...',
+  savedShort: '✓ Kaydedildi',
+  saveProviders: 'Sağlayıcıları Kaydet',
+  notLoaded: 'Yüklenmedi',
+  never: 'Hiç',
+  noRatesAvailable: 'Kurlar mevcut değil',
+  oneTRYEquals: '1 TRY =',
+  enableForSiteHost: '{site} için etkinleştir',
+  trendyolLabel: '🛒 Trendyol (Optimize)',
+  akakceLabel: '💰 Akakçe (Optimize)',
+  sahibindenLabel: '🏪 Sahibinden (Optimize)',
+  turkishSiteLabel: '🌐 Türk Sitesi (Genel)',
+  notTurkishSite: 'Türk sitesi değil',
+  close: '✖️ Kapat',
+  importSuccess: 'Ayarlar başarıyla içe aktarıldı! Popup yeniden yüklenecek.',
+  importFailed: 'Ayarlar içe aktarılamadı. Lütfen dosya formatını kontrol edin.'
   },
   ar: {
     enableConversion: ':تفعيل التحويل',
@@ -71,6 +106,23 @@ const translations = {
     inline: '(في السطر (بجانب السعر',
     below: 'تحت السعر',
     compact: 'مضغوط'
+  ,
+  refreshing: 'جارٍ التحديث 🔄',
+  savedShort: '✓ تم الحفظ',
+  saveProviders: 'حفظ المصادر',
+  notLoaded: 'لم يتم التحميل',
+  never: 'أبداً',
+  noRatesAvailable: 'لا توجد أسعار متاحة',
+  oneTRYEquals: '1 TRY =',
+  enableForSiteHost: 'تفعيل لـ {site}',
+  trendyolLabel: '🛒 Trendyol (محسّن)',
+  akakceLabel: '💰 Akakce (محسّن)',
+  sahibindenLabel: '🏪 Sahibinden (محسّن)',
+  turkishSiteLabel: '🌐 موقع تركي (عام)',
+  notTurkishSite: 'ليس موقعًا تركيًا',
+  close: '✖️ إغلاق',
+  importSuccess: 'تم استيراد الإعدادات بنجاح! ستتم إعادة تحميل النافذة.',
+  importFailed: 'فشل استيراد الإعدادات. يرجى التحقق من تنسيق الملف.'
   }
 };
 
@@ -82,6 +134,16 @@ translations.en.announcements = {
   providersSaved: 'Providers saved',
   providerMovedTo: 'Provider moved to position {pos}',
   providersCount: '{count} providers configured'
+};
+// Add other UI messages
+translations.en.ui = {
+  invalidProviderUrl: 'One or more provider URLs are invalid. Please check and try again.'
+};
+translations.tr.ui = {
+  invalidProviderUrl: 'Bir veya daha fazla sağlayıcı URLsi geçersiz. Lütfen kontrol edip tekrar deneyin.'
+};
+translations.ar.ui = {
+  invalidProviderUrl: 'عنوان URL الخاص بالمصدر غير صالح. يرجى التحقق والمحاولة مرة أخرى.'
 };
 translations.tr.announcements = {
   providerAdded: 'Sağlayıcı eklendi',
@@ -165,6 +227,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       a11yAnnouncer.textContent = '';
       setTimeout(() => { a11yAnnouncer.textContent = final; }, 50);
     } catch (e) {}
+  }
+  function tstr(key, params) {
+    const t = translations[currentLanguage] || translations.en;
+    let val = t[key];
+    if (val === undefined && t.ui && t.ui[key]) val = t.ui[key];
+    if (val === undefined && t.announcements && t.announcements[key]) val = t.announcements[key];
+    if (val === undefined) {
+      // fallback to english then key
+      const te = translations.en;
+      val = te[key] || (te.ui && te.ui[key]) || (te.announcements && te.announcements[key]) || key;
+    }
+    if (params) {
+      val = String(val).replace(/\{(\w+)\}/g, (_, p) => (params[p] !== undefined ? params[p] : ''));
+    }
+    return val;
   }
   const comparisonAmountInput = document.getElementById('comparisonAmount');
   const calculateComparisonButton = document.getElementById('calculateComparison');
@@ -386,7 +463,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Handle refresh rates button
   refreshRatesButton.addEventListener('click', async () => {
     refreshRatesButton.disabled = true;
-    refreshRatesButton.textContent = '🔄 Refreshing...';
+  refreshRatesButton.textContent = tstr('refreshing');
     
     try {
       // Force refresh rates
@@ -399,8 +476,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       }, 1000);
     } catch (error) {
       console.error('Failed to refresh rates:', error);
-      refreshRatesButton.disabled = false;
-      refreshRatesButton.textContent = '🔄 Refresh Rates';
+  refreshRatesButton.disabled = false;
+  refreshRatesButton.textContent = tstr('refreshRates');
     }
   });
 
@@ -440,16 +517,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         new URL(p.url);
       });
     } catch (err) {
-      alert('One or more provider URLs are invalid. Please check and try again.');
+  alert(tstr('invalidProviderUrl') || 'One or more provider URLs are invalid. Please check and try again.');
       return;
     }
 
     // Persist provider objects
   chrome.storage.sync.set({ convertili_providers: providers });
   notifyContentScript('providersChanged', { providers });
-  saveProvidersButton.textContent = '✓ Saved';
+  saveProvidersButton.textContent = tstr('savedShort');
   announce({ key: 'providersSaved' });
-  setTimeout(() => { saveProvidersButton.textContent = 'Save Providers'; }, 1500);
+  setTimeout(() => { saveProvidersButton.textContent = tstr('saveProviders'); }, 1500);
   });
 
   // Reset providers to default
@@ -499,7 +576,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (settings.convertili_rates) {
     displayExchangeRates(settings.convertili_rates, selectedCurrencies);
   } else {
-    exchangeRatesElement.textContent = 'Not loaded';
+  exchangeRatesElement.textContent = tstr('notLoaded');
     exchangeRatesElement.className = 'value error';
   }
 
@@ -508,7 +585,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const lastUpdated = new Date(settings.convertili_cache_time);
     lastUpdatedElement.textContent = formatRelativeTime(lastUpdated);
   } else {
-    lastUpdatedElement.textContent = 'Never';
+  lastUpdatedElement.textContent = tstr('never');
   }
 
   // Get current tab info
@@ -521,19 +598,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       let siteClass = 'error';
       
       if (url.hostname.includes('trendyol.com')) {
-        siteType = '🛒 Trendyol (Optimized)';
+        siteType = tstr('trendyolLabel');
         siteClass = 'success';
       } else if (url.hostname.includes('akakce.com')) {
-        siteType = '💰 Akakce (Optimized)';
+        siteType = tstr('akakceLabel');
         siteClass = 'success';
       } else if (url.hostname.includes('sahibinden.com')) {
-        siteType = '🏪 Sahibinden (Optimized)';
+        siteType = tstr('sahibindenLabel');
         siteClass = 'success';
       } else if (url.hostname.endsWith('.tr')) {
-        siteType = '🌐 Turkish Site (Generic)';
+        siteType = tstr('turkishSiteLabel');
         siteClass = 'warning';
       } else {
-        siteType = 'Not a Turkish site';
+        siteType = tstr('notTurkishSite');
         siteClass = 'error';
       }
       
@@ -544,7 +621,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       setupSiteSettings(currentHostname, siteSettings);
     }
   } catch (error) {
-    activeSiteElement.textContent = 'Unknown';
+  activeSiteElement.textContent = tstr('notTurkishSite');
     activeSiteElement.className = 'value error';
   }
 
@@ -768,13 +845,13 @@ function displayExchangeRates(rates, selectedCurrencies = null) {
     const rateStrings = currenciesToShow
       .filter(currency => rates[currency])
       .map(currency => {
-        return `1 TRY = ${rates[currency].toFixed(4)} ${currency}`;
+    return `${tstr('oneTRYEquals')} ${rates[currency].toFixed(4)} ${currency}`;
       });
     
     exchangeRatesElement.innerHTML = rateStrings.join('<br>');
     exchangeRatesElement.className = 'value';
   } else {
-    exchangeRatesElement.textContent = 'No rates available';
+  exchangeRatesElement.textContent = tstr('noRatesAvailable');
     exchangeRatesElement.className = 'value error';
   }
 }
@@ -927,9 +1004,9 @@ function setupSiteSettings(hostname, siteSettings) {
     newSiteSettings[hostname].selectors = selectors;
     chrome.storage.sync.set({ convertili_site_settings: newSiteSettings });
     notifyContentScript('siteSettingsChanged', { hostname, settings: newSiteSettings[hostname] });
-    // Visual feedback
-    saveSelectorsButton.textContent = '✓ Saved';
-    setTimeout(() => { saveSelectorsButton.textContent = '💾 Save'; }, 2000);
+  // Visual feedback
+  saveSelectorsButton.textContent = tstr('savedShort');
+  setTimeout(() => { saveSelectorsButton.textContent = tstr('save'); }, 2000);
   };
 }
 
@@ -961,6 +1038,14 @@ function updateUILanguage() {
   displayOptions[0].textContent = t.inline;
   displayOptions[1].textContent = t.below;
   displayOptions[2].textContent = t.compact;
+
+  // Update other runtime button labels
+  const saveProvidersBtn = document.getElementById('saveProviders');
+  if (saveProvidersBtn) saveProvidersBtn.textContent = tstr('saveProviders');
+  const addProviderBtn = document.getElementById('addProvider');
+  if (addProviderBtn) addProviderBtn.textContent = t.save || 'Add Provider';
+  const clearProvidersBtn = document.getElementById('clearProviders');
+  if (clearProvidersBtn) clearProvidersBtn.textContent = t.maxCurrencyWarning ? 'Clear All' : 'Clear All';
 }
 
 async function calculateRateComparison(amount) {
@@ -1018,7 +1103,7 @@ async function calculateRateComparison(amount) {
 
 function displayComparisonResults(comparisons, numberFormat, originalAmount) {
   if (comparisons.length === 0) {
-    comparisonResultsDiv.innerHTML = '<div style="color: #7f8c8d; text-align: center;">No rates available</div>';
+  comparisonResultsDiv.innerHTML = `<div style="color: #7f8c8d; text-align: center;">${tstr('noRatesAvailable')}</div>`;
     comparisonResultsDiv.style.display = 'block';
     return;
   }
