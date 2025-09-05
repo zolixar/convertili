@@ -139,3 +139,40 @@
   z-index: 1 !important;
   position: relative !important;
 }
+
+/* Provider management styles (popup) */
+.provider-row {
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  transition: background 0.15s ease, border-color 0.12s ease;
+  background: transparent;
+}
+.provider-row:focus {
+  outline: none;
+  border-color: #4a90e2;
+  background: rgba(74,144,226,0.06);
+}
+.drag-handle {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  user-select: none;
+  font-weight: 600;
+  color: #666;
+  margin-right: 6px;
+}
+.dragging .drag-handle,
+.provider-row.dragging .drag-handle {
+  cursor: grabbing;
+}
+.provider-drop-target {
+  border-color: #4a90e2 !important;
+  background: rgba(74,144,226,0.04) !important;
+}
+.provider-row .action-button.secondary {
+  min-width: 44px;
+}

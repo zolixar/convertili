@@ -337,7 +337,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   dragHandle.className = 'drag-handle';
   dragHandle.title = 'Drag to reorder or focus row and use Alt+↑ / Alt+↓ to move';
   dragHandle.setAttribute('role', 'button');
-  dragHandle.setAttribute('aria-label', 'Drag handle. Use mouse or touch to drag.');
+  dragHandle.setAttribute('aria-label', `Drag handle for provider ${idx+1}. Use mouse or touch to drag or focus and press Alt+Arrow keys to move.`);
+  dragHandle.setAttribute('tabindex', '0');
+  dragHandle.setAttribute('aria-grabbed', 'false');
   dragHandle.innerHTML = '≡';
   // prevent dragging from inputs; allow starting drag from handle
   dragHandle.addEventListener('mousedown', (e) => { e.stopPropagation(); });
@@ -350,12 +352,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         e.dataTransfer.setData('text/plain', String(idx));
         row.style.opacity = '0.5';
         row.classList.add('dragging');
+    const handle = row.querySelector('.drag-handle'); if (handle) handle.setAttribute('aria-grabbed', 'true');
       });
       row.addEventListener('dragend', () => {
         row.style.opacity = '';
         // cleanup borders
         document.querySelectorAll('.provider-drop-target').forEach(el => el.classList.remove('provider-drop-target'));
         row.classList.remove('dragging');
+    const handle = row.querySelector('.drag-handle'); if (handle) handle.setAttribute('aria-grabbed', 'false');
   announce({ key: 'providerMovedTo', params: { pos: idx+1 } });
       });
       row.addEventListener('dragover', (e) => {
@@ -452,6 +456,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       // focus moved row
       const rows = providersContainer.querySelectorAll('.provider-row');
       if (rows[idx-1]) rows[idx-1].focus();
+  announce({ key: 'providerMovedTo', params: { pos: idx } });
       e.preventDefault();
     } else if (e.key === 'ArrowDown' && idx < providers.length - 1) {
       const moved = providers.splice(idx, 1)[0];
@@ -459,6 +464,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       renderProviders();
       const rows = providersContainer.querySelectorAll('.provider-row');
       if (rows[idx+1]) rows[idx+1].focus();
+  announce({ key: 'providerMovedTo', params: { pos: idx+2 } });
       e.preventDefault();
     }
   });
