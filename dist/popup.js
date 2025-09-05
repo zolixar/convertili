@@ -180,6 +180,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const lastUpdatedElement = document.getElementById('lastUpdated');
   const activeSiteElement = document.getElementById('activeSite');
   const enableToggle = document.getElementById('enableToggle');
+  const replaceToggle = document.getElementById('replaceToggle');
+  const replaceModeInfo = document.getElementById('replaceModeInfo');
   const currencyCheckboxes = document.querySelectorAll('.currency-checkbox');
   const currencyWarning = document.getElementById('currencyWarning');
   const offlineModeToggle = document.getElementById('offlineMode');
@@ -374,6 +376,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   const syncSettings = await chrome.storage.sync.get([
     'convertili_enabled',
+    'convertili_replace_mode',
     'convertili_currencies',
     'convertili_offline_mode',
     'convertili_site_settings',
@@ -390,6 +393,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Set toggle state
   enableToggle.checked = settings.convertili_enabled !== false;
+  replaceToggle.checked = settings.convertili_replace_mode === true;
+
+  // Show/hide replace mode info based on toggle state
+  function updateReplaceModeInfo() {
+    if (replaceToggle.checked) {
+      replaceModeInfo.style.display = 'block';
+    } else {
+      replaceModeInfo.style.display = 'none';
+    }
+  }
+  updateReplaceModeInfo();
 
   // Set selected currencies (default to EUR, TND, USD)
   const selectedCurrencies = settings.convertili_currencies || ['EUR', 'TND', 'USD'];
@@ -929,6 +943,28 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Notify content scripts of the change
     notifyContentScript('toggleEnabled', { enabled: enableToggle.checked });
+  });
+
+  // Handle replace mode toggle
+  replaceToggle.addEventListener('change', async () => {
+    await chrome.storage.sync.set({
+      convertili_replace_mode: replaceToggle.checked
+    });
+
+    // Update the info display
+    updateReplaceModeInfo();
+
+    // Notify content scripts of the change
+    notifyContentScript('toggleReplaceMode', { 
+      replaceMode: replaceToggle.checked 
+    });
+
+    // Show feedback to user
+    announceToScreenReader(
+      replaceToggle.checked 
+        ? 'Replace mode enabled. Prices will be replaced with target currency.'
+        : 'Replace mode disabled. Converted prices will be shown alongside original prices.'
+    );
   });
 });
 

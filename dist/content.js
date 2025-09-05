@@ -24,6 +24,7 @@ class CurrencyConverter {
     this.cacheTimeout = 3600000; // 1 hour in milliseconds
     this.processedElements = new WeakSet();
     this.isEnabled = true;
+    this.isReplaceMode = false;
     this.isOfflineMode = false;
     this.manualRates = {};
     this.siteSettings = {};
@@ -59,6 +60,14 @@ class CurrencyConverter {
             this.scanAndConvertPrices();
           } else {
             this.removeAllConversions();
+          }
+        } else if (request.action === 'toggleReplaceMode') {
+          this.isReplaceMode = request.replaceMode;
+          // Re-process all elements with new mode
+          this.processedElements = new WeakSet();
+          this.removeAllConversions();
+          if (this.isEnabled) {
+            this.scanAndConvertPrices();
           }
         } else if (request.action === 'offlineModeChanged') {
           this.isOfflineMode = request.offlineMode;
@@ -200,6 +209,7 @@ class CurrencyConverter {
       chrome.storage.sync.get([
         this.settingsKey, 
         this.enabledKey, 
+        'convertili_replace_mode',
         this.offlineModeKey,
         this.siteSettingsKey,
         'convertili_language',
@@ -217,6 +227,9 @@ class CurrencyConverter {
           }
           if (result[this.enabledKey] !== undefined) {
             this.isEnabled = result[this.enabledKey];
+          }
+          if (result.convertili_replace_mode !== undefined) {
+            this.isReplaceMode = result.convertili_replace_mode;
           }
           if (result[this.offlineModeKey] !== undefined) {
             this.isOfflineMode = result[this.offlineModeKey];
@@ -555,6 +568,21 @@ class CurrencyConverter {
       element.remove();
     });
     
+    // Restore replaced prices to their original content
+    const replacedElements = document.querySelectorAll('[data-convertili-replaced]');
+    replacedElements.forEach(element => {
+      const originalText = element.getAttribute('data-convertili-original');
+      if (originalText) {
+        element.textContent = originalText;
+        element.removeAttribute('data-convertili-replaced');
+        element.removeAttribute('data-convertili-currency');
+        element.removeAttribute('data-convertili-original-price');
+        element.removeAttribute('data-convertili-original');
+        element.classList.remove('convertili-replaced');
+        element.removeAttribute('title');
+      }
+    });
+    
     // Clear processed elements set
     this.processedElements = new WeakSet();
   }
@@ -590,6 +618,54 @@ class CurrencyConverter {
     return container;
   }
 
+  replacePriceWithConversion(element, originalPrice, conversions, originalText) {
+    // Store original content for potential restoration
+    if (!element.hasAttribute('data-convertili-original')) {
+      element.setAttribute('data-convertili-original', originalText);
+    }
+    
+    // Get the first (primary) target currency conversion
+    const primaryCurrency = this.targetCurrencies[0] || 'EUR';
+    const convertedAmount = conversions[primaryCurrency];
+    
+    if (convertedAmount) {
+      const newPrice = this.formatCurrency(convertedAmount, primaryCurrency);
+      
+      // Replace the price in the text content while preserving the structure
+      const priceRegex = /(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)\s*[₺TL]/gi;
+      let newText = originalText.replace(priceRegex, newPrice);
+      
+      // If no replacement was made, try simpler patterns
+      if (newText === originalText) {
+        // Try to replace just the number part
+        const numberMatch = originalText.match(/(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?)/);
+        if (numberMatch) {
+          newText = originalText.replace(numberMatch[0], convertedAmount.toFixed(2));
+        }
+      }
+      
+      // Update the element content
+      element.textContent = newText;
+      element.setAttribute('data-convertili-replaced', 'true');
+      element.setAttribute('data-convertili-currency', primaryCurrency);
+      element.setAttribute('data-convertili-original-price', originalPrice.toString());
+      
+      // Add visual indicator for replaced prices with animation
+      element.classList.add('convertili-replaced', 'replacing');
+      
+      // Remove animation class after animation completes
+      setTimeout(() => {
+        element.classList.remove('replacing');
+      }, 800);
+      
+      // Add tooltip showing conversion details
+      const allConversions = Object.entries(conversions)
+        .map(([curr, amt]) => `${this.formatCurrency(amt, curr)}`)
+        .join(', ');
+      element.title = `Original: ${this.formatPrice(originalPrice)} TRY → Converted: ${allConversions}`;
+    }
+  }
+
   processElementContent(element) {
     if (this.processedElements.has(element)) return;
 
@@ -600,26 +676,32 @@ class CurrencyConverter {
       const conversions = this.convertPrice(priceValue);
       
       if (Object.keys(conversions).length > 0) {
-        const conversionElement = this.createConversionElement(conversions, true);
-        
-        // For specific sites, append conversion differently
-        if (this.siteConfig.name === 'trendyol') {
-          element.appendChild(conversionElement);
-        } else if (this.siteConfig.name === 'akakce') {
-          // For Akakce, try to append to price container
-          const container = element.closest('.pb_v8') || element.parentElement;
-          if (container && !container.querySelector('[data-convertili]')) {
-            container.appendChild(conversionElement);
-          }
-        } else if (this.siteConfig.name === 'sahibinden') {
-          // For Sahibinden, append to price container
-          const container = element.closest('.classified-price-container') || element.parentElement;
-          if (container && !container.querySelector('[data-convertili]')) {
-            container.appendChild(conversionElement);
-          }
+        if (this.isReplaceMode) {
+          // Replace mode: Replace the original price with the target currency
+          this.replacePriceWithConversion(element, priceValue, conversions, originalText);
         } else {
-          // Generic approach
-          element.appendChild(conversionElement);
+          // Normal mode: Add conversion alongside original price
+          const conversionElement = this.createConversionElement(conversions, true);
+          
+          // For specific sites, append conversion differently
+          if (this.siteConfig.name === 'trendyol') {
+            element.appendChild(conversionElement);
+          } else if (this.siteConfig.name === 'akakce') {
+            // For Akakce, try to append to price container
+            const container = element.closest('.pb_v8') || element.parentElement;
+            if (container && !container.querySelector('[data-convertili]')) {
+              container.appendChild(conversionElement);
+            }
+          } else if (this.siteConfig.name === 'sahibinden') {
+            // For Sahibinden, append to price container
+            const container = element.closest('.classified-price-container') || element.parentElement;
+            if (container && !container.querySelector('[data-convertili]')) {
+              container.appendChild(conversionElement);
+            }
+          } else {
+            // Generic approach
+            element.appendChild(conversionElement);
+          }
         }
         
         this.processedElements.add(element);

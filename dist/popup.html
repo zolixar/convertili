@@ -683,6 +683,20 @@
         </span>
       </div>
       <div class="status-item">
+        <span class="label">Price Replace Mode:</span>
+        <span class="value">
+          <label for="replaceToggle" style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
+            <input type="checkbox" id="replaceToggle" style="margin: 0;">
+            Replace Prices
+          </label>
+        </span>
+      </div>
+      <div class="replace-mode-info" id="replaceModeInfo" style="display: none;">
+        <small style="color: #666; font-size: 11px; line-height: 1.3; display: block; margin-top: 8px; padding: 8px; background: rgba(255,193,7,0.1); border-radius: 4px; border-left: 3px solid #ffc107;">
+          <strong>⚠️ Replace Mode:</strong> Original Turkish Lira prices will be replaced with the selected target currency. This will modify the page content directly.
+        </small>
+      </div>
+      <div class="status-item">
         <span class="label">Active Site:</span>
         <span id="activeSite" class="value">-</span>
       </div>
