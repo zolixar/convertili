@@ -188,6 +188,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   const resetRatesButton = document.getElementById('resetRates');
   const currentSiteToggle = document.getElementById('currentSiteEnabled');
   const currentSiteLabel = document.getElementById('currentSiteLabel');
+
+  // Initialize loading states immediately
+  try {
+    activeSiteElement.textContent = 'Checking...';
+    activeSiteElement.className = 'value loading';
+    exchangeRatesElement.textContent = 'Loading rates...';
+    exchangeRatesElement.className = 'value loading';
+  } catch (e) {
+    console.warn('Failed to set initial loading states:', e);
+  }
   const advancedToggle = document.getElementById('advancedToggle');
   const advancedSettings = document.getElementById('advancedSettings');
   const customSelectors = document.getElementById('customSelectors');
@@ -208,6 +218,93 @@ document.addEventListener('DOMContentLoaded', async () => {
   const addProviderButton = document.getElementById('addProvider');
   const clearProvidersButton = document.getElementById('clearProviders');
   const a11yAnnouncer = document.getElementById('a11yAnnouncer');
+
+  // Initialize collapsible sections
+  function initializeCollapsibleSections() {
+    const sectionHeaders = document.querySelectorAll('.section-header');
+    
+    sectionHeaders.forEach(header => {
+      const section = header.closest('.section');
+      
+      // Skip essential sections (they should always be open)
+      if (section.classList.contains('essential')) {
+        return;
+      }
+      
+      header.addEventListener('click', () => {
+        toggleSection(section);
+      });
+      
+      // Make header keyboard accessible
+      header.setAttribute('tabindex', '0');
+      header.setAttribute('role', 'button');
+      header.setAttribute('aria-expanded', !section.classList.contains('collapsed'));
+      
+      header.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleSection(section);
+        }
+      });
+    });
+  }
+
+  function toggleSection(section) {
+    const isCollapsed = section.classList.contains('collapsed');
+    const header = section.querySelector('.section-header');
+    
+    if (isCollapsed) {
+      section.classList.remove('collapsed');
+      header.setAttribute('aria-expanded', 'true');
+      announceToScreenReader(`${header.querySelector('h3').textContent} section expanded`);
+    } else {
+      section.classList.add('collapsed');
+      header.setAttribute('aria-expanded', 'false');
+      announceToScreenReader(`${header.querySelector('h3').textContent} section collapsed`);
+    }
+    
+    // Save section states to storage
+    saveSectionStates();
+  }
+
+  function saveSectionStates() {
+    const sectionStates = {};
+    document.querySelectorAll('.section:not(.essential)').forEach(section => {
+      const title = section.querySelector('h3').textContent;
+      sectionStates[title] = !section.classList.contains('collapsed');
+    });
+    
+    chrome.storage.local.set({ sectionStates });
+  }
+
+  async function restoreSectionStates() {
+    try {
+      const { sectionStates } = await chrome.storage.local.get('sectionStates');
+      
+      if (sectionStates) {
+        document.querySelectorAll('.section:not(.essential)').forEach(section => {
+          const title = section.querySelector('h3').textContent;
+          const isExpanded = sectionStates[title];
+          
+          if (isExpanded === false) {
+            section.classList.add('collapsed');
+          } else if (isExpanded === true) {
+            section.classList.remove('collapsed');
+          }
+          // If no saved state, keep default state from HTML
+          
+          const header = section.querySelector('.section-header');
+          header.setAttribute('aria-expanded', !section.classList.contains('collapsed'));
+        });
+      }
+    } catch (error) {
+      console.warn('Failed to restore section states:', error);
+    }
+  }
+
+  // Initialize collapsible functionality
+  initializeCollapsibleSections();
+  await restoreSectionStates();
 
   function announce(message) {
     try {
@@ -594,10 +691,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateCurrencyListDisplay(selectedCurrencies);
 
   // Load exchange rates
-  if (settings.convertili_rates) {
-    displayExchangeRates(settings.convertili_rates, selectedCurrencies);
-  } else {
-  exchangeRatesElement.textContent = tstr('notLoaded');
+  try {
+    if (settings.convertili_rates) {
+      displayExchangeRates(settings.convertili_rates, selectedCurrencies);
+    } else {
+      exchangeRatesElement.textContent = tstr('notLoaded');
+      exchangeRatesElement.className = 'value error';
+    }
+  } catch (error) {
+    console.error('Failed to load exchange rates:', error);
+    exchangeRatesElement.textContent = tstr('noRatesAvailable');
     exchangeRatesElement.className = 'value error';
   }
 
@@ -642,7 +745,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       setupSiteSettings(currentHostname, siteSettings);
     }
   } catch (error) {
-  activeSiteElement.textContent = tstr('notTurkishSite');
+    console.error('Failed to get tab info:', error);
+    activeSiteElement.textContent = tstr('notTurkishSite');
     activeSiteElement.className = 'value error';
   }
 

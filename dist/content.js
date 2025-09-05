@@ -567,15 +567,18 @@ class CurrencyConverter {
       return this.formatCurrency(amount, currency);
     });
 
-    if (this.displayMode === 'compact') {
-      container.textContent = ` (${conversionTexts.join(' • ')})`;
-    } else if (this.displayMode === 'below' || !inline) {
-      container.innerHTML = `<br><small style="color: #666; font-size: 0.85em;">≈ ${conversionTexts.join(' • ')}</small>`;
+    // Always use compact, inline style for better integration
+    if (conversionTexts.length === 1) {
+      container.textContent = `${conversionTexts[0]}`;
+    } else if (conversionTexts.length === 2) {
+      container.textContent = `${conversionTexts.join(' | ')}`;
     } else {
-      container.textContent = ` (≈ ${conversionTexts.join(' • ')})`;
+      container.textContent = `${conversionTexts.join(' • ')}`;
     }
     
     container.setAttribute('data-convertili', 'true');
+    container.title = `Converted from TRY: ${conversionTexts.join(', ')}`;
+    
     // Accessibility: expose conversions to assistive tech
     try {
       const ariaText = Object.entries(conversions).map(([c, a]) => `${c} ${this.formatCurrency(a, c)}`).join(', ');

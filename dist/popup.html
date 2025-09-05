@@ -6,27 +6,55 @@
   <style>
     body {
       width: 320px;
+      min-height: 400px;
+      max-height: 600px;
       padding: 20px;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #f5f5f5;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
       margin: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(0,0,0,0.3) transparent;
+    }
+
+    body::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    body::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    body::-webkit-scrollbar-thumb {
+      background: rgba(0,0,0,0.3);
+      border-radius: 3px;
+    }
+
+    body::-webkit-scrollbar-thumb:hover {
+      background: rgba(0,0,0,0.5);
     }
     
     .header {
       text-align: center;
       margin-bottom: 20px;
+      padding: 15px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 12px;
+      color: white;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
     }
     
     .logo {
-      font-size: 24px;
+      font-size: 28px;
       font-weight: bold;
-      color: #2c3e50;
       margin-bottom: 5px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
     }
     
     .subtitle {
       font-size: 12px;
-      color: #7f8c8d;
+      opacity: 0.9;
+      font-weight: 300;
     }
     
     .status {
@@ -41,8 +69,17 @@
       display: flex;
       justify-content: space-between;
       margin-bottom: 8px;
-      font-size: 14px;
+      font-size: 12px;
       align-items: center;
+      padding: 8px;
+      background: rgba(255,255,255,0.7);
+      border-radius: 6px;
+      transition: all 0.3s ease;
+    }
+
+    .status-item:hover {
+      background: rgba(255,255,255,0.9);
+      transform: translateX(2px);
     }
     
     .status-item:last-child {
@@ -50,13 +87,18 @@
     }
     
     .label {
-      color: #34495e;
+      color: #495057;
       font-weight: 500;
     }
     
     .value {
-      color: #27ae60;
-      font-weight: bold;
+      color: #6c757d;
+      font-weight: 500;
+    }
+
+    .value.loading {
+      color: #007bff;
+      font-style: italic;
     }
     
     .value.error {
@@ -100,14 +142,6 @@
       opacity: 0.6;
     }
     
-    .toggle-section {
-      background: white;
-      border-radius: 8px;
-      padding: 15px;
-      margin-bottom: 15px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-    
     .toggle {
       display: flex;
       align-items: center;
@@ -118,20 +152,6 @@
     .toggle input[type="checkbox"] {
       width: 20px;
       height: 20px;
-    }
-
-    .currency-selection {
-      background: white;
-      border-radius: 8px;
-      padding: 15px;
-      margin-bottom: 15px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    .currency-selection h3 {
-      margin: 0 0 10px 0;
-      font-size: 14px;
-      color: #2c3e50;
     }
 
     .currency-checkboxes {
@@ -170,27 +190,6 @@
       font-size: 12px;
       text-align: center;
       margin-top: 5px;
-    }
-
-    .manual-rates {
-      background: white;
-      border-radius: 8px;
-      padding: 15px;
-      margin-bottom: 15px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    .section-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-
-    .section-header h3 {
-      margin: 0;
-      font-size: 14px;
-      color: #2c3e50;
     }
 
     .offline-toggle {
@@ -245,29 +244,43 @@
       flex: 1;
       padding: 8px 12px;
       border: none;
-      border-radius: 4px;
+      border-radius: 6px;
       font-size: 12px;
       cursor: pointer;
-      background: #3498db;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       color: white;
-      transition: background-color 0.2s;
+      transition: all 0.3s ease;
+      font-weight: 500;
+      box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
     }
 
     .action-button:hover {
-      background: #2980b9;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .action-button:active {
+      transform: translateY(0);
     }
 
     .action-button.secondary {
-      background: #95a5a6;
+      background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+      color: #495057;
+      border: 1px solid #ced4da;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
     }
 
     .action-button.secondary:hover {
-      background: #7f8c8d;
+      background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+      transform: translateY(-1px);
     }
 
     .action-button:disabled {
       background: #bdc3c7;
       cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
     }
 
     .site-settings {
@@ -332,20 +345,6 @@
       gap: 8px;
     }
 
-    .display-settings {
-      background: white;
-      border-radius: 8px;
-      padding: 15px;
-      margin-bottom: 15px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    .display-settings h3 {
-      margin: 0 0 10px 0;
-      font-size: 14px;
-      color: #2c3e50;
-    }
-
     .setting-row {
       display: flex;
       justify-content: space-between;
@@ -371,20 +370,6 @@
       background: white;
     }
 
-    .backup-settings {
-      background: white;
-      border-radius: 8px;
-      padding: 15px;
-      margin-bottom: 15px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    .backup-settings h3 {
-      margin: 0 0 10px 0;
-      font-size: 14px;
-      color: #2c3e50;
-    }
-
     .backup-actions {
       display: flex;
       gap: 8px;
@@ -395,20 +380,6 @@
       color: #666;
       font-size: 11px;
       line-height: 1.3;
-    }
-
-    .debug-settings {
-      background: white;
-      border-radius: 8px;
-      padding: 15px;
-      margin-bottom: 15px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    .debug-settings h3 {
-      margin: 0 0 10px 0;
-      font-size: 14px;
-      color: #2c3e50;
     }
 
     .debug-toggle {
@@ -458,24 +429,30 @@
     }
 
     .quick-amount-btn {
-      padding: 4px 8px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      background: white;
-      color: #555;
+      padding: 6px 12px;
+      border: 1px solid #dee2e6;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+      color: #495057;
       font-size: 11px;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: all 0.3s ease;
+      font-weight: 500;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
     }
 
     .quick-amount-btn:hover {
-      background: #f0f0f0;
+      background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
     }
 
     .quick-amount-btn.active {
-      background: #3498db;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       color: white;
-      border-color: #3498db;
+      border-color: #667eea;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
     }
 
     .comparison-results {
@@ -567,6 +544,121 @@
       white-space: nowrap;
       border: 0;
     }
+
+    /* Collapsible sections for better organization */
+    .section {
+      background: white;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      overflow: hidden;
+      transition: all 0.3s ease;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .section:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+      border-bottom: 1px solid #dee2e6;
+      user-select: none;
+      transition: all 0.3s ease;
+    }
+
+    .section-header:hover {
+      background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
+    }
+
+    .section-header h3 {
+      margin: 0;
+      font-size: 14px;
+      color: #2c3e50;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-toggle {
+      font-size: 18px;
+      transition: transform 0.3s ease, color 0.3s ease;
+      color: #6c757d;
+      font-weight: bold;
+    }
+
+    .section-toggle:hover {
+      color: #495057;
+    }
+
+    .section.collapsed .section-toggle {
+      transform: rotate(-90deg);
+    }
+
+    .section-content {
+      padding: 15px;
+      transition: all 0.3s ease;
+      max-height: 1000px;
+      overflow: hidden;
+    }
+
+    .section.collapsed .section-content {
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      opacity: 0;
+    }
+
+    /* Essential section - always visible */
+    .section.essential .section-header {
+      background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+      border-bottom: 1px solid #90caf9;
+    }
+
+    .section.essential .section-toggle {
+      display: none;
+    }
+
+    .section.essential .section-content {
+      max-height: none !important;
+      padding: 15px !important;
+      opacity: 1 !important;
+    }
+
+    /* Priority badges for sections */
+    .priority-badge {
+      font-size: 9px;
+      padding: 3px 7px;
+      border-radius: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .priority-essential {
+      background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);
+      color: #2e7d32;
+      border: 1px solid #a5d6a7;
+    }
+
+    .priority-common {
+      background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+      color: #ef6c00;
+      border: 1px solid #ffcc02;
+    }
+
+    .priority-advanced {
+      background: linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%);
+      color: #7b1fa2;
+      border: 1px solid #ce93d8;
+    }
   </style>
 </head>
 <body>
@@ -575,210 +667,266 @@
     <div class="subtitle">Turkish Lira Price Converter</div>
   </div>
 
-  <div class="status">
-    <div class="status-item">
-      <span class="label">Status:</span>
-      <span class="value">
-        <label for="enableToggle" style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
-          <input type="checkbox" id="enableToggle" style="margin: 0;">
-          Enable Conversion:
-        </label>
-      </span>
-    </div>
-    <div class="status-item">
-      <span class="label">Active Site:</span>
-      <span id="activeSite" class="value">Loading...</span>
-    </div>
-    <div class="status-item">
-      <span class="label">Target Currencies:</span>
-      <div id="currencyList" class="currency-list"></div>
-    </div>
-    <div class="status-item">
-      <span class="label">Exchange Rates:</span>
-      <span id="exchangeRates" class="value">Loading...</span>
-    </div>
-    <div class="status-item">
-      <span class="label">Last Updated:</span>
-      <span id="lastUpdated" class="value">Never</span>
-    </div>
-  </div>
-
-  <div class="currency-selection">
-    <h3>Target Currencies (Select up to 3):</h3>
-    <div class="currency-checkboxes">
-      <label class="currency-option">
-        <input type="checkbox" class="currency-checkbox" value="EUR">
-        <span class="currency-label">🇪🇺 EUR</span>
-      </label>
-      <label class="currency-option">
-        <input type="checkbox" class="currency-checkbox" value="USD">
-        <span class="currency-label">🇺🇸 USD</span>
-      </label>
-      <label class="currency-option">
-        <input type="checkbox" class="currency-checkbox" value="TND">
-        <span class="currency-label">🇹🇳 TND</span>
-      </label>
-      <label class="currency-option">
-        <input type="checkbox" class="currency-checkbox" value="GBP">
-        <span class="currency-label">🇬🇧 GBP</span>
-      </label>
-      <label class="currency-option">
-        <input type="checkbox" class="currency-checkbox" value="CHF">
-        <span class="currency-label">🇨🇭 CHF</span>
-      </label>
-      <label class="currency-option">
-        <input type="checkbox" class="currency-checkbox" value="CAD">
-        <span class="currency-label">🇨🇦 CAD</span>
-      </label>
-      <label class="currency-option">
-        <input type="checkbox" class="currency-checkbox" value="AUD">
-        <span class="currency-label">🇦🇺 AUD</span>
-      </label>
-      <label class="currency-option">
-        <input type="checkbox" class="currency-checkbox" value="JPY">
-        <span class="currency-label">🇯🇵 JPY</span>
-      </label>
-    </div>
-    <div id="currencyWarning" class="currency-limit-warning" style="display: none;">
-      <small>⚠️ Maximum 3 currencies can be selected</small>
-    </div>
-  </div>
-
-  <div class="manual-rates">
+  <!-- Essential Status Section - Always Visible -->
+  <div class="section essential">
     <div class="section-header">
-      <h3>Exchange Rate Settings</h3>
-      <label class="offline-toggle">
-        <input type="checkbox" id="offlineMode">
-        <span>Offline Mode</span>
-      </label>
+      <h3>📊 Status <span class="priority-badge priority-essential">Essential</span></h3>
     </div>
-    <div id="manualRatesContainer" class="manual-rates-container">
-      <!-- Manual rate inputs will be generated here -->
-    </div>
-    <div class="rate-actions">
-      <button id="refreshRates" class="action-button">🔄 Refresh Rates</button>
-      <button id="resetRates" class="action-button secondary">↻ Reset to Default</button>
-    </div>
-  </div>
-
-  <div class="providers-section">
-    <h3>Exchange Rate Providers</h3>
-    <div id="providersContainer" role="list" class="providers-container">
-      <!-- Provider rows will be generated here -->
-    </div>
-    
-    <div class="provider-inputs">
-      <input type="text" id="newProviderName" placeholder="Provider Name" style="flex: 1;">
-      <input type="text" id="newProviderUrl" placeholder="API URL" style="flex: 2; font-family: monospace; font-size: 12px;">
-      <input type="text" id="newProviderKey" placeholder="API Key (optional)" style="flex: 1;">
-    </div>
-    
-    <div class="provider-actions">
-      <button id="addProvider" class="action-button">Add Provider</button>
-      <button id="clearProviders" class="action-button secondary">Clear All</button>
-      <button id="saveProviders" class="action-button">Save Providers</button>
+    <div class="section-content">
+      <div class="status-item">
+        <span class="label">Status:</span>
+        <span class="value">
+          <label for="enableToggle" style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
+            <input type="checkbox" id="enableToggle" style="margin: 0;">
+            Enable Conversion
+          </label>
+        </span>
+      </div>
+      <div class="status-item">
+        <span class="label">Active Site:</span>
+        <span id="activeSite" class="value">-</span>
+      </div>
+      <div class="status-item">
+        <span class="label">Target Currencies:</span>
+        <div id="currencyList" class="currency-list"></div>
+      </div>
+      <div class="status-item">
+        <span class="label">Exchange Rates:</span>
+        <span id="exchangeRates" class="value">-</span>
+      </div>
+      <div class="status-item">
+        <span class="label">Last Updated:</span>
+        <span id="lastUpdated" class="value">Never</span>
+      </div>
     </div>
   </div>
 
-  <div class="site-settings">
-    <h3>Site-Specific Settings</h3>
-    <div class="current-site-toggle">
-      <label class="site-toggle-label">
-        <input type="checkbox" id="currentSiteEnabled">
-        <span id="currentSiteLabel">Enable for current site</span>
-      </label>
+  <!-- Currency Selection - Common Use -->
+  <div class="section">
+    <div class="section-header">
+      <h3>💰 Target Currencies <span class="priority-badge priority-common">Common</span></h3>
+      <span class="section-toggle">▼</span>
     </div>
-    
-    <div class="advanced-settings" id="advancedSettings" style="display: none;">
-      <div class="custom-selectors">
-        <label for="customSelectors">Custom Price Selectors (CSS):</label>
-        <textarea id="customSelectors" rows="3" placeholder=".price, .amount, [data-price]"></textarea>
-        <div class="selector-help">
-          <small>Enter CSS selectors separated by commas. Use these to target specific price elements on this site.</small>
+    <div class="section-content">
+      <p style="margin: 0 0 10px 0; font-size: 12px; color: #666;">Select up to 3 currencies to display:</p>
+      <div class="currency-checkboxes">
+        <label class="currency-option">
+          <input type="checkbox" class="currency-checkbox" value="EUR">
+          <span class="currency-label">🇪🇺 EUR</span>
+        </label>
+        <label class="currency-option">
+          <input type="checkbox" class="currency-checkbox" value="USD">
+          <span class="currency-label">🇺🇸 USD</span>
+        </label>
+        <label class="currency-option">
+          <input type="checkbox" class="currency-checkbox" value="TND">
+          <span class="currency-label">🇹🇳 TND</span>
+        </label>
+        <label class="currency-option">
+          <input type="checkbox" class="currency-checkbox" value="GBP">
+          <span class="currency-label">🇬🇧 GBP</span>
+        </label>
+        <label class="currency-option">
+          <input type="checkbox" class="currency-checkbox" value="CHF">
+          <span class="currency-label">🇨🇭 CHF</span>
+        </label>
+        <label class="currency-option">
+          <input type="checkbox" class="currency-checkbox" value="CAD">
+          <span class="currency-label">🇨🇦 CAD</span>
+        </label>
+        <label class="currency-option">
+          <input type="checkbox" class="currency-checkbox" value="AUD">
+          <span class="currency-label">🇦🇺 AUD</span>
+        </label>
+        <label class="currency-option">
+          <input type="checkbox" class="currency-checkbox" value="JPY">
+          <span class="currency-label">🇯🇵 JPY</span>
+        </label>
+      </div>
+      <div id="currencyWarning" class="currency-limit-warning" style="display: none;">
+        <small>⚠️ Maximum 3 currencies can be selected</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rate Comparison Tool - Common Use -->
+  <div class="section">
+    <div class="section-header">
+      <h3>🧮 Rate Comparison <span class="priority-badge priority-common">Common</span></h3>
+      <span class="section-toggle">▼</span>
+    </div>
+    <div class="section-content">
+      <div class="amount-input-group">
+        <input type="number" id="comparisonAmount" placeholder="Enter amount in TRY" min="0" step="0.01">
+        <button id="calculateComparison" class="action-button">Calculate</button>
+      </div>
+      <div class="quick-amounts">
+        <button class="quick-amount-btn" data-amount="100">100 ₺</button>
+        <button class="quick-amount-btn" data-amount="500">500 ₺</button>
+        <button class="quick-amount-btn" data-amount="1000">1,000 ₺</button>
+        <button class="quick-amount-btn" data-amount="5000">5,000 ₺</button>
+        <button class="quick-amount-btn" data-amount="10000">10,000 ₺</button>
+      </div>
+      <div id="comparisonResults" class="comparison-results">
+        <!-- Comparison results will be displayed here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Site-Specific Settings - Advanced -->
+  <div class="section collapsed">
+    <div class="section-header">
+      <h3>🌐 Site Settings <span class="priority-badge priority-advanced">Advanced</span></h3>
+      <span class="section-toggle">▼</span>
+    </div>
+    <div class="section-content">
+      <div class="current-site-toggle">
+        <label class="site-toggle-label">
+          <input type="checkbox" id="currentSiteEnabled">
+          <span id="currentSiteLabel">Enable for current site</span>
+        </label>
+      </div>
+      
+      <div class="advanced-settings" id="advancedSettings" style="display: none;">
+        <div class="custom-selectors">
+          <label for="customSelectors">Custom Price Selectors (CSS):</label>
+          <textarea id="customSelectors" rows="3" placeholder=".price, .amount, [data-price]"></textarea>
+          <div class="selector-help">
+            <small>Enter CSS selectors separated by commas. Use these to target specific price elements on this site.</small>
+          </div>
+        </div>
+        <div class="selector-actions">
+          <button id="testSelectors" class="action-button secondary">🔍 Test Selectors</button>
+          <button id="saveSelectors" class="action-button">💾 Save</button>
         </div>
       </div>
-      <div class="selector-actions">
-        <button id="testSelectors" class="action-button secondary">🔍 Test Selectors</button>
-        <button id="saveSelectors" class="action-button">💾 Save</button>
+      
+      <button id="advancedToggle" class="action-button secondary" style="margin-top: 10px;">⚙️ Advanced</button>
+    </div>
+  </div>
+
+  <!-- Exchange Rate Settings - Advanced -->
+  <div class="section collapsed">
+    <div class="section-header">
+      <h3>💹 Exchange Rates <span class="priority-badge priority-advanced">Advanced</span></h3>
+      <span class="section-toggle">▼</span>
+    </div>
+    <div class="section-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <span style="font-size: 12px; color: #666;">Rate Management</span>
+        <label class="offline-toggle">
+          <input type="checkbox" id="offlineMode">
+          <span>Offline Mode</span>
+        </label>
+      </div>
+      <div id="manualRatesContainer" class="manual-rates-container">
+        <!-- Manual rate inputs will be generated here -->
+      </div>
+      <div class="rate-actions">
+        <button id="refreshRates" class="action-button">🔄 Refresh Rates</button>
+        <button id="resetRates" class="action-button secondary">↻ Reset to Default</button>
       </div>
     </div>
-    
-    <button id="advancedToggle" class="action-button secondary" style="margin-top: 10px;">⚙️ Advanced</button>
   </div>
 
-  <div class="display-settings">
-    <h3>Display & Language Settings</h3>
-    <div class="setting-row">
-      <label for="languageSelect">Language:</label>
-      <select id="languageSelect">
-        <option value="en">English</option>
-        <option value="tr">Türkçe</option>
-        <option value="ar">العربية</option>
-      </select>
+  <!-- Provider Management - Advanced -->
+  <div class="section collapsed">
+    <div class="section-header">
+      <h3>🔗 Rate Providers <span class="priority-badge priority-advanced">Advanced</span></h3>
+      <span class="section-toggle">▼</span>
     </div>
-    <div class="setting-row">
-      <label for="formatSelect">Number Format:</label>
-      <select id="formatSelect">
-        <option value="en">1,234.56 (English)</option>
-        <option value="tr">1.234,56 (Turkish)</option>
-        <option value="ar">١٬٢٣٤٫٥٦ (Arabic)</option>
-      </select>
-    </div>
-    <div class="setting-row">
-      <label for="displayModeSelect">Display Mode:</label>
-      <select id="displayModeSelect">
-        <option value="inline">Inline (next to price)</option>
-        <option value="below">Below price</option>
-        <option value="compact">Compact</option>
-      </select>
+    <div class="section-content">
+      <div id="providersContainer" role="list" class="providers-container">
+        <!-- Provider rows will be generated here -->
+      </div>
+      
+      <div class="provider-inputs">
+        <input type="text" id="newProviderName" placeholder="Provider Name" style="flex: 1;">
+        <input type="text" id="newProviderUrl" placeholder="API URL" style="flex: 2; font-family: monospace; font-size: 12px;">
+        <input type="text" id="newProviderKey" placeholder="API Key (optional)" style="flex: 1;">
+      </div>
+      
+      <div class="provider-actions">
+        <button id="addProvider" class="action-button">Add Provider</button>
+        <button id="clearProviders" class="action-button secondary">Clear All</button>
+        <button id="saveProviders" class="action-button">Save Providers</button>
+      </div>
     </div>
   </div>
 
-  <div class="comparison-tool">
-    <h3>💰 Rate Comparison Tool</h3>
-    <div class="amount-input-group">
-      <input type="number" id="comparisonAmount" placeholder="Enter amount in TRY" min="0" step="0.01">
-      <button id="calculateComparison" class="action-button">Calculate</button>
+  <!-- Display Settings - Advanced -->
+  <div class="section collapsed">
+    <div class="section-header">
+      <h3>🎨 Display & Language <span class="priority-badge priority-advanced">Advanced</span></h3>
+      <span class="section-toggle">▼</span>
     </div>
-    <div class="quick-amounts">
-      <button class="quick-amount-btn" data-amount="100">100 ₺</button>
-      <button class="quick-amount-btn" data-amount="500">500 ₺</button>
-      <button class="quick-amount-btn" data-amount="1000">1,000 ₺</button>
-      <button class="quick-amount-btn" data-amount="5000">5,000 ₺</button>
-      <button class="quick-amount-btn" data-amount="10000">10,000 ₺</button>
-    </div>
-    <div id="comparisonResults" class="comparison-results">
-      <!-- Comparison results will be displayed here -->
+    <div class="section-content">
+      <div class="setting-row">
+        <label for="languageSelect">Language:</label>
+        <select id="languageSelect">
+          <option value="en">English</option>
+          <option value="tr">Türkçe</option>
+          <option value="ar">العربية</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label for="formatSelect">Number Format:</label>
+        <select id="formatSelect">
+          <option value="en">1,234.56 (English)</option>
+          <option value="tr">1.234,56 (Turkish)</option>
+          <option value="ar">١٬٢٣٤٫٥٦ (Arabic)</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label for="displayModeSelect">Display Mode:</label>
+        <select id="displayModeSelect">
+          <option value="inline">Inline (next to price)</option>
+          <option value="below">Below price</option>
+          <option value="compact">Compact</option>
+        </select>
+      </div>
     </div>
   </div>
 
-  <div class="backup-settings">
-    <h3>💾 Backup & Import</h3>
-    <div class="backup-actions">
-      <button id="exportSettings" class="action-button">📥 Export Settings</button>
-      <label for="importFile" class="action-button secondary" style="cursor: pointer; display: inline-block; text-align: center;">
-        📤 Import Settings
-        <input type="file" id="importFile" accept=".json" style="display: none;">
-      </label>
+  <!-- Backup & Import - Advanced -->
+  <div class="section collapsed">
+    <div class="section-header">
+      <h3>💾 Backup & Import <span class="priority-badge priority-advanced">Advanced</span></h3>
+      <span class="section-toggle">▼</span>
     </div>
-    <div class="backup-info">
-      Export your settings to a JSON file for backup or transfer to another device. 
-      Import previously exported settings to restore your configuration.
+    <div class="section-content">
+      <div class="backup-actions">
+        <button id="exportSettings" class="action-button">📥 Export Settings</button>
+        <label for="importFile" class="action-button secondary" style="cursor: pointer; display: inline-block; text-align: center;">
+          📤 Import Settings
+          <input type="file" id="importFile" accept=".json" style="display: none;">
+        </label>
+      </div>
+      <div class="backup-info">
+        Export your settings to a JSON file for backup or transfer to another device. 
+        Import previously exported settings to restore your configuration.
+      </div>
     </div>
   </div>
 
-  <div class="debug-settings">
-    <h3>🔧 Debug Tools</h3>
-    <div class="debug-toggle">
-      <label style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
-        <input type="checkbox" id="debugMode">
-        <span>Enable Debug Mode</span>
-      </label>
+  <!-- Debug Tools - Advanced -->
+  <div class="section collapsed">
+    <div class="section-header">
+      <h3>🔧 Debug Tools <span class="priority-badge priority-advanced">Advanced</span></h3>
+      <span class="section-toggle">▼</span>
     </div>
-    <div id="debugActions" class="debug-actions">
-      <button id="highlightPrices" class="action-button secondary">🎯 Highlight Prices</button>
-      <button id="showParsingInfo" class="action-button secondary">📊 Show Parsing Info</button>
-      <button id="clearHighlights" class="action-button secondary">🧹 Clear Highlights</button>
+    <div class="section-content">
+      <div class="debug-toggle">
+        <label style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
+          <input type="checkbox" id="debugMode">
+          <span>Enable Debug Mode</span>
+        </label>
+      </div>
+      <div id="debugActions" class="debug-actions">
+        <button id="highlightPrices" class="action-button secondary">🎯 Highlight Prices</button>
+        <button id="showParsingInfo" class="action-button secondary">📊 Show Parsing Info</button>
+        <button id="clearHighlights" class="action-button secondary">🧹 Clear Highlights</button>
+      </div>
     </div>
   </div>
 
