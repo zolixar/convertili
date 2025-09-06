@@ -25,25 +25,24 @@ const translations = {
     displayMode: 'Display Mode:',
     inline: 'Inline (next to price)',
     below: 'Below price',
-    compact: 'Compact'
-  ,
-  // runtime UI strings
-  refreshing: '🔄 Refreshing...',
-  savedShort: '✓ Saved',
-  saveProviders: 'Save Providers',
-  notLoaded: 'Not loaded',
-  never: 'Never',
-  noRatesAvailable: 'No rates available',
-  oneTRYEquals: '1 TRY =',
-  enableForSiteHost: 'Enable for {site}',
-  trendyolLabel: '🛒 Trendyol (Optimized)',
-  akakceLabel: '💰 Akakce (Optimized)',
-  sahibindenLabel: '🏪 Sahibinden (Optimized)',
-  turkishSiteLabel: '🌐 Turkish Site (Generic)',
-  notTurkishSite: 'Not a Turkish site',
-  close: '✖️ Close',
-  importSuccess: 'Settings imported successfully! The popup will reload.',
-  importFailed: 'Failed to import settings. Please check the file format.'
+    compact: 'Compact',
+    // runtime UI strings
+    refreshing: '🔄 Refreshing...',
+    savedShort: '✓ Saved',
+    saveProviders: 'Save Providers',
+    notLoaded: 'Not loaded',
+    never: 'Never',
+    noRatesAvailable: 'No rates available',
+    oneTRYEquals: '1 TRY =',
+    enableForSiteHost: 'Enable for {site}',
+    trendyolLabel: '🛒 Trendyol (Optimized)',
+    akakceLabel: '💰 Akakce (Optimized)',
+    sahibindenLabel: '🏪 Sahibinden (Optimized)',
+    turkishSiteLabel: '🌐 Turkish Site (Generic)',
+    notTurkishSite: 'Not a Turkish site',
+    close: '✖️ Close',
+    importSuccess: 'Settings imported successfully! The popup will reload.',
+    importFailed: 'Failed to import settings. Please check the file format.'
   },
   // announcement strings will be added below
   tr: {
