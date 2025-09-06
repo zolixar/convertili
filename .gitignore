@@ -41,3 +41,6 @@ tmp/
 # Test files
 test-pages/
 mock-data/
+
+# Ignore generated/dummy icon PNGs in dist
+dist/icons/*.png
