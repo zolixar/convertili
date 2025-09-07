@@ -32,6 +32,8 @@ class CurrencyConverter {
     this.language = 'en';
     this.numberFormat = 'en';
     this.displayMode = 'inline';
+    this.priceTrackingEnabled = true; // New feature flag
+    this.trackedPrices = new Map(); // Store tracked prices
     
     // Site-specific configurations
     this.siteConfig = this.detectSite();
@@ -103,6 +105,10 @@ class CurrencyConverter {
           this.displayMode = request.displayMode;
           this.processedElements = new WeakSet();
           this.scanAndConvertPrices();
+        } else if (request.action === 'trackingToggled') {
+          this.priceTrackingEnabled = request.enabled;
+        } else if (request.action === 'getPriceAlerts') {
+          this.checkPriceAlerts();
         } else if (request.action === 'debugHighlightPrices') {
           this.debugHighlightPrices();
         } else if (request.action === 'debugShowParsingInfo') {
@@ -587,7 +593,7 @@ class CurrencyConverter {
     this.processedElements = new WeakSet();
   }
 
-  createConversionElement(conversions, inline = false) {
+  createConversionElement(conversions, inline = false, originalPrice = null, originalElement = null) {
     const container = document.createElement('span');
     container.className = `convertili-conversion ${this.siteConfig.name}`;
     
@@ -606,6 +612,14 @@ class CurrencyConverter {
     
     container.setAttribute('data-convertili', 'true');
     container.title = `Converted from TRY: ${conversionTexts.join(', ')}`;
+    
+    // Add track button if price tracking is enabled and we have original price
+    if (this.priceTrackingEnabled && originalPrice && originalElement) {
+      const trackButton = this.createTrackButton(originalPrice, conversions, originalElement);
+      if (trackButton) {
+        container.appendChild(trackButton);
+      }
+    }
     
     // Accessibility: expose conversions to assistive tech
     try {
@@ -681,7 +695,7 @@ class CurrencyConverter {
           this.replacePriceWithConversion(element, priceValue, conversions, originalText);
         } else {
           // Normal mode: Add conversion alongside original price
-          const conversionElement = this.createConversionElement(conversions, true);
+          const conversionElement = this.createConversionElement(conversions, true, priceValue, element);
           
           // For specific sites, append conversion differently
           if (this.siteConfig.name === 'trendyol') {
@@ -729,7 +743,7 @@ class CurrencyConverter {
           const conversions = this.convertPrice(priceValue);
           
           if (Object.keys(conversions).length > 0) {
-            const conversionElement = this.createConversionElement(conversions);
+            const conversionElement = this.createConversionElement(conversions, false, priceValue, null);
             const conversionText = conversionElement.textContent;
             
             // Replace the price with price + conversion
@@ -1040,6 +1054,209 @@ class CurrencyConverter {
       subtree: true,
       characterData: true
     });
+  }
+
+  // Price Tracking Feature Methods
+  generatePriceId(price, url = window.location.href) {
+    // Create unique ID for price tracking based on URL and price value
+    const urlHash = btoa(url).substring(0, 16);
+    const priceHash = btoa(price.toString()).substring(0, 8);
+    return `${urlHash}_${priceHash}`;
+  }
+
+  async trackPrice(originalPrice, conversions, element) {
+    if (!this.priceTrackingEnabled) return;
+    
+    const priceId = this.generatePriceId(originalPrice);
+    const timestamp = Date.now();
+    const productInfo = this.extractProductInfo(element);
+    
+    const priceEntry = {
+      id: priceId,
+      originalPrice: originalPrice,
+      conversions: conversions,
+      url: window.location.href,
+      hostname: this.currentHostname,
+      timestamp: timestamp,
+      productInfo: productInfo,
+      alertThresholds: {} // User can set alert thresholds per currency
+    };
+    
+    // Load existing tracked prices
+    const result = await this.getStorageData('convertili_tracked_prices', {});
+    const trackedPrices = result.convertili_tracked_prices || {};
+    
+    // Add or update price entry
+    if (!trackedPrices[priceId]) {
+      trackedPrices[priceId] = {
+        ...priceEntry,
+        history: [{ price: originalPrice, conversions, timestamp }]
+      };
+    } else {
+      // Update existing entry with new price point
+      trackedPrices[priceId].history.push({ price: originalPrice, conversions, timestamp });
+      trackedPrices[priceId].conversions = conversions; // Update current conversions
+      
+      // Keep only last 30 price points to prevent storage bloat
+      if (trackedPrices[priceId].history.length > 30) {
+        trackedPrices[priceId].history = trackedPrices[priceId].history.slice(-30);
+      }
+    }
+    
+    // Save updated tracked prices
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+      chrome.storage.local.set({ convertili_tracked_prices: trackedPrices });
+    }
+    
+    return priceId;
+  }
+
+  extractProductInfo(element) {
+    // Try to extract product name/title from page context
+    let productName = '';
+    
+    // Try to find product title in common selectors
+    const titleSelectors = [
+      'h1', 'h2', '.product-title', '.product-name', 
+      '[data-testid*="title"]', '.prdct-desc-cntnr-ttl',
+      '.classified-detail-title', '.classifiedDetailTitle'
+    ];
+    
+    for (const selector of titleSelectors) {
+      const titleElement = document.querySelector(selector);
+      if (titleElement && titleElement.textContent.trim()) {
+        productName = titleElement.textContent.trim().substring(0, 100);
+        break;
+      }
+    }
+    
+    // Fallback to page title
+    if (!productName) {
+      productName = document.title.substring(0, 100);
+    }
+    
+    return {
+      name: productName,
+      extractedAt: Date.now()
+    };
+  }
+
+  async checkPriceAlerts() {
+    const result = await this.getStorageData('convertili_tracked_prices', {});
+    const trackedPrices = result.convertili_tracked_prices || {};
+    const alerts = [];
+    
+    Object.values(trackedPrices).forEach(item => {
+      Object.entries(item.alertThresholds).forEach(([currency, threshold]) => {
+        const currentPrice = item.conversions[currency];
+        if (currentPrice && currentPrice <= threshold) {
+          alerts.push({
+            productName: item.productInfo.name,
+            currency: currency,
+            currentPrice: currentPrice,
+            threshold: threshold,
+            url: item.url,
+            priceId: item.id
+          });
+        }
+      });
+    });
+    
+    return alerts;
+  }
+
+  createTrackButton(originalPrice, conversions, element) {
+    if (!this.priceTrackingEnabled) return null;
+    
+    const trackButton = document.createElement('button');
+    trackButton.innerHTML = '📊';
+    trackButton.title = 'Track this price for alerts';
+    trackButton.className = 'convertili-track-btn';
+    trackButton.style.cssText = `
+      background: linear-gradient(135deg, #FF6B35, #F7931E);
+      border: none;
+      border-radius: 4px;
+      color: white;
+      font-size: 12px;
+      width: 22px;
+      height: 22px;
+      margin-left: 4px;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(255, 107, 53, 0.3);
+      transition: all 0.2s ease;
+    `;
+    
+    // Add hover effects
+    trackButton.addEventListener('mouseenter', () => {
+      trackButton.style.transform = 'scale(1.1)';
+      trackButton.style.boxShadow = '0 4px 8px rgba(255, 107, 53, 0.4)';
+    });
+    
+    trackButton.addEventListener('mouseleave', () => {
+      trackButton.style.transform = 'scale(1)';
+      trackButton.style.boxShadow = '0 2px 4px rgba(255, 107, 53, 0.3)';
+    });
+    
+    trackButton.addEventListener('click', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      const priceId = await this.trackPrice(originalPrice, conversions, element);
+      
+      // Visual feedback
+      trackButton.innerHTML = '✓';
+      trackButton.style.background = 'linear-gradient(135deg, #4CAF50, #45a049)';
+      trackButton.title = 'Price is being tracked!';
+      
+      // Show temporary notification
+      this.showTrackingNotification('Price added to tracking!');
+      
+      setTimeout(() => {
+        trackButton.innerHTML = '📊';
+        trackButton.style.background = 'linear-gradient(135deg, #FF6B35, #F7931E)';
+        trackButton.title = 'Track this price for alerts';
+      }, 2000);
+    });
+    
+    return trackButton;
+  }
+
+  showTrackingNotification(message) {
+    // Create temporary notification
+    const notification = document.createElement('div');
+    notification.textContent = message;
+    notification.style.cssText = `
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, #4CAF50, #45a049);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+      z-index: 10000;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      animation: slideInRight 0.3s ease-out;
+    `;
+    
+    // Add animation styles
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes slideInRight {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+    `;
+    document.head.appendChild(style);
+    
+    document.body.appendChild(notification);
+    
+    // Remove after 3 seconds
+    setTimeout(() => {
+      notification.remove();
+      style.remove();
+    }, 3000);
   }
 }
 

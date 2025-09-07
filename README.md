@@ -25,6 +25,7 @@ A feature-rich Chrome extension that automatically converts Turkish Lira (TRY) p
 - **Per-Site Controls**: Enable/disable conversion on specific sites
 
 ### ⚙️ **Advanced Features**
+- **Smart Price Tracking**: 📊 Monitor price changes and set alerts for tracked products 🆕
 - **Multiple Exchange Rate Providers**: Automatic fallback and provider management
 - **Offline Mode**: Manual rate override capabilities
 - **Rate Comparison Tool**: Quick currency calculator
@@ -57,6 +58,22 @@ A feature-rich Chrome extension that automatically converts Turkish Lira (TRY) p
 ### Example
 - **Normal Mode**: `1.299,99 ₺` → `1.299,99 ₺ [866.93 € | 2939.28 د.ت]`
 - **Replace Mode**: `1.299,99 ₺` → `🔄 866.93 €` (hover shows original)
+
+### Smart Price Tracking 📊 🆕
+Track price changes and get alerts when prices drop:
+
+1. **Enable Price Tracking** in the popup
+2. **Click 📊 track buttons** next to converted prices on product pages
+3. **View tracked prices** in the popup with price history
+4. **Set alert thresholds** for your target currencies
+5. **Get notifications** when prices drop below your thresholds
+
+**Features:**
+- **Automatic price updates** when revisiting tracked pages
+- **Price history tracking** (last 30 data points)
+- **Multi-currency alerts** for EUR, USD, TND
+- **Product name detection** for easy identification
+- **One-click access** to tracked product pages
 
 ## 📁 Project Structure
 

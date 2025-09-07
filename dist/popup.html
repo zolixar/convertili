@@ -715,6 +715,35 @@
     </div>
   </div>
 
+  <!-- Price Tracking Section - Common Use -->
+  <div class="section">
+    <div class="section-header">
+      <h3>📊 Price Tracking <span class="priority-badge priority-common">Common</span></h3>
+      <span class="section-toggle">▼</span>
+    </div>
+    <div class="section-content">
+      <div class="control-group">
+        <label for="priceTrackingEnabled" style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
+          <input type="checkbox" id="priceTrackingEnabled" style="margin: 0;">
+          <span>Enable Price Tracking</span>
+        </label>
+        <p style="margin: 5px 0 0 0; font-size: 11px; color: #666;">
+          📊 Click track buttons on converted prices to monitor price changes
+        </p>
+      </div>
+      
+      <div id="trackedPricesContainer" style="margin-top: 15px;">
+        <h4 style="margin: 0 0 10px 0; font-size: 13px; color: #333;">Tracked Prices:</h4>
+        <div id="trackedPricesList" style="max-height: 150px; overflow-y: auto;">
+          <p style="color: #666; font-size: 12px; margin: 0;">No prices being tracked yet</p>
+        </div>
+        <button id="clearTrackedPrices" class="control-button" style="margin-top: 10px; font-size: 11px; padding: 4px 8px;">
+          🗑️ Clear All Tracked Prices
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Currency Selection - Common Use -->
   <div class="section">
     <div class="section-header">

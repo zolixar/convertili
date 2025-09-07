@@ -271,3 +271,49 @@
 .convertili-replaced.replacing {
   animation: priceReplace 0.8s ease-out !important;
 }
+
+/* Price Tracking Styles */
+.convertili-track-btn {
+  background: linear-gradient(135deg, #FF6B35, #F7931E) !important;
+  border: none !important;
+  border-radius: 4px !important;
+  color: white !important;
+  font-size: 12px !important;
+  width: 22px !important;
+  height: 22px !important;
+  margin-left: 4px !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 4px rgba(255, 107, 53, 0.3) !important;
+  transition: all 0.2s ease !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.convertili-track-btn:hover {
+  transform: scale(1.1) !important;
+  box-shadow: 0 4px 8px rgba(255, 107, 53, 0.4) !important;
+}
+
+.convertili-track-btn:active {
+  transform: scale(0.95) !important;
+}
+
+/* Tracked price notification */
+@keyframes slideInRight {
+  from { 
+    transform: translateX(100%); 
+    opacity: 0; 
+  }
+  to { 
+    transform: translateX(0); 
+    opacity: 1; 
+  }
+}
+
+/* Enhance conversion elements to accommodate track buttons */
+.convertili-conversion {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+}
