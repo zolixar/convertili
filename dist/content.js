@@ -1019,41 +1019,53 @@ class CurrencyConverter {
   setupMutationObserver() {
     const observer = new MutationObserver((mutations) => {
       let shouldScan = false;
-      mutations.forEach(mutation => {
+      const priceRegex = /[₺]|TL|Türk\s*Lirası|\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?/i;
+      
+      // Use for-of loops for better performance
+      for (const mutation of mutations) {
         if (mutation.type === 'childList') {
-          mutation.addedNodes.forEach(node => {
+          for (const node of mutation.addedNodes) {
             if (node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.TEXT_NODE) {
               const text = node.textContent || '';
-              if (/[₺]|TL|Türk\s*Lirası|\d+/i.test(text)) {
+              if (priceRegex.test(text)) {
                 shouldScan = true;
+                break; // Early exit for performance
               }
             }
-          });
+          }
         } else if (mutation.type === 'characterData') {
           const text = mutation.target.textContent || '';
-          if (/[₺]|TL|Türk\s*Lirası/i.test(text)) {
+          if (priceRegex.test(text)) {
             shouldScan = true;
           }
         }
-      });
+        
+        if (shouldScan) break; // Early exit from mutations loop
+      }
 
       if (shouldScan) {
-        // Debounce the scanning to avoid excessive processing
+        // Enhanced debouncing with performance optimization
         clearTimeout(this.scanTimeout);
         if (this.scanInProgress) return;
         this.scanTimeout = setTimeout(() => {
           this.scanInProgress = true;
-          this.scanAndConvertPrices();
-          setTimeout(() => { this.scanInProgress = false; }, 400);
-        }, 400);
+          requestAnimationFrame(() => { // Use RAF for better performance
+            this.scanAndConvertPrices();
+            setTimeout(() => { this.scanInProgress = false; }, 300);
+          });
+        }, 250); // Reduced timeout for better responsiveness
       }
     });
 
     observer.observe(document.body, {
       childList: true,
       subtree: true,
-      characterData: true
+      characterData: true,
+      attributes: false // Disable attribute observation for better performance
     });
+
+    // Store observer reference for cleanup
+    this.observer = observer;
   }
 
   // Price Tracking Feature Methods
@@ -1258,16 +1270,44 @@ class CurrencyConverter {
       style.remove();
     }, 3000);
   }
+
+  // Cleanup method for proper resource management
+  cleanup() {
+    if (this.observer) {
+      this.observer.disconnect();
+      this.observer = null;
+    }
+    if (this.scanTimeout) {
+      clearTimeout(this.scanTimeout);
+      this.scanTimeout = null;
+    }
+    this.processedElements = new WeakSet();
+    this.trackedPrices.clear();
+  }
+
+  // Handle page unload for cleanup
+  handlePageUnload() {
+    this.cleanup();
+  }
 }
 
 // Initialize the converter when the DOM is ready
+let converterInstance;
+
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
-    new CurrencyConverter();
+    converterInstance = new CurrencyConverter();
   });
 } else {
-  new CurrencyConverter();
+  converterInstance = new CurrencyConverter();
 }
+
+// Cleanup on page unload for better resource management
+window.addEventListener('beforeunload', () => {
+  if (converterInstance) {
+    converterInstance.handlePageUnload();
+  }
+});
 
 // CommonJS exports for tests
 if (typeof module !== 'undefined' && module.exports) {

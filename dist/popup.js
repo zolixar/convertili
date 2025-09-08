@@ -65,9 +65,8 @@ const translations = {
     displayMode: 'Görünüm Modu:',
     inline: 'Satır içi (fiyatın yanında)',
     below: 'Fiyatın altında',
-    compact: 'Kompakt'
-  ,
-  refreshing: '🔄 Yenileniyor...',
+    compact: 'Kompakt',
+    refreshing: '🔄 Yenileniyor...',
   savedShort: '✓ Kaydedildi',
   saveProviders: 'Sağlayıcıları Kaydet',
   notLoaded: 'Yüklenmedi',
@@ -104,9 +103,8 @@ const translations = {
     displayMode: ':وضع العرض',
     inline: '(في السطر (بجانب السعر',
     below: 'تحت السعر',
-    compact: 'مضغوط'
-  ,
-  refreshing: 'جارٍ التحديث 🔄',
+    inline: 'مضغوط',
+    refreshing: 'جارٍ التحديث 🔄',
   savedShort: '✓ تم الحفظ',
   saveProviders: 'حفظ المصادر',
   notLoaded: 'لم يتم التحميل',
