@@ -13,7 +13,9 @@ chrome.runtime.onInstalled.addListener((details) => {
       convertili_enabled: true,
       convertili_currencies: ['EUR', 'TND', 'USD'],
       convertili_offline_mode: false,
-      convertili_site_settings: {}
+      convertili_site_settings: {},
+      convertili_price_tracking: true,
+      convertili_shopping_assistant: true
     });
     
     // Keep local storage for cache and manual rates

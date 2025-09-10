@@ -34,6 +34,14 @@ class CurrencyConverter {
     this.displayMode = 'inline';
     this.priceTrackingEnabled = true; // New feature flag
     this.trackedPrices = new Map(); // Store tracked prices
+    this.shoppingAssistantEnabled = true; // Smart shopping recommendations
+    this.priceAnalysisCache = new Map(); // Cache for price analysis
+    this.performanceMetrics = {
+      scanCount: 0,
+      conversionCount: 0,
+      avgScanTime: 0,
+      lastScanTime: 0
+    }; // Performance monitoring
     
     // Site-specific configurations
     this.siteConfig = this.detectSite();
@@ -107,6 +115,8 @@ class CurrencyConverter {
           this.scanAndConvertPrices();
         } else if (request.action === 'trackingToggled') {
           this.priceTrackingEnabled = request.enabled;
+        } else if (request.action === 'shoppingAssistantToggled') {
+          this.shoppingAssistantEnabled = request.enabled;
         } else if (request.action === 'getPriceAlerts') {
           this.checkPriceAlerts();
         } else if (request.action === 'debugHighlightPrices') {
@@ -115,6 +125,15 @@ class CurrencyConverter {
           this.debugShowParsingInfo();
         } else if (request.action === 'debugClearHighlights') {
           this.debugClearHighlights();
+        } else if (request.action === 'getPerformanceStats') {
+          sendResponse({
+            success: true,
+            stats: {
+              ...this.performanceMetrics,
+              conversionCount: this.performanceMetrics.conversionCount || 0
+            }
+          });
+          return true; // Keep message channel open for async response
         }
       });
     }
@@ -220,7 +239,9 @@ class CurrencyConverter {
         this.siteSettingsKey,
         'convertili_language',
         'convertili_number_format',
-        'convertili_display_mode'
+        'convertili_display_mode',
+        'convertili_price_tracking',
+        'convertili_shopping_assistant'
       ], (syncResult) => {
         // Load local settings (cache and manual rates)
         chrome.storage.local.get([
@@ -254,6 +275,12 @@ class CurrencyConverter {
           }
           if (result.convertili_display_mode) {
             this.displayMode = result.convertili_display_mode;
+          }
+          if (result.convertili_price_tracking !== undefined) {
+            this.priceTrackingEnabled = result.convertili_price_tracking;
+          }
+          if (result.convertili_shopping_assistant !== undefined) {
+            this.shoppingAssistantEnabled = result.convertili_shopping_assistant;
           }
           resolve();
         });
@@ -621,6 +648,16 @@ class CurrencyConverter {
       }
     }
     
+    // Update conversion count for performance tracking
+    this.performanceMetrics.conversionCount = (this.performanceMetrics.conversionCount || 0) + Object.keys(conversions).length;
+    
+    // Smart Shopping Assistant Analysis (run in background)
+    if (this.shoppingAssistantEnabled && originalPrice && originalElement) {
+      setTimeout(() => {
+        this.analyzeProductPrice(originalPrice, conversions, originalElement);
+      }, 800); // Delay to avoid blocking UI
+    }
+    
     // Accessibility: expose conversions to assistive tech
     try {
       const ariaText = Object.entries(conversions).map(([c, a]) => `${c} ${this.formatCurrency(a, c)}`).join(', ');
@@ -773,6 +810,32 @@ class CurrencyConverter {
     if (currentSiteSetting && currentSiteSetting.enabled === false) {
       return;
     }
+    
+    // Performance monitoring
+    const scanStartTime = performance.now();
+    
+    try {
+      this.scanForPrices();
+    } catch (error) {
+      console.error('Convertili price scanning error:', error);
+    } finally {
+      // Update performance metrics
+      const scanTime = performance.now() - scanStartTime;
+      this.performanceMetrics.scanCount++;
+      this.performanceMetrics.lastScanTime = scanTime;
+      this.performanceMetrics.avgScanTime = 
+        (this.performanceMetrics.avgScanTime * (this.performanceMetrics.scanCount - 1) + scanTime) / 
+        this.performanceMetrics.scanCount;
+        
+      // Log performance warning if scan takes too long
+      if (scanTime > 100) {
+        console.warn(`Convertili: Slow scan detected (${scanTime.toFixed(2)}ms) - Consider optimizing selectors`);
+      }
+    }
+  }
+
+  scanForPrices() {
+    const currentSiteSetting = this.siteSettings[this.currentHostname];
     
     // Get selectors to use
     let selectorsToUse = [];
@@ -1174,6 +1237,18 @@ class CurrencyConverter {
       });
     });
     
+    // Send rich notifications for alerts
+    if (alerts.length > 0 && typeof chrome !== 'undefined' && chrome.notifications) {
+      alerts.forEach(alert => {
+        chrome.notifications.create({
+          type: 'basic',
+          iconUrl: 'icons/icon48.svg',
+          title: '💰 Price Alert - Convertili',
+          message: `${alert.productName} is now ${alert.currentPrice.toFixed(2)} ${alert.currency} (below your ${alert.threshold} threshold)`
+        });
+      });
+    }
+    
     return alerts;
   }
 
@@ -1231,6 +1306,217 @@ class CurrencyConverter {
     });
     
     return trackButton;
+  }
+
+  // Smart Shopping Assistant - New Feature v3.2
+  async analyzeProductPrice(originalPrice, conversions, element) {
+    if (!this.shoppingAssistantEnabled) return null;
+    
+    try {
+      const productInfo = this.extractProductInfo(element);
+      const priceAnalysis = await this.performPriceAnalysis(originalPrice, conversions, productInfo);
+      
+      if (priceAnalysis.recommendation !== 'neutral') {
+        this.showShoppingRecommendation(priceAnalysis, element);
+      }
+      
+      return priceAnalysis;
+    } catch (error) {
+      console.warn('Shopping assistant analysis failed:', error);
+      return null;
+    }
+  }
+
+  async performPriceAnalysis(originalPrice, conversions, productInfo) {
+    // Get historical price data for similar products
+    const result = await this.getStorageData('convertili_tracked_prices', {});
+    const trackedPrices = result.convertili_tracked_prices || {};
+    
+    // Find similar products on the same site
+    const similarProducts = Object.values(trackedPrices).filter(item => 
+      item.hostname === this.currentHostname &&
+      Math.abs(item.originalPrice - originalPrice) / originalPrice < 0.3 // Within 30% price range
+    );
+    
+    let recommendation = 'neutral';
+    let confidence = 0;
+    let reason = '';
+    let savings = 0;
+    
+    if (similarProducts.length > 0) {
+      // Calculate average price for similar products
+      const avgPrice = similarProducts.reduce((sum, item) => sum + item.originalPrice, 0) / similarProducts.length;
+      const priceDiff = (originalPrice - avgPrice) / avgPrice;
+      
+      if (priceDiff < -0.15) { // 15% below average
+        recommendation = 'buy';
+        confidence = Math.min(90, Math.abs(priceDiff) * 300);
+        reason = `${Math.abs(priceDiff * 100).toFixed(0)}% below average price`;
+        savings = avgPrice - originalPrice;
+      } else if (priceDiff > 0.20) { // 20% above average
+        recommendation = 'wait';
+        confidence = Math.min(90, priceDiff * 250);
+        reason = `${(priceDiff * 100).toFixed(0)}% above average price`;
+      }
+    }
+    
+    // Check current exchange rate trends
+    const eurRate = conversions['EUR'];
+    if (eurRate && await this.isExchangeRateFavorable('EUR')) {
+      if (recommendation === 'neutral') {
+        recommendation = 'consider';
+        confidence = 60;
+        reason = 'Favorable exchange rate for EUR';
+      } else if (recommendation === 'buy') {
+        confidence = Math.min(95, confidence + 15);
+        reason += ' + favorable exchange rate';
+      }
+    }
+    
+    return {
+      recommendation,
+      confidence,
+      reason,
+      savings,
+      avgPrice: similarProducts.length > 0 ? similarProducts.reduce((sum, item) => sum + item.originalPrice, 0) / similarProducts.length : null,
+      sampleSize: similarProducts.length
+    };
+  }
+
+  async isExchangeRateFavorable(currency) {
+    // Simple analysis - in production would use historical exchange rate data
+    const result = await this.getStorageData('convertili_rates', {});
+    const currentRates = result.convertili_rates || {};
+    const rate = currentRates[currency];
+    
+    // For now, consider it favorable if rate exists (could be enhanced with historical comparison)
+    return rate && rate > 0;
+  }
+
+  showShoppingRecommendation(analysis, element) {
+    // Create recommendation badge
+    const badge = document.createElement('div');
+    badge.className = 'convertili-shopping-recommendation';
+    
+    let badgeClass = '';
+    let icon = '';
+    let bgGradient = '';
+    
+    switch (analysis.recommendation) {
+      case 'buy':
+        badgeClass = 'recommendation-buy';
+        icon = '🛒';
+        bgGradient = 'linear-gradient(135deg, #10b981, #059669)';
+        break;
+      case 'wait':
+        badgeClass = 'recommendation-wait';
+        icon = '⏰';
+        bgGradient = 'linear-gradient(135deg, #f59e0b, #d97706)';
+        break;
+      case 'consider':
+        badgeClass = 'recommendation-consider';
+        icon = '💡';
+        bgGradient = 'linear-gradient(135deg, #3b82f6, #2563eb)';
+        break;
+    }
+    
+    badge.innerHTML = `
+      <div class="rec-icon">${icon}</div>
+      <div class="rec-content">
+        <div class="rec-title">${this.getRecommendationTitle(analysis.recommendation)}</div>
+        <div class="rec-reason">${analysis.reason}</div>
+        <div class="rec-confidence">${analysis.confidence}% confidence</div>
+      </div>
+    `;
+    
+    badge.style.cssText = `
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      background: ${bgGradient};
+      color: white;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      z-index: 1000;
+      min-width: 120px;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      animation: slideInRecommendation 0.4s ease-out;
+      cursor: pointer;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    `;
+    
+    // Add CSS animation
+    if (!document.getElementById('convertili-recommendation-styles')) {
+      const style = document.createElement('style');
+      style.id = 'convertili-recommendation-styles';
+      style.textContent = `
+        @keyframes slideInRecommendation {
+          from { 
+            opacity: 0; 
+            transform: translateY(-10px) scale(0.9); 
+          }
+          to { 
+            opacity: 1; 
+            transform: translateY(0) scale(1); 
+          }
+        }
+        .convertili-shopping-recommendation:hover {
+          transform: scale(1.05) !important;
+          transition: transform 0.2s ease !important;
+        }
+        .rec-icon {
+          font-size: 16px;
+          margin-bottom: 4px;
+        }
+        .rec-title {
+          font-weight: 700;
+          margin-bottom: 2px;
+        }
+        .rec-reason {
+          font-size: 10px;
+          opacity: 0.9;
+          margin-bottom: 2px;
+        }
+        .rec-confidence {
+          font-size: 9px;
+          opacity: 0.8;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+    
+    // Position relative to price element
+    const priceElement = element.closest('[data-convertili-container]') || element;
+    if (priceElement && priceElement.style) {
+      priceElement.style.position = 'relative';
+      priceElement.appendChild(badge);
+      
+      // Auto-hide after 8 seconds
+      setTimeout(() => {
+        if (badge.parentNode) {
+          badge.style.transition = 'opacity 0.3s ease';
+          badge.style.opacity = '0';
+          setTimeout(() => {
+            if (badge.parentNode) {
+              badge.remove();
+            }
+          }, 300);
+        }
+      }, 8000);
+    }
+  }
+
+  getRecommendationTitle(recommendation) {
+    const titles = {
+      'buy': 'Great Deal!',
+      'wait': 'Consider Waiting',
+      'consider': 'Good Timing'
+    };
+    return titles[recommendation] || 'Price Analysis';
   }
 
   showTrackingNotification(message) {

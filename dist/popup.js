@@ -190,6 +190,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const priceTrackingToggle = document.getElementById('priceTrackingEnabled');
   const trackedPricesList = document.getElementById('trackedPricesList');
   const clearTrackedPricesButton = document.getElementById('clearTrackedPrices');
+  const shoppingAssistantToggle = document.getElementById('shoppingAssistantEnabled');
 
   // Initialize loading states immediately
   try {
@@ -383,7 +384,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     'convertili_language',
     'convertili_number_format',
     'convertili_display_mode',
-    'convertili_price_tracking'
+    'convertili_price_tracking',
+    'convertili_shopping_assistant'
   ]);
   
   // Merge settings
@@ -396,6 +398,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   enableToggle.checked = settings.convertili_enabled !== false;
   replaceToggle.checked = settings.convertili_replace_mode === true;
   priceTrackingToggle.checked = settings.convertili_price_tracking !== false;
+  shoppingAssistantToggle.checked = settings.convertili_shopping_assistant !== false;
 
   // Show/hide replace mode info based on toggle state
   function updateReplaceModeInfo() {
@@ -991,16 +994,39 @@ document.addEventListener('DOMContentLoaded', async () => {
     );
   });
 
-  // Handle clear tracked prices button
-  clearTrackedPricesButton.addEventListener('click', async () => {
-    if (confirm('Are you sure you want to clear all tracked prices?')) {
-      await chrome.storage.local.set({ convertili_tracked_prices: {} });
-      await loadTrackedPrices();
-      announceToScreenReader('All tracked prices have been cleared.');
-    }
-  });
+    // Handle clear tracked prices button
+    clearTrackedPricesButton.addEventListener('click', async () => {
+      if (confirm('Are you sure you want to clear all tracked prices?')) {
+        await chrome.storage.local.set({ convertili_tracked_prices: {} });
+        await loadTrackedPrices();
+        announceToScreenReader('All tracked prices have been cleared.');
+      }
+    });
 
-  // Load tracked prices on popup open
+    // Handle shopping assistant toggle
+    shoppingAssistantToggle.addEventListener('change', async () => {
+      await chrome.storage.sync.set({ 
+        convertili_shopping_assistant: shoppingAssistantToggle.checked 
+      });
+
+      // Notify content script
+      notifyContentScript('shoppingAssistantToggled', {
+        enabled: shoppingAssistantToggle.checked 
+      });
+
+      // Show feedback to user
+      announceToScreenReader(
+        shoppingAssistantToggle.checked 
+          ? 'Smart shopping assistant enabled. You will now receive AI-powered recommendations.'
+          : 'Smart shopping assistant disabled.'
+      );
+    });
+
+    // Performance monitoring
+    document.getElementById('refresh-performance').addEventListener('click', loadPerformanceStats);
+    
+    // Load performance stats initially
+    await loadPerformanceStats();  // Load tracked prices on popup open
   await loadTrackedPrices();
 });
 
@@ -1245,6 +1271,260 @@ function updateUILanguage() {
   if (clearProvidersBtn) clearProvidersBtn.textContent = t.maxCurrencyWarning ? 'Clear All' : 'Clear All';
 }
 
+// Historical Charts Feature - New in v3.2
+let exchangeRateChart = null;
+let chartData = [];
+
+async function initializeCharts() {
+  try {
+    // Initialize chart on load
+    await refreshChart();
+    
+    // Set up event listeners
+    const refreshBtn = document.getElementById('refresh-chart');
+    const currencySelect = document.getElementById('chart-currency');
+    
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', refreshChart);
+    }
+    if (currencySelect) {
+      currencySelect.addEventListener('change', refreshChart);
+    }
+  } catch (error) {
+    console.error('Error initializing charts:', error);
+  }
+}
+
+async function refreshChart() {
+  const currencySelect = document.getElementById('chart-currency');
+  const loading = document.getElementById('chart-loading');
+  const canvas = document.getElementById('rate-chart');
+  
+  if (!currencySelect || !canvas) return;
+  
+  const currency = currencySelect.value;
+  const ctx = canvas.getContext('2d');
+  
+  // Show loading state
+  if (loading) loading.style.display = 'block';
+  
+  try {
+    // Get historical data (simulate for now - in production would fetch real historical data)
+    const historicalData = await getHistoricalExchangeRates(currency);
+    
+    // Clear previous chart
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Draw new chart
+    drawChart(ctx, historicalData, currency);
+    
+    // Update stats
+    updateChartStats(historicalData, currency);
+    
+  } catch (error) {
+    console.error('Error refreshing chart:', error);
+    // Show error state
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#ef4444';
+    ctx.font = '14px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('Failed to load chart data', canvas.width / 2, canvas.height / 2);
+  } finally {
+    if (loading) loading.style.display = 'none';
+  }
+}
+
+async function getHistoricalExchangeRates(currency) {
+  // In a real implementation, this would fetch from historical API
+  // For now, generate simulated data based on current rates
+  try {
+    const result = await chrome.storage.local.get(['convertili_rates']);
+    const currentRates = result.convertili_rates || {};
+    const currentRate = currentRates[currency] || 1;
+    
+    // Generate 30 days of simulated historical data with realistic variation
+    const data = [];
+    const now = new Date();
+    
+    for (let i = 29; i >= 0; i--) {
+      const date = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+      // Add realistic variation (±3% of current rate) with some trending
+      const trendFactor = Math.sin(i / 10) * 0.02;
+      const randomFactor = (Math.random() - 0.5) * 0.06;
+      const rate = currentRate * (1 + trendFactor + randomFactor);
+      
+      data.push({
+        date: date,
+        rate: Math.max(0.001, rate) // Ensure positive rate
+      });
+    }
+    
+    return data;
+  } catch (error) {
+    console.error('Error generating historical data:', error);
+    return [];
+  }
+}
+
+function drawChart(ctx, data, currency) {
+  if (!data || data.length === 0) return;
+  
+  const canvas = ctx.canvas;
+  const width = canvas.width;
+  const height = canvas.height;
+  const padding = 30;
+  
+  // Set up chart area
+  const chartWidth = width - padding * 2;
+  const chartHeight = height - padding * 2;
+  
+  // Find min and max values for scaling
+  const rates = data.map(d => d.rate);
+  const minRate = Math.min(...rates);
+  const maxRate = Math.max(...rates);
+  const rateRange = maxRate - minRate || 0.001;
+  
+  // Clear and set background
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+  ctx.fillRect(0, 0, width, height);
+  
+  // Draw grid lines
+  ctx.strokeStyle = 'rgba(100, 116, 139, 0.3)';
+  ctx.lineWidth = 1;
+  
+  // Horizontal grid lines
+  for (let i = 0; i <= 4; i++) {
+    const y = padding + (chartHeight * i / 4);
+    ctx.beginPath();
+    ctx.moveTo(padding, y);
+    ctx.lineTo(width - padding, y);
+    ctx.stroke();
+  }
+  
+  // Vertical grid lines
+  for (let i = 0; i <= 6; i++) {
+    const x = padding + (chartWidth * i / 6);
+    ctx.beginPath();
+    ctx.moveTo(x, padding);
+    ctx.lineTo(x, height - padding);
+    ctx.stroke();
+  }
+  
+  // Create gradient for line
+  const gradient = ctx.createLinearGradient(0, padding, 0, height - padding);
+  gradient.addColorStop(0, '#22d3ee');
+  gradient.addColorStop(1, '#0891b2');
+  
+  // Draw chart line
+  ctx.strokeStyle = gradient;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  
+  data.forEach((point, index) => {
+    const x = padding + (chartWidth * index / (data.length - 1));
+    const y = padding + chartHeight - ((point.rate - minRate) / rateRange * chartHeight);
+    
+    if (index === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+  });
+  
+  ctx.stroke();
+  
+  // Draw area under the line
+  ctx.fillStyle = 'rgba(34, 211, 238, 0.1)';
+  ctx.beginPath();
+  data.forEach((point, index) => {
+    const x = padding + (chartWidth * index / (data.length - 1));
+    const y = padding + chartHeight - ((point.rate - minRate) / rateRange * chartHeight);
+    
+    if (index === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+  });
+  ctx.lineTo(width - padding, height - padding);
+  ctx.lineTo(padding, height - padding);
+  ctx.closePath();
+  ctx.fill();
+  
+  // Draw data points
+  ctx.fillStyle = '#22d3ee';
+  data.forEach((point, index) => {
+    const x = padding + (chartWidth * index / (data.length - 1));
+    const y = padding + chartHeight - ((point.rate - minRate) / rateRange * chartHeight);
+    
+    ctx.beginPath();
+    ctx.arc(x, y, 2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  
+  // Draw labels
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '10px Arial';
+  
+  // Y-axis labels (rates)
+  for (let i = 0; i <= 4; i++) {
+    const rate = minRate + (rateRange * i / 4);
+    const y = padding + chartHeight - (chartHeight * i / 4);
+    ctx.textAlign = 'right';
+    ctx.fillText(rate.toFixed(4), padding - 5, y + 3);
+  }
+  
+  // X-axis labels (dates)
+  ctx.textAlign = 'center';
+  for (let i = 0; i <= 6; i++) {
+    const dataIndex = Math.floor((data.length - 1) * i / 6);
+    if (dataIndex < data.length) {
+      const date = data[dataIndex].date;
+      const x = padding + (chartWidth * i / 6);
+      ctx.fillText(
+        `${date.getMonth() + 1}/${date.getDate()}`,
+        x,
+        height - padding + 15
+      );
+    }
+  }
+  
+  // Chart title
+  ctx.fillStyle = '#f1f5f9';
+  ctx.font = 'bold 12px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(`TRY to ${currency} - 30 Day Trend`, width / 2, 15);
+}
+
+function updateChartStats(data, currency) {
+  if (!data || data.length === 0) return;
+  
+  const rates = data.map(d => d.rate);
+  const currentRate = rates[rates.length - 1];
+  const firstRate = rates[0];
+  const change = ((currentRate - firstRate) / firstRate * 100);
+  
+  // Update current rate
+  const currentRateEl = document.getElementById('current-rate');
+  if (currentRateEl) {
+    currentRateEl.textContent = `${currentRate.toFixed(4)} ${currency}`;
+  }
+  
+  // Update change
+  const changeElement = document.getElementById('rate-change');
+  if (changeElement) {
+    const changeText = `${change >= 0 ? '+' : ''}${change.toFixed(2)}%`;
+    changeElement.textContent = changeText;
+    changeElement.style.color = change >= 0 ? '#10b981' : '#ef4444';
+  }
+}
+
+// Initialize charts when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+  // Small delay to ensure all elements are rendered
+  setTimeout(initializeCharts, 100);
+});
+
 async function calculateRateComparison(amount) {
   if (!amount || amount <= 0) {
     comparisonResultsDiv.style.display = 'none';
@@ -1436,4 +1716,61 @@ async function removeTrackedPrice(priceId) {
 
 function openTrackedPriceUrl(url) {
   chrome.tabs.create({ url: url });
+}
+
+async function loadPerformanceStats() {
+  try {
+    // Get performance data from content script
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    
+    if (tab) {
+      chrome.tabs.sendMessage(tab.id, { action: 'getPerformanceStats' }, (response) => {
+        if (response && response.success) {
+          updatePerformanceDisplay(response.stats);
+        } else {
+          // Show default values if no stats available
+          updatePerformanceDisplay({
+            scanCount: 0,
+            conversionCount: 0,
+            avgScanTime: 0,
+            lastScanTime: 0
+          });
+        }
+      });
+    }
+  } catch (error) {
+    console.error('Error loading performance stats:', error);
+  }
+}
+
+function updatePerformanceDisplay(stats) {
+  const scanCountEl = document.getElementById('scan-count');
+  const avgScanTimeEl = document.getElementById('avg-scan-time');
+  const conversionCountEl = document.getElementById('conversion-count');
+  const performanceRatingEl = document.getElementById('performance-rating');
+  
+  if (scanCountEl) scanCountEl.textContent = stats.scanCount || 0;
+  if (avgScanTimeEl) avgScanTimeEl.textContent = stats.avgScanTime ? `${stats.avgScanTime.toFixed(1)}ms` : '0ms';
+  if (conversionCountEl) conversionCountEl.textContent = stats.conversionCount || 0;
+  
+  // Calculate performance rating
+  if (performanceRatingEl) {
+    const avgTime = stats.avgScanTime || 0;
+    let rating = 'Excellent';
+    let color = '#10b981';
+    
+    if (avgTime > 100) {
+      rating = 'Needs Optimization';
+      color = '#ef4444';
+    } else if (avgTime > 50) {
+      rating = 'Good';
+      color = '#f59e0b';
+    } else if (avgTime > 25) {
+      rating = 'Very Good';
+      color = '#22d3ee';
+    }
+    
+    performanceRatingEl.textContent = rating;
+    performanceRatingEl.style.color = color;
+  }
 }

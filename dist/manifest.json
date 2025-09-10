@@ -1,18 +1,21 @@
 {
   "manifest_version": 3,
   "name": "Convertili - Turkish Lira Price Converter",
-  "version": "3.0.0",
-  "description": "Converts Turkish Lira prices to multiple currencies (EUR, TND, USD) on Turkish e-commerce websites",
+  "version": "3.2.0",
+  "description": "Advanced Turkish Lira converter with dark glass-morphism interface, smart price tracking, historical charts, and multi-currency conversion",
   "permissions": [
     "storage",
-    "activeTab"
+    "activeTab",
+    "notifications"
   ],
   "host_permissions": [
     "*://*.tr/*",
     "*://*.trendyol.com/*",
     "*://*.akakce.com/*",
     "*://*.sahibinden.com/*",
-    "https://api.exchangerate-api.com/*"
+    "https://api.exchangerate-api.com/*",
+    "https://api.fixer.io/*",
+    "https://openexchangerates.org/*"
   ],
   "content_scripts": [
     {
