@@ -3,6 +3,9 @@
  * Handles extension lifecycle and provides utility functions
  */
 
+// Service worker startup
+console.log('Convertili service worker starting up...');
+
 // Handle extension installation/update
 chrome.runtime.onInstalled.addListener((details) => {
   console.log('Convertili extension installed/updated:', details.reason);
