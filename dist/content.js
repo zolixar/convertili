@@ -466,6 +466,32 @@ class CurrencyConverter {
     });
   }
 
+  // Helper method for getting storage data with async/await support
+  async getStorageData(key, defaultValue = null) {
+    return new Promise((resolve) => {
+      if (typeof chrome === 'undefined' || !chrome.storage) {
+        resolve({ [key]: defaultValue });
+        return;
+      }
+      
+      // First try sync storage
+      chrome.storage.sync.get([key], (syncResult) => {
+        if (syncResult[key] !== undefined) {
+          resolve(syncResult);
+        } else {
+          // Fallback to local storage
+          chrome.storage.local.get([key], (localResult) => {
+            if (localResult[key] !== undefined) {
+              resolve(localResult);
+            } else {
+              resolve({ [key]: defaultValue });
+            }
+          });
+        }
+      });
+    });
+  }
+
   isCacheValid(timestamp) {
     return Date.now() - timestamp < this.cacheTimeout;
   }

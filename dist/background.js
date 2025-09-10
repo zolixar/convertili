@@ -9,19 +9,23 @@ chrome.runtime.onInstalled.addListener((details) => {
   
   if (details.reason === 'install') {
     // Set default settings on first install using sync storage
-    chrome.storage.sync.set({
-      convertili_enabled: true,
-      convertili_currencies: ['EUR', 'TND', 'USD'],
-      convertili_offline_mode: false,
-      convertili_site_settings: {},
-      convertili_price_tracking: true,
-      convertili_shopping_assistant: true
-    });
+    if (chrome.storage && chrome.storage.sync) {
+      chrome.storage.sync.set({
+        convertili_enabled: true,
+        convertili_currencies: ['EUR', 'TND', 'USD'],
+        convertili_offline_mode: false,
+        convertili_site_settings: {},
+        convertili_price_tracking: true,
+        convertili_shopping_assistant: true
+      });
+    }
     
     // Keep local storage for cache and manual rates
-    chrome.storage.local.set({
-      convertili_manual_rates: {}
-    });
+    if (chrome.storage && chrome.storage.local) {
+      chrome.storage.local.set({
+        convertili_manual_rates: {}
+      });
+    }
   }
 });
 
@@ -53,6 +57,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
 async function handleGetRates(sendResponse) {
   try {
+    if (!chrome.storage || !chrome.storage.local) {
+      sendResponse({
+        success: false,
+        error: 'Storage API not available'
+      });
+      return;
+    }
+    
     const result = await chrome.storage.local.get([
       'convertili_rates',
       'convertili_cache_time'
@@ -73,18 +85,22 @@ async function handleGetRates(sendResponse) {
 
 // Periodic cleanup of old cache data
 // Use chrome.alarms to schedule periodic cleanup (MV3-friendly)
-chrome.alarms.create('convertili-cleanup', { periodInMinutes: 60 });
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name !== 'convertili-cleanup') return;
-  chrome.storage.local.get(['convertili_cache_time'], (result) => {
-    if (result.convertili_cache_time) {
-      const cacheAge = Date.now() - result.convertili_cache_time;
-      const maxAge = 24 * 60 * 60 * 1000; // 24 hours
-      if (cacheAge > maxAge) {
-        chrome.storage.local.remove(['convertili_rates', 'convertili_cache_time'], () => {
-          console.log('Convertili: Cleaned up old cache data');
-        });
+if (typeof chrome !== 'undefined' && chrome.alarms) {
+  chrome.alarms.create('convertili-cleanup', { periodInMinutes: 60 });
+  chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name !== 'convertili-cleanup') return;
+    chrome.storage.local.get(['convertili_cache_time'], (result) => {
+      if (result.convertili_cache_time) {
+        const cacheAge = Date.now() - result.convertili_cache_time;
+        const maxAge = 24 * 60 * 60 * 1000; // 24 hours
+        if (cacheAge > maxAge) {
+          chrome.storage.local.remove(['convertili_rates', 'convertili_cache_time'], () => {
+            console.log('Convertili: Cleaned up old cache data');
+          });
+        }
       }
-    }
+    });
   });
-});
+} else {
+  console.warn('Convertili: chrome.alarms API not available');
+}

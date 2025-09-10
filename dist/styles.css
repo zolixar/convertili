@@ -3,138 +3,222 @@
  * Version 3.2 - Dark/Silver Moody Theme - Modern, accessible, and beautiful design
  */
 
-/* Main conversion styling with dark glass-morphism effect */
+/* Main conversion styling with enhanced readability and better organization */
 .convertili-conversion {
-  color: #cbd5e1 !important;
-  font-size: 0.75em !important;
-  font-weight: 600 !important;
-  margin-left: 6px !important;
-  opacity: 0.95 !important;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  color: #f1f5f9 !important;
+  font-size: 0.82em !important;
+  font-weight: 700 !important;
+  margin-left: 8px !important;
+  opacity: 0.98 !important;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
   display: inline-block !important;
   white-space: nowrap !important;
   font-style: normal !important;
   text-decoration: none !important;
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(51, 65, 85, 0.6) 100%) !important;
-  border: 1px solid rgba(100, 116, 139, 0.4) !important;
-  border-radius: 8px !important;
-  padding: 3px 8px !important;
-  line-height: 1.3 !important;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'SF Pro Display', sans-serif !important;
-  letter-spacing: -0.01em !important;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.85) 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.5) !important;
+  border-radius: 10px !important;
+  padding: 5px 12px !important;
+  line-height: 1.4 !important;
+  font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif !important;
+  letter-spacing: -0.025em !important;
   text-transform: none !important;
-  vertical-align: baseline !important;
+  vertical-align: middle !important;
   box-shadow: 
-    0 2px 8px rgba(0, 0, 0, 0.4), 
-    inset 0 1px 0 rgba(148, 163, 184, 0.2),
-    0 0 0 1px rgba(71, 85, 105, 0.3) !important;
+    0 3px 12px rgba(0, 0, 0, 0.5), 
+    inset 0 1px 0 rgba(148, 163, 184, 0.25),
+    0 0 0 1px rgba(71, 85, 105, 0.4) !important;
+  backdrop-filter: blur(12px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
+  min-width: 80px !important;
+  text-align: center !important;
+  font-feature-settings: 'tnum' 1 !important; /* Tabular numbers for better alignment */
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+}
+
+.convertili-conversion:hover {
+  opacity: 1 !important;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 1) 0%, rgba(30, 41, 59, 0.95) 100%) !important;
+  border-color: rgba(148, 163, 184, 0.8) !important;
+  transform: translateY(-1px) scale(1.05) !important;
+  box-shadow: 
+    0 6px 20px rgba(0, 0, 0, 0.6), 
+    inset 0 1px 0 rgba(148, 163, 184, 0.4),
+    0 0 0 1px rgba(100, 116, 139, 0.7) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Enhanced site-specific styling with dark moody gradients */
+
+/* Trendyol - Enhanced amber theme with better readability */
+.convertili-conversion.trendyol {
+  font-size: 0.8em !important;
+  font-weight: 700 !important;
+  color: #fde047 !important;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.2) 0%, rgba(245, 158, 11, 0.15) 100%) !important;
+  border: 1px solid rgba(251, 191, 36, 0.6) !important;
+  border-radius: 10px !important;
+  display: inline-block !important;
+  margin-top: 4px !important;
+  margin-left: 8px !important;
+  padding: 5px 12px !important;
+  min-width: 85px !important;
+  text-align: center !important;
+  box-shadow: 
+    0 3px 12px rgba(0, 0, 0, 0.5), 
+    inset 0 1px 0 rgba(251, 191, 36, 0.3),
+    0 0 0 1px rgba(120, 113, 108, 0.4) !important;
+  backdrop-filter: blur(10px) saturate(150%) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
+  font-feature-settings: 'tnum' 1 !important;
+  -webkit-font-smoothing: antialiased !important;
+}
+
+.convertili-conversion.trendyol:hover {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.35) 0%, rgba(245, 158, 11, 0.25) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.8) !important;
+  transform: translateY(-1px) scale(1.05) !important;
+  box-shadow: 
+    0 6px 20px rgba(0, 0, 0, 0.6), 
+    inset 0 1px 0 rgba(251, 191, 36, 0.4),
+    0 0 0 1px rgba(120, 113, 108, 0.6) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Akakce - Enhanced blue theme with better organization */
+.convertili-conversion.akakce {
+  font-size: 0.8em !important;
+  font-weight: 700 !important;
+  color: #93c5fd !important;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(96, 165, 250, 0.15) 100%) !important;
+  border: 1px solid rgba(59, 130, 246, 0.6) !important;
+  border-radius: 10px !important;
+  display: inline-block !important;
+  margin-left: 8px !important;
+  padding: 5px 12px !important;
+  min-width: 85px !important;
+  text-align: center !important;
+  box-shadow: 
+    0 3px 12px rgba(0, 0, 0, 0.5), 
+    inset 0 1px 0 rgba(59, 130, 246, 0.3),
+    0 0 0 1px rgba(71, 85, 105, 0.4) !important;
+  backdrop-filter: blur(10px) saturate(150%) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
+  font-feature-settings: 'tnum' 1 !important;
+  -webkit-font-smoothing: antialiased !important;
+}
+
+.convertili-conversion.akakce:hover {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.25) 0%, rgba(96, 165, 250, 0.15) 100%) !important;
+.convertili-conversion.akakce:hover {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.35) 0%, rgba(96, 165, 250, 0.25) 100%) !important;
+  border-color: rgba(59, 130, 246, 0.8) !important;
+  transform: translateY(-1px) scale(1.05) !important;
+  box-shadow: 
+    0 6px 20px rgba(0, 0, 0, 0.6), 
+    inset 0 1px 0 rgba(59, 130, 246, 0.4),
+    0 0 0 1px rgba(71, 85, 105, 0.6) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Sahibinden - Enhanced green theme with premium feel */
+.convertili-conversion.sahibinden {
+  font-size: 0.8em !important;
+  font-weight: 700 !important;
+  color: #6ee7b7 !important;
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.2) 0%, rgba(16, 185, 129, 0.15) 100%) !important;
+  border: 1px solid rgba(52, 211, 153, 0.6) !important;
+  border-radius: 10px !important;
+  display: inline-block !important;
+  margin-top: 4px !important;
+  margin-left: 8px !important;
+  padding: 5px 12px !important;
+  min-width: 85px !important;
+  text-align: center !important;
+  box-shadow: 
+    0 3px 12px rgba(0, 0, 0, 0.5), 
+    inset 0 1px 0 rgba(52, 211, 153, 0.3),
+    0 0 0 1px rgba(71, 85, 105, 0.4) !important;
+  backdrop-filter: blur(10px) saturate(150%) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
+  font-feature-settings: 'tnum' 1 !important;
+  -webkit-font-smoothing: antialiased !important;
+}
+
+.convertili-conversion.sahibinden:hover {
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.35) 0%, rgba(16, 185, 129, 0.25) 100%) !important;
+  border-color: rgba(52, 211, 153, 0.8) !important;
+  transform: translateY(-1px) scale(1.05) !important;
+  box-shadow: 
+    0 6px 20px rgba(0, 0, 0, 0.6), 
+    inset 0 1px 0 rgba(52, 211, 153, 0.4),
+    0 0 0 1px rgba(71, 85, 105, 0.6) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Price tracking button styling for better integration */
+.convertili-track-button {
+  display: inline-block !important;
+  margin-left: 4px !important;
+  padding: 2px 6px !important;
+  border: 1px solid rgba(148, 163, 184, 0.5) !important;
+  border-radius: 6px !important;
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(51, 65, 85, 0.6) 100%) !important;
+  color: #cbd5e1 !important;
+  font-size: 0.7em !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+  text-decoration: none !important;
+  font-family: inherit !important;
   backdrop-filter: blur(8px) !important;
   -webkit-backdrop-filter: blur(8px) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
 }
 
-.convertili-conversion:hover {
-  opacity: 1 !important;
+.convertili-track-button:hover {
   background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(51, 65, 85, 0.8) 100%) !important;
-  border-color: rgba(148, 163, 184, 0.6) !important;
-  transform: translateY(-2px) scale(1.02) !important;
-  box-shadow: 
-    0 4px 16px rgba(0, 0, 0, 0.5), 
-    inset 0 1px 0 rgba(148, 163, 184, 0.3),
-    0 0 0 1px rgba(100, 116, 139, 0.5) !important;
+  border-color: rgba(148, 163, 184, 0.7) !important;
   color: #f1f5f9 !important;
+  transform: scale(1.05) !important;
 }
 
-/* Enhanced site-specific styling with dark moody gradients */
-
-/* Trendyol - Silver-orange theme with dark glass effect */
-.convertili-conversion.trendyol {
-  font-size: 0.72em !important;
-  color: #fbbf24 !important;
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.15) 0%, rgba(245, 158, 11, 0.1) 100%) !important;
-  border: 1px solid rgba(251, 191, 36, 0.4) !important;
-  border-radius: 8px !important;
-  display: inline-block !important;
-  margin-top: 3px !important;
-  margin-left: 5px !important;
-  padding: 3px 8px !important;
-  box-shadow: 
-    0 2px 8px rgba(0, 0, 0, 0.4), 
-    inset 0 1px 0 rgba(251, 191, 36, 0.2),
-    0 0 0 1px rgba(120, 113, 108, 0.3) !important;
-  backdrop-filter: blur(6px) !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+/* Container for better price organization */
+.convertili-price-container {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+  margin-top: 2px !important;
 }
 
-.convertili-conversion.trendyol:hover {
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.25) 0%, rgba(245, 158, 11, 0.15) 100%) !important;
-  border-color: rgba(251, 191, 36, 0.6) !important;
-  transform: translateY(-2px) scale(1.03) !important;
-  box-shadow: 
-    0 4px 16px rgba(0, 0, 0, 0.5), 
-    inset 0 1px 0 rgba(251, 191, 36, 0.3),
-    0 0 0 1px rgba(120, 113, 108, 0.5) !important;
-  color: #fde047 !important;
+/* Multiple conversion styling for organized display */
+.convertili-conversion-group {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-left: 8px !important;
 }
 
-/* Akakce - Silver-blue with enhanced dark depth */
-.convertili-conversion.akakce {
-  font-size: 0.74em !important;
-  color: #60a5fa !important;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(96, 165, 250, 0.1) 100%) !important;
-  border: 1px solid rgba(59, 130, 246, 0.4) !important;
-  border-radius: 8px !important;
-  display: inline-block !important;
-  margin-left: 6px !important;
-  padding: 4px 10px !important;
-  box-shadow: 
-    0 2px 8px rgba(0, 0, 0, 0.4), 
-    inset 0 1px 0 rgba(59, 130, 246, 0.2),
-    0 0 0 1px rgba(71, 85, 105, 0.3) !important;
-  backdrop-filter: blur(6px) !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+.convertili-conversion-group .convertili-conversion {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
 }
 
-.convertili-conversion.akakce:hover {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.25) 0%, rgba(96, 165, 250, 0.15) 100%) !important;
-  border-color: rgba(59, 130, 246, 0.6) !important;
-  transform: translateY(-2px) scale(1.03) !important;
-  box-shadow: 
-    0 4px 16px rgba(0, 0, 0, 0.5), 
-    inset 0 1px 0 rgba(59, 130, 246, 0.3),
-    0 0 0 1px rgba(71, 85, 105, 0.5) !important;
-  color: #93c5fd !important;
-}
-
-/* Sahibinden - Silver-green with premium dark feel */
-.convertili-conversion.sahibinden {
-  font-size: 0.74em !important;
-  color: #34d399 !important;
-  background: linear-gradient(135deg, rgba(52, 211, 153, 0.15) 0%, rgba(16, 185, 129, 0.1) 100%) !important;
-  border: 1px solid rgba(52, 211, 153, 0.4) !important;
-  border-radius: 8px !important;
-  display: inline-block !important;
-  margin-top: 3px !important;
-  margin-left: 5px !important;
-  font-weight: 600 !important;
-  padding: 3px 8px !important;
-  box-shadow: 
-    0 2px 8px rgba(0, 0, 0, 0.4), 
-    inset 0 1px 0 rgba(52, 211, 153, 0.2),
-    0 0 0 1px rgba(71, 85, 105, 0.3) !important;
-  backdrop-filter: blur(6px) !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
-}
-
-.convertili-conversion.sahibinden:hover {
-  background: linear-gradient(135deg, rgba(52, 211, 153, 0.25) 0%, rgba(16, 185, 129, 0.15) 100%) !important;
-  border-color: rgba(52, 211, 153, 0.6) !important;
-  transform: translateY(-2px) scale(1.03) !important;
-  box-shadow: 
-    0 4px 16px rgba(0, 0, 0, 0.5), 
-    inset 0 1px 0 rgba(52, 211, 153, 0.3),
-    0 0 0 1px rgba(71, 85, 105, 0.5) !important;
-  color: #6ee7b7 !important;
+/* Better alignment with original prices */
+.convertili-inline-wrapper {
+  display: inline-flex !important;
+  align-items: baseline !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+  line-height: inherit !important;
 }
 
 /* Prevent interference with existing price styling */
@@ -145,15 +229,56 @@
   -ms-user-select: none !important;
 }
 
-/* Enhanced responsive design with improved mobile experience */
+/* Shopping assistant recommendation badges */
+.convertili-recommendation-badge {
+  display: inline-block !important;
+  margin-left: 6px !important;
+  padding: 2px 8px !important;
+  border-radius: 12px !important;
+  font-size: 0.65em !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.025em !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  border: 1px solid transparent !important;
+}
+
+.convertili-recommendation-badge.great-deal {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.2) 0%, rgba(22, 163, 74, 0.15) 100%) !important;
+  color: #86efac !important;
+  border-color: rgba(34, 197, 94, 0.4) !important;
+}
+
+.convertili-recommendation-badge.consider-waiting {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(217, 119, 6, 0.15) 100%) !important;
+  color: #fde047 !important;
+  border-color: rgba(245, 158, 11, 0.4) !important;
+}
+
+.convertili-recommendation-badge.good-timing {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.15) 100%) !important;
+  color: #93c5fd !important;
+  border-color: rgba(59, 130, 246, 0.4) !important;
+}
+
+/* Enhanced responsive design with improved mobile price organization */
 @media (max-width: 768px) {
   .convertili-conversion {
-    font-size: 0.8em !important;
+    font-size: 0.85em !important;
     display: block !important;
     margin-left: 0 !important;
-    margin-top: 4px !important;
-    padding: 4px 8px !important;
-    border-radius: 6px !important;
+    margin-top: 6px !important;
+    margin-bottom: 2px !important;
+    padding: 6px 12px !important;
+    border-radius: 8px !important;
+    width: fit-content !important;
+    max-width: 200px !important;
+    text-align: center !important;
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.98) 0%, rgba(30, 41, 59, 0.92) 100%) !important;
+    border: 1px solid rgba(148, 163, 184, 0.6) !important;
+    font-weight: 700 !important;
   }
   
   .convertili-conversion.trendyol,
@@ -161,8 +286,12 @@
   .convertili-conversion.sahibinden {
     display: block !important;
     margin-left: 0 !important;
-    margin-top: 4px !important;
-    font-size: 0.82em !important;
+    margin-top: 6px !important;
+    margin-bottom: 2px !important;
+    font-size: 0.85em !important;
+    width: fit-content !important;
+    max-width: 200px !important;
+    font-weight: 700 !important;
   }
 }
 
@@ -525,4 +654,5 @@
     box-shadow: none !important;
     backdrop-filter: none !important;
   }
+}
 }
