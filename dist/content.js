@@ -650,18 +650,44 @@ class CurrencyConverter {
     const container = document.createElement('span');
     container.className = `convertili-conversion ${this.siteConfig.name}`;
     
-    const conversionTexts = Object.entries(conversions).map(([currency, amount]) => {
-      return this.formatCurrency(amount, currency);
-    });
+    // Ensure conversions is an object with valid entries
+    if (!conversions || typeof conversions !== 'object' || Object.keys(conversions).length === 0) {
+      console.warn('Convertili: Invalid conversions object:', conversions);
+      return null;
+    }
+    
+    console.log('Convertili: Creating conversion element with conversions:', conversions);
+    
+    const conversionTexts = Object.entries(conversions)
+      .filter(([currency, amount]) => {
+        // Filter out invalid entries
+        return currency && !isNaN(amount) && amount > 0;
+      })
+      .map(([currency, amount]) => {
+        const formatted = this.formatCurrency(amount, currency);
+        console.log(`Convertili: Formatted ${currency} ${amount} as: ${formatted}`);
+        return formatted;
+      });
+
+    if (conversionTexts.length === 0) {
+      console.warn('Convertili: No valid conversions to display');
+      return null;
+    }
+
+    console.log('Convertili: Conversion texts array:', conversionTexts);
 
     // Always use compact, inline style for better integration
+    let finalText;
     if (conversionTexts.length === 1) {
-      container.textContent = `${conversionTexts[0]}`;
+      finalText = `${conversionTexts[0]}`;
     } else if (conversionTexts.length === 2) {
-      container.textContent = `${conversionTexts.join(' | ')}`;
+      finalText = `${conversionTexts.join(' | ')}`;
     } else {
-      container.textContent = `${conversionTexts.join(' • ')}`;
+      finalText = `${conversionTexts.join(' • ')}`;
     }
+    
+    console.log('Convertili: Final conversion text:', finalText);
+    container.textContent = finalText;
     
     container.setAttribute('data-convertili', 'true');
     container.title = `Converted from TRY: ${conversionTexts.join(', ')}`;

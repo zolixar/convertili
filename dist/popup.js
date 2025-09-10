@@ -677,6 +677,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Handle currency selection
   currencyCheckboxes.forEach(checkbox => {
     checkbox.addEventListener('change', () => {
+      console.log('Convertili: Currency checkbox changed:', checkbox.value, checkbox.checked);
       const checked = Array.from(currencyCheckboxes).filter(cb => cb.checked);
       
       if (checked.length > 3) {
@@ -691,6 +692,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       currencyWarning.style.display = 'none';
       
       const newSelectedCurrencies = checked.map(cb => cb.value);
+      console.log('Convertili: New selected currencies:', newSelectedCurrencies);
       chrome.storage.sync.set({
         convertili_currencies: newSelectedCurrencies
       });
@@ -702,6 +704,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       generateManualRateInputs(newSelectedCurrencies, settings);
 
       // Notify content scripts of the change
+      console.log('Convertili: Notifying content script of currency change');
       notifyContentScript('currenciesChanged', { currencies: newSelectedCurrencies });
     });
   });
@@ -942,6 +945,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Handle toggle changes
   enableToggle.addEventListener('change', async () => {
+    console.log('Convertili: Enable toggle changed to:', enableToggle.checked);
     await chrome.storage.sync.set({
       convertili_enabled: enableToggle.checked
     });
