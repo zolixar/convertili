@@ -7,9 +7,11 @@ class CurrencyConverter {
   constructor() {
     this.exchangeRates = {};
     this.targetCurrencies = ['EUR', 'TND', 'USD']; // Default currencies
-    // default provider URLs
+    // default provider URLs - updated for better reliability
     this.defaultProviderUrls = [
-      'https://api.exchangerate-api.com/v4/latest/TRY'
+      'https://api.exchangerate-api.com/v4/latest/TRY',
+      'https://api.fixer.io/latest?base=TRY',
+      'https://api.currencyapi.com/v3/latest?base_currency=TRY'
     ];
 
     // apiProviders will be built from configured provider URLs (loaded from storage)
@@ -32,9 +34,9 @@ class CurrencyConverter {
     this.language = 'en';
     this.numberFormat = 'en';
     this.displayMode = 'inline';
-    this.priceTrackingEnabled = true; // New feature flag
+    this.priceTrackingEnabled = false; // Disabled to prevent website overlays
     this.trackedPrices = new Map(); // Store tracked prices
-    this.shoppingAssistantEnabled = true; // Smart shopping recommendations
+    this.shoppingAssistantEnabled = false; // Disabled to prevent website overlays
     this.priceAnalysisCache = new Map(); // Cache for price analysis
     this.performanceMetrics = {
       scanCount: 0,
@@ -60,7 +62,23 @@ class CurrencyConverter {
     // Listen for messages from popup (only in Chrome extension environment)
     if (typeof chrome !== 'undefined' && chrome.runtime) {
       chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-        if (request.action === 'currenciesChanged') {
+        if (request.type === 'APPLY_SETTINGS') {
+          console.log('Convertili: Apply settings received:', request);
+          this.isEnabled = request.enabled;
+          this.targetCurrencies = request.currencies;
+          this.processedElements = new WeakSet(); // Reset processed elements
+          this.removeAllConversions(); // Remove existing conversions first
+          
+          if (this.isEnabled && request.currencies && request.currencies.length > 0) {
+            console.log('Convertili: Starting re-scan with new currencies...');
+            this.scanAndConvertPrices(); // Re-scan with new currencies
+          }
+          
+          if (request.reload) {
+            // Page will be reloaded by popup, no need to do anything else
+            return;
+          }
+        } else if (request.action === 'currenciesChanged') {
           console.log('Convertili: Currency selection changed to:', request.currencies);
           this.targetCurrencies = request.currencies;
           this.processedElements = new WeakSet(); // Reset processed elements
@@ -733,23 +751,12 @@ class CurrencyConverter {
     container.setAttribute('data-convertili', 'true');
     container.title = `Converted from TRY: ${conversionTexts.join(', ')}`;
     
-    // Add track button if price tracking is enabled and we have original price
-    if (this.priceTrackingEnabled && originalPrice && originalElement) {
-      const trackButton = this.createTrackButton(originalPrice, conversions, originalElement);
-      if (trackButton) {
-        container.appendChild(trackButton);
-      }
-    }
+    // Track button functionality disabled to prevent website overlays
     
     // Update conversion count for performance tracking
     this.performanceMetrics.conversionCount = (this.performanceMetrics.conversionCount || 0) + Object.keys(conversions).length;
     
-    // Smart Shopping Assistant Analysis (run in background)
-    if (this.shoppingAssistantEnabled && originalPrice && originalElement) {
-      setTimeout(() => {
-        this.analyzeProductPrice(originalPrice, conversions, originalElement);
-      }, 800); // Delay to avoid blocking UI
-    }
+    // Smart Shopping Assistant disabled to prevent website overlays
     
     // Accessibility: expose conversions to assistive tech
     try {
@@ -832,8 +839,8 @@ class CurrencyConverter {
                                     element.parentElement?.querySelector('[data-convertili]');
           
           if (!existingConversion && conversionElement) {
-            // Add a space before the conversion element
-            const spaceNode = document.createTextNode(' ');
+            // Add two blank spaces before the conversion element
+            const spaceNode = document.createTextNode('  ');
             
             // For specific sites, append conversion differently
             if (this.siteConfig.name === 'trendyol') {
@@ -1046,26 +1053,11 @@ class CurrencyConverter {
       }
     });
     
-    // Show notification
-    const notification = document.createElement('div');
-    notification.style.cssText = `
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      background: #333;
-      color: white;
-      padding: 10px 15px;
-      border-radius: 5px;
-      z-index: 10000;
-      font-family: Arial, sans-serif;
-      font-size: 14px;
-    `;
-    notification.textContent = `Found ${totalFound} elements with custom selectors`;
-    document.body.appendChild(notification);
+    // Debug notifications disabled to prevent website overlays
+    console.log(`Convertili Debug: Found ${totalFound} elements with custom selectors`);
     
-    // Remove notification and highlights after 5 seconds
+    // Remove highlights after 5 seconds
     setTimeout(() => {
-      notification.remove();
       document.querySelectorAll('.convertili-test-highlight').forEach(el => {
         el.classList.remove('convertili-test-highlight');
       });
@@ -1117,8 +1109,6 @@ class CurrencyConverter {
     document.querySelectorAll('[data-convertili]').forEach(el => {
       el.classList.add('convertili-debug-converted');
     });
-    
-    this.showDebugNotification(`Found ${foundPrices} potential price elements`);
   }
 
   debugShowParsingInfo() {
@@ -1140,7 +1130,6 @@ class CurrencyConverter {
       .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
       .join('\n');
     
-    this.showDebugNotification(`Convertili Debug Info:\n${infoText}`, 10000);
     console.log('Convertili Debug Info:', info);
   }
 
@@ -1158,36 +1147,9 @@ class CurrencyConverter {
     document.querySelectorAll('.convertili-debug-converted').forEach(el => {
       el.classList.remove('convertili-debug-converted');
     });
-    
-    this.showDebugNotification('Debug highlights cleared');
   }
 
-  showDebugNotification(message, duration = 5000) {
-    const notification = document.createElement('div');
-    notification.style.cssText = `
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      background: #333;
-      color: white;
-      padding: 15px;
-      border-radius: 5px;
-      z-index: 10000;
-      font-family: monospace;
-      font-size: 12px;
-      max-width: 300px;
-      white-space: pre-wrap;
-      word-break: break-word;
-    `;
-    notification.textContent = message;
-    document.body.appendChild(notification);
-    
-    setTimeout(() => {
-      if (notification.parentNode) {
-        notification.remove();
-      }
-    }, duration);
-  }
+
 
   setupMutationObserver() {
     const observer = new MutationObserver((mutations) => {
@@ -1363,59 +1325,8 @@ class CurrencyConverter {
   }
 
   createTrackButton(originalPrice, conversions, element) {
-    if (!this.priceTrackingEnabled) return null;
-    
-    const trackButton = document.createElement('button');
-    trackButton.innerHTML = '📊';
-    trackButton.title = 'Track this price for alerts';
-    trackButton.className = 'convertili-track-btn';
-    trackButton.style.cssText = `
-      background: linear-gradient(135deg, #FF6B35, #F7931E);
-      border: none;
-      border-radius: 4px;
-      color: white;
-      font-size: 12px;
-      width: 22px;
-      height: 22px;
-      margin-left: 4px;
-      cursor: pointer;
-      box-shadow: 0 2px 4px rgba(255, 107, 53, 0.3);
-      transition: all 0.2s ease;
-    `;
-    
-    // Add hover effects
-    trackButton.addEventListener('mouseenter', () => {
-      trackButton.style.transform = 'scale(1.1)';
-      trackButton.style.boxShadow = '0 4px 8px rgba(255, 107, 53, 0.4)';
-    });
-    
-    trackButton.addEventListener('mouseleave', () => {
-      trackButton.style.transform = 'scale(1)';
-      trackButton.style.boxShadow = '0 2px 4px rgba(255, 107, 53, 0.3)';
-    });
-    
-    trackButton.addEventListener('click', async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      
-      const priceId = await this.trackPrice(originalPrice, conversions, element);
-      
-      // Visual feedback
-      trackButton.innerHTML = '✓';
-      trackButton.style.background = 'linear-gradient(135deg, #4CAF50, #45a049)';
-      trackButton.title = 'Price is being tracked!';
-      
-      // Show temporary notification
-      this.showTrackingNotification('Price added to tracking!');
-      
-      setTimeout(() => {
-        trackButton.innerHTML = '📊';
-        trackButton.style.background = 'linear-gradient(135deg, #FF6B35, #F7931E)';
-        trackButton.title = 'Track this price for alerts';
-      }, 2000);
-    });
-    
-    return trackButton;
+    // Track button functionality disabled to prevent website overlays
+    return null;
   }
 
   // Smart Shopping Assistant - New Feature v3.2
@@ -1470,18 +1381,7 @@ class CurrencyConverter {
       }
     }
     
-    // Check current exchange rate trends
-    const eurRate = conversions['EUR'];
-    if (eurRate && await this.isExchangeRateFavorable('EUR')) {
-      if (recommendation === 'neutral') {
-        recommendation = 'consider';
-        confidence = 60;
-        reason = 'Favorable exchange rate for EUR';
-      } else if (recommendation === 'buy') {
-        confidence = Math.min(95, confidence + 15);
-        reason += ' + favorable exchange rate';
-      }
-    }
+    // Exchange rate trend analysis disabled to prevent popups
     
     return {
       recommendation,
@@ -1494,177 +1394,23 @@ class CurrencyConverter {
   }
 
   async isExchangeRateFavorable(currency) {
-    // Simple analysis - in production would use historical exchange rate data
-    const result = await this.getStorageData('convertili_rates', {});
-    const currentRates = result.convertili_rates || {};
-    const rate = currentRates[currency];
-    
-    // For now, consider it favorable if rate exists (could be enhanced with historical comparison)
-    return rate && rate > 0;
+    // Exchange rate favorability analysis disabled to prevent popups
+    return false;
   }
 
   showShoppingRecommendation(analysis, element) {
-    // Create recommendation badge
-    const badge = document.createElement('div');
-    badge.className = 'convertili-shopping-recommendation';
-    
-    let badgeClass = '';
-    let icon = '';
-    let bgGradient = '';
-    
-    switch (analysis.recommendation) {
-      case 'buy':
-        badgeClass = 'recommendation-buy';
-        icon = '🛒';
-        bgGradient = 'linear-gradient(135deg, #10b981, #059669)';
-        break;
-      case 'wait':
-        badgeClass = 'recommendation-wait';
-        icon = '⏰';
-        bgGradient = 'linear-gradient(135deg, #f59e0b, #d97706)';
-        break;
-      case 'consider':
-        badgeClass = 'recommendation-consider';
-        icon = '💡';
-        bgGradient = 'linear-gradient(135deg, #3b82f6, #2563eb)';
-        break;
-    }
-    
-    badge.innerHTML = `
-      <div class="rec-icon">${icon}</div>
-      <div class="rec-content">
-        <div class="rec-title">${this.getRecommendationTitle(analysis.recommendation)}</div>
-        <div class="rec-reason">${analysis.reason}</div>
-        <div class="rec-confidence">${analysis.confidence}% confidence</div>
-      </div>
-    `;
-    
-    badge.style.cssText = `
-      position: absolute;
-      top: -10px;
-      right: -10px;
-      background: ${bgGradient};
-      color: white;
-      padding: 8px 12px;
-      border-radius: 12px;
-      font-size: 11px;
-      font-weight: 600;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-      z-index: 1000;
-      min-width: 120px;
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      animation: slideInRecommendation 0.4s ease-out;
-      cursor: pointer;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    `;
-    
-    // Add CSS animation
-    if (!document.getElementById('convertili-recommendation-styles')) {
-      const style = document.createElement('style');
-      style.id = 'convertili-recommendation-styles';
-      style.textContent = `
-        @keyframes slideInRecommendation {
-          from { 
-            opacity: 0; 
-            transform: translateY(-10px) scale(0.9); 
-          }
-          to { 
-            opacity: 1; 
-            transform: translateY(0) scale(1); 
-          }
-        }
-        .convertili-shopping-recommendation:hover {
-          transform: scale(1.05) !important;
-          transition: transform 0.2s ease !important;
-        }
-        .rec-icon {
-          font-size: 16px;
-          margin-bottom: 4px;
-        }
-        .rec-title {
-          font-weight: 700;
-          margin-bottom: 2px;
-        }
-        .rec-reason {
-          font-size: 10px;
-          opacity: 0.9;
-          margin-bottom: 2px;
-        }
-        .rec-confidence {
-          font-size: 9px;
-          opacity: 0.8;
-        }
-      `;
-      document.head.appendChild(style);
-    }
-    
-    // Position relative to price element
-    const priceElement = element.closest('[data-convertili-container]') || element;
-    if (priceElement && priceElement.style) {
-      priceElement.style.position = 'relative';
-      priceElement.appendChild(badge);
-      
-      // Auto-hide after 8 seconds
-      setTimeout(() => {
-        if (badge.parentNode) {
-          badge.style.transition = 'opacity 0.3s ease';
-          badge.style.opacity = '0';
-          setTimeout(() => {
-            if (badge.parentNode) {
-              badge.remove();
-            }
-          }, 300);
-        }
-      }, 8000);
-    }
+    // Shopping recommendation overlays disabled to prevent website overlays
+    console.log('Convertili shopping analysis:', analysis);
   }
 
   getRecommendationTitle(recommendation) {
-    const titles = {
-      'buy': 'Great Deal!',
-      'wait': 'Consider Waiting',
-      'consider': 'Good Timing'
-    };
-    return titles[recommendation] || 'Price Analysis';
+    // Recommendation titles disabled to prevent popups
+    return 'Price Analysis';
   }
 
   showTrackingNotification(message) {
-    // Create temporary notification
-    const notification = document.createElement('div');
-    notification.textContent = message;
-    notification.style.cssText = `
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      background: linear-gradient(135deg, #4CAF50, #45a049);
-      color: white;
-      padding: 12px 20px;
-      border-radius: 8px;
-      box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
-      z-index: 10000;
-      font-family: Arial, sans-serif;
-      font-size: 14px;
-      animation: slideInRight 0.3s ease-out;
-    `;
-    
-    // Add animation styles
-    const style = document.createElement('style');
-    style.textContent = `
-      @keyframes slideInRight {
-        from { transform: translateX(100%); opacity: 0; }
-        to { transform: translateX(0); opacity: 1; }
-      }
-    `;
-    document.head.appendChild(style);
-    
-    document.body.appendChild(notification);
-    
-    // Remove after 3 seconds
-    setTimeout(() => {
-      notification.remove();
-      style.remove();
-    }, 3000);
+    // Notification functionality disabled to prevent website overlays
+    console.log('Convertili:', message);
   }
 
   // Cleanup method for proper resource management

@@ -1,658 +1,283 @@
-/**
- * Convertili - Enhanced Styles for converted currency display
- * Version 3.2 - Dark/Silver Moody Theme - Modern, accessible, and beautiful design
- */
+﻿/* Convertili - iOS 26 Theme */
 
-/* Main conversion styling with enhanced readability and better organization */
+body {
+  width: 360px;
+  min-height: 400px;
+  padding: 0;
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  background: linear-gradient(145deg, 
+    rgba(0, 0, 0, 0.95) 0%, 
+    rgba(20, 20, 30, 0.9) 25%, 
+    rgba(30, 30, 40, 0.85) 75%, 
+    rgba(0, 0, 0, 0.95) 100%);
+  color: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+}
+
+.container {
+  padding: 24px;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.header h1 {
+  margin: 0 0 4px 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.header p {
+  margin: 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.8);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.section {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 16px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 
+    0 8px 32px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.section h3 {
+  margin: 0 0 16px 0;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.95);
+  font-weight: 600;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.toggle-label {
+  font-size: 16px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.ios-toggle {
+  position: relative;
+  display: inline-block;
+  width: 52px;
+  height: 32px;
+}
+
+.ios-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  transition: all 0.3s ease;
+  border-radius: 34px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 24px;
+  width: 24px;
+  left: 2px;
+  top: 2px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 50%;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+input:checked + .slider {
+  background: #34c759;
+}
+
+input:checked + .slider:before {
+  transform: translateX(20px);
+}
+
+.info-text {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+  margin-bottom: 16px;
+}
+
+.currency-checkboxes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.currency-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: all 0.2s ease;
+}
+
+.currency-option:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+.currency-option input[type="checkbox"] {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  margin: 0;
+  position: relative;
+  cursor: pointer;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.currency-option input[type="checkbox"]:checked {
+  background: #007AFF;
+  border-color: #007AFF;
+}
+
+.currency-option input[type="checkbox"]:checked::after {
+  content: "✓";
+  position: absolute;
+  top: -2px;
+  left: 2px;
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.currency-warning {
+  color: #FF9F0A;
+  font-size: 12px;
+  margin-top: 12px;
+  display: none;
+  padding: 8px 12px;
+  background: rgba(255, 159, 10, 0.1);
+  border-radius: 8px;
+}
+
+.apply-button {
+  width: 100%;
+  padding: 14px 20px;
+  margin-top: 16px;
+  background: linear-gradient(145deg, rgba(0, 122, 255, 0.8), rgba(0, 81, 213, 0.8));
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 20px rgba(0, 122, 255, 0.3);
+}
+
+.apply-button:hover:not(:disabled) {
+  background: linear-gradient(145deg, rgba(0, 86, 211, 0.9), rgba(0, 61, 159, 0.9));
+  transform: translateY(-2px);
+  box-shadow: 0 6px 25px rgba(0, 122, 255, 0.4);
+}
+
+.apply-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.exchange-rates {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rate-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  font-size: 13px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: all 0.2s ease;
+}
+
+.rate-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.rate-base, .rate-target {
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 600;
+}
+
+.rate-equals {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.loading {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.6);
+  font-style: italic;
+  padding: 20px;
+}
+
 .convertili-conversion {
-  color: #f1f5f9 !important;
+  color: rgba(255, 255, 255, 0.95) !important;
   font-size: 0.82em !important;
   font-weight: 700 !important;
   margin-left: 8px !important;
   opacity: 0.98 !important;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
   display: inline-block !important;
   white-space: nowrap !important;
-  font-style: normal !important;
-  text-decoration: none !important;
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.85) 100%) !important;
-  border: 1px solid rgba(148, 163, 184, 0.5) !important;
+  background: rgba(0, 0, 0, 0.6) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
   border-radius: 10px !important;
   padding: 5px 12px !important;
-  line-height: 1.4 !important;
-  font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif !important;
-  letter-spacing: -0.025em !important;
-  text-transform: none !important;
-  vertical-align: middle !important;
-  box-shadow: 
-    0 3px 12px rgba(0, 0, 0, 0.5), 
-    inset 0 1px 0 rgba(148, 163, 184, 0.25),
-    0 0 0 1px rgba(71, 85, 105, 0.4) !important;
-  backdrop-filter: blur(12px) saturate(150%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
-  min-width: 80px !important;
-  text-align: center !important;
-  font-feature-settings: 'tnum' 1 !important; /* Tabular numbers for better alignment */
-  -webkit-font-smoothing: antialiased !important;
-  -moz-osx-font-smoothing: grayscale !important;
-}
-
-.convertili-conversion:hover {
-  opacity: 1 !important;
-  background: linear-gradient(135deg, rgba(15, 23, 42, 1) 0%, rgba(30, 41, 59, 0.95) 100%) !important;
-  border-color: rgba(148, 163, 184, 0.8) !important;
-  transform: translateY(-1px) scale(1.05) !important;
-  box-shadow: 
-    0 6px 20px rgba(0, 0, 0, 0.6), 
-    inset 0 1px 0 rgba(148, 163, 184, 0.4),
-    0 0 0 1px rgba(100, 116, 139, 0.7) !important;
-  color: #ffffff !important;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
-}
-
-/* Enhanced site-specific styling with dark moody gradients */
-
-/* Trendyol - Enhanced amber theme with better readability */
-.convertili-conversion.trendyol {
-  font-size: 0.8em !important;
-  font-weight: 700 !important;
-  color: #fde047 !important;
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.2) 0%, rgba(245, 158, 11, 0.15) 100%) !important;
-  border: 1px solid rgba(251, 191, 36, 0.6) !important;
-  border-radius: 10px !important;
-  display: inline-block !important;
-  margin-top: 4px !important;
-  margin-left: 8px !important;
-  padding: 5px 12px !important;
-  min-width: 85px !important;
-  text-align: center !important;
-  box-shadow: 
-    0 3px 12px rgba(0, 0, 0, 0.5), 
-    inset 0 1px 0 rgba(251, 191, 36, 0.3),
-    0 0 0 1px rgba(120, 113, 108, 0.4) !important;
-  backdrop-filter: blur(10px) saturate(150%) !important;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
-  font-feature-settings: 'tnum' 1 !important;
-  -webkit-font-smoothing: antialiased !important;
-}
-
-.convertili-conversion.trendyol:hover {
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.35) 0%, rgba(245, 158, 11, 0.25) 100%) !important;
-  border-color: rgba(251, 191, 36, 0.8) !important;
-  transform: translateY(-1px) scale(1.05) !important;
-  box-shadow: 
-    0 6px 20px rgba(0, 0, 0, 0.6), 
-    inset 0 1px 0 rgba(251, 191, 36, 0.4),
-    0 0 0 1px rgba(120, 113, 108, 0.6) !important;
-  color: #ffffff !important;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
-}
-
-/* Akakce - Enhanced blue theme with better organization */
-.convertili-conversion.akakce {
-  font-size: 0.8em !important;
-  font-weight: 700 !important;
-  color: #93c5fd !important;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(96, 165, 250, 0.15) 100%) !important;
-  border: 1px solid rgba(59, 130, 246, 0.6) !important;
-  border-radius: 10px !important;
-  display: inline-block !important;
-  margin-left: 8px !important;
-  padding: 5px 12px !important;
-  min-width: 85px !important;
-  text-align: center !important;
-  box-shadow: 
-    0 3px 12px rgba(0, 0, 0, 0.5), 
-    inset 0 1px 0 rgba(59, 130, 246, 0.3),
-    0 0 0 1px rgba(71, 85, 105, 0.4) !important;
-  backdrop-filter: blur(10px) saturate(150%) !important;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
-  font-feature-settings: 'tnum' 1 !important;
-  -webkit-font-smoothing: antialiased !important;
-}
-
-.convertili-conversion.akakce:hover {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.25) 0%, rgba(96, 165, 250, 0.15) 100%) !important;
-.convertili-conversion.akakce:hover {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.35) 0%, rgba(96, 165, 250, 0.25) 100%) !important;
-  border-color: rgba(59, 130, 246, 0.8) !important;
-  transform: translateY(-1px) scale(1.05) !important;
-  box-shadow: 
-    0 6px 20px rgba(0, 0, 0, 0.6), 
-    inset 0 1px 0 rgba(59, 130, 246, 0.4),
-    0 0 0 1px rgba(71, 85, 105, 0.6) !important;
-  color: #ffffff !important;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
-}
-
-/* Sahibinden - Enhanced green theme with premium feel */
-.convertili-conversion.sahibinden {
-  font-size: 0.8em !important;
-  font-weight: 700 !important;
-  color: #6ee7b7 !important;
-  background: linear-gradient(135deg, rgba(52, 211, 153, 0.2) 0%, rgba(16, 185, 129, 0.15) 100%) !important;
-  border: 1px solid rgba(52, 211, 153, 0.6) !important;
-  border-radius: 10px !important;
-  display: inline-block !important;
-  margin-top: 4px !important;
-  margin-left: 8px !important;
-  padding: 5px 12px !important;
-  min-width: 85px !important;
-  text-align: center !important;
-  box-shadow: 
-    0 3px 12px rgba(0, 0, 0, 0.5), 
-    inset 0 1px 0 rgba(52, 211, 153, 0.3),
-    0 0 0 1px rgba(71, 85, 105, 0.4) !important;
-  backdrop-filter: blur(10px) saturate(150%) !important;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
-  font-feature-settings: 'tnum' 1 !important;
-  -webkit-font-smoothing: antialiased !important;
-}
-
-.convertili-conversion.sahibinden:hover {
-  background: linear-gradient(135deg, rgba(52, 211, 153, 0.35) 0%, rgba(16, 185, 129, 0.25) 100%) !important;
-  border-color: rgba(52, 211, 153, 0.8) !important;
-  transform: translateY(-1px) scale(1.05) !important;
-  box-shadow: 
-    0 6px 20px rgba(0, 0, 0, 0.6), 
-    inset 0 1px 0 rgba(52, 211, 153, 0.4),
-    0 0 0 1px rgba(71, 85, 105, 0.6) !important;
-  color: #ffffff !important;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
-}
-
-/* Price tracking button styling for better integration */
-.convertili-track-button {
-  display: inline-block !important;
-  margin-left: 4px !important;
-  padding: 2px 6px !important;
-  border: 1px solid rgba(148, 163, 184, 0.5) !important;
-  border-radius: 6px !important;
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(51, 65, 85, 0.6) 100%) !important;
-  color: #cbd5e1 !important;
-  font-size: 0.7em !important;
-  font-weight: 600 !important;
-  cursor: pointer !important;
-  transition: all 0.2s ease !important;
-  text-decoration: none !important;
-  font-family: inherit !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
-}
-
-.convertili-track-button:hover {
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(51, 65, 85, 0.8) 100%) !important;
-  border-color: rgba(148, 163, 184, 0.7) !important;
-  color: #f1f5f9 !important;
-  transform: scale(1.05) !important;
-}
-
-/* Container for better price organization */
-.convertili-price-container {
-  display: inline-flex !important;
-  align-items: center !important;
-  flex-wrap: wrap !important;
-  gap: 4px !important;
-  margin-top: 2px !important;
-}
-
-/* Multiple conversion styling for organized display */
-.convertili-conversion-group {
-  display: inline-flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  gap: 6px !important;
-  margin-left: 8px !important;
-}
-
-.convertili-conversion-group .convertili-conversion {
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-}
-
-/* Better alignment with original prices */
-.convertili-inline-wrapper {
-  display: inline-flex !important;
-  align-items: baseline !important;
-  flex-wrap: wrap !important;
-  gap: 4px !important;
-  line-height: inherit !important;
-}
-
-/* Prevent interference with existing price styling */
-[data-convertili="true"] {
-  user-select: none !important;
-  -webkit-user-select: none !important;
-  -moz-user-select: none !important;
-  -ms-user-select: none !important;
-}
-
-/* Shopping assistant recommendation badges */
-.convertili-recommendation-badge {
-  display: inline-block !important;
-  margin-left: 6px !important;
-  padding: 2px 8px !important;
-  border-radius: 12px !important;
-  font-size: 0.65em !important;
-  font-weight: 700 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.025em !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
-  border: 1px solid transparent !important;
-}
-
-.convertili-recommendation-badge.great-deal {
-  background: linear-gradient(135deg, rgba(34, 197, 94, 0.2) 0%, rgba(22, 163, 74, 0.15) 100%) !important;
-  color: #86efac !important;
-  border-color: rgba(34, 197, 94, 0.4) !important;
-}
-
-.convertili-recommendation-badge.consider-waiting {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(217, 119, 6, 0.15) 100%) !important;
-  color: #fde047 !important;
-  border-color: rgba(245, 158, 11, 0.4) !important;
-}
-
-.convertili-recommendation-badge.good-timing {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.15) 100%) !important;
-  color: #93c5fd !important;
-  border-color: rgba(59, 130, 246, 0.4) !important;
-}
-
-/* Enhanced responsive design with improved mobile price organization */
-@media (max-width: 768px) {
-  .convertili-conversion {
-    font-size: 0.85em !important;
-    display: block !important;
-    margin-left: 0 !important;
-    margin-top: 6px !important;
-    margin-bottom: 2px !important;
-    padding: 6px 12px !important;
-    border-radius: 8px !important;
-    width: fit-content !important;
-    max-width: 200px !important;
-    text-align: center !important;
-    background: linear-gradient(135deg, rgba(15, 23, 42, 0.98) 0%, rgba(30, 41, 59, 0.92) 100%) !important;
-    border: 1px solid rgba(148, 163, 184, 0.6) !important;
-    font-weight: 700 !important;
-  }
-  
-  .convertili-conversion.trendyol,
-  .convertili-conversion.akakce,
-  .convertili-conversion.sahibinden {
-    display: block !important;
-    margin-left: 0 !important;
-    margin-top: 6px !important;
-    margin-bottom: 2px !important;
-    font-size: 0.85em !important;
-    width: fit-content !important;
-    max-width: 200px !important;
-    font-weight: 700 !important;
-  }
-}
-
-/* Tablet optimization */
-@media (min-width: 769px) and (max-width: 1024px) {
-  .convertili-conversion {
-    font-size: 0.76em !important;
-    padding: 3px 7px !important;
-  }
-}
-
-/* Enhanced dark mode with better contrast and moody aesthetics */
-@media (prefers-color-scheme: dark) {
-  .convertili-conversion {
-    color: #e2e8f0 !important;
-    background: linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.8) 100%) !important;
-    border-color: rgba(148, 163, 184, 0.4) !important;
-    box-shadow: 
-      0 2px 8px rgba(0, 0, 0, 0.6), 
-      inset 0 1px 0 rgba(148, 163, 184, 0.15),
-      0 0 0 1px rgba(71, 85, 105, 0.4) !important;
-  }
-  
-  .convertili-conversion:hover {
-    color: #f8fafc !important;
-    background: linear-gradient(135deg, rgba(15, 23, 42, 1) 0%, rgba(30, 41, 59, 0.9) 100%) !important;
-    border-color: rgba(148, 163, 184, 0.6) !important;
-  }
-
-  .convertili-conversion.trendyol {
-    color: #fde047 !important;
-    background: linear-gradient(135deg, rgba(251, 191, 36, 0.2) 0%, rgba(245, 158, 11, 0.15) 100%) !important;
-    border-color: rgba(251, 191, 36, 0.5) !important;
-  }
-
-  .convertili-conversion.akakce {
-    color: #93c5fd !important;
-    background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(96, 165, 250, 0.15) 100%) !important;
-    border-color: rgba(59, 130, 246, 0.5) !important;
-  }
-
-  .convertili-conversion.sahibinden {
-    color: #6ee7b7 !important;
-    background: linear-gradient(135deg, rgba(52, 211, 153, 0.2) 0%, rgba(16, 185, 129, 0.15) 100%) !important;
-    border-color: rgba(52, 211, 153, 0.5) !important;
-  }
-}
-
-/* Enhanced high contrast and accessibility support - Dark theme */
-@media (prefers-contrast: high) {
-  .convertili-conversion {
-    color: #f8fafc !important;
-    font-weight: 700 !important;
-    background: rgba(15, 23, 42, 0.95) !important;
-    border: 2px solid #cbd5e1 !important;
-    text-shadow: none !important;
-  }
-  
-  .convertili-conversion:hover {
-    background: rgba(30, 41, 59, 1) !important;
-    transform: none !important;
-  }
-}
-
-/* Reduced motion support for accessibility */
-@media (prefers-reduced-motion: reduce) {
-  .convertili-conversion {
-    transition: none !important;
-    animation: none !important;
-  }
-  
-  .convertili-conversion:hover {
-    transform: none !important;
-  }
-}
-
-/* Enhanced text rendering for better readability in dark theme */
-.convertili-conversion {
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8) !important;
-  -webkit-font-smoothing: antialiased !important;
-  -moz-osx-font-smoothing: grayscale !important;
-  text-rendering: optimizeLegibility !important;
-}
-
-/* Enhanced animation with modern spring easing */
-@keyframes convertili-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.95);
-  }
-  to {
-    opacity: 0.9;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes convertili-pulse {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.05);
-  }
-}
-
-.convertili-conversion {
-  animation: convertili-fade-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-}
-
-.convertili-conversion.new-price {
-  animation: convertili-fade-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), 
-             convertili-pulse 0.6s ease-in-out 0.4s !important;
-}
-.convertili-converted-price {
-  word-break: keep-all !important;
-  overflow-wrap: normal !important;
-  hyphens: none !important;
-}
-
-/* Special styling for price containers that might have specific layouts */
-[class*="price"] .convertili-converted-price,
-[class*="fiyat"] .convertili-converted-price,
-[class*="tutar"] .convertili-converted-price {
-  font-size: 0.75em !important;
-  display: block !important;
-  margin-left: 0 !important;
-  margin-top: 2px !important;
-  color: #777777 !important;
-}
-
-/* Ensure visibility in various e-commerce site themes */
-.convertili-converted-price {
-  z-index: 1 !important;
-  position: relative !important;
-}
-
-/* Provider management styles (popup) */
-.provider-row {
-  padding: 8px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  transition: background 0.15s ease, border-color 0.12s ease;
-  background: transparent;
-}
-.provider-row:focus {
-  outline: none;
-  border-color: #4a90e2;
-  background: rgba(74,144,226,0.06);
-}
-.drag-handle {
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: grab;
-  user-select: none;
-  font-weight: 600;
-  color: #666;
-  margin-right: 6px;
-}
-.dragging .drag-handle,
-.provider-row.dragging .drag-handle {
-  cursor: grabbing;
-}
-.provider-drop-target {
-  border-color: #4a90e2 !important;
-  background: rgba(74,144,226,0.04) !important;
-}
-.provider-row .action-button.secondary {
-  min-width: 44px;
-}
-
-/* Replaced price styles */
-.convertili-replaced {
-  position: relative !important;
-  background: linear-gradient(135deg, rgba(46, 125, 50, 0.08) 0%, rgba(102, 187, 106, 0.08) 100%) !important;
-  border: 1px solid rgba(46, 125, 50, 0.2) !important;
-  border-radius: 4px !important;
-  padding: 2px 6px !important;
-  margin: 0 1px !important;
-  transition: all 0.3s ease !important;
-  cursor: help !important;
-  display: inline-block !important;
-}
-
-.convertili-replaced::before {
-  content: "🔄" !important;
-  font-size: 0.7em !important;
-  margin-right: 3px !important;
-  opacity: 0.7 !important;
-  transition: opacity 0.3s ease !important;
-}
-
-.convertili-replaced:hover {
-  background: linear-gradient(135deg, rgba(46, 125, 50, 0.12) 0%, rgba(102, 187, 106, 0.12) 100%) !important;
-  border-color: rgba(46, 125, 50, 0.3) !important;
-  transform: translateY(-1px) !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
-}
-
-.convertili-replaced:hover::before {
-  opacity: 1 !important;
-}
-
-/* Different styling for replaced prices on specific sites */
-.convertili-replaced[data-convertili-currency="EUR"] {
-  color: #1565c0 !important;
-  background: linear-gradient(135deg, rgba(21, 101, 192, 0.08) 0%, rgba(66, 165, 245, 0.08) 100%) !important;
-  border-color: rgba(21, 101, 192, 0.2) !important;
-}
-
-.convertili-replaced[data-convertili-currency="USD"] {
-  color: #2e7d32 !important;
-  background: linear-gradient(135deg, rgba(46, 125, 50, 0.08) 0%, rgba(102, 187, 106, 0.08) 100%) !important;
-  border-color: rgba(46, 125, 50, 0.2) !important;
-}
-
-.convertili-replaced[data-convertili-currency="TND"] {
-  color: #d32f2f !important;
-  background: linear-gradient(135deg, rgba(211, 47, 47, 0.08) 0%, rgba(239, 83, 80, 0.08) 100%) !important;
-  border-color: rgba(211, 47, 47, 0.2) !important;
-}
-
-/* Animation for when prices are replaced */
-@keyframes priceReplace {
-  0% {
-    background: rgba(255, 193, 7, 0.3);
-    transform: scale(1.05);
-  }
-  50% {
-    background: rgba(255, 193, 7, 0.1);
-    transform: scale(1.02);
-  }
-  100% {
-    background: var(--final-bg);
-    transform: scale(1);
-  }
-}
-
-.convertili-replaced.replacing {
-  animation: priceReplace 0.8s ease-out !important;
-}
-
-/* Enhanced Price Tracking Styles with dark moody gradient design */
-.convertili-track-btn {
-  background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #475569 100%) !important;
-  border: 1px solid rgba(100, 116, 139, 0.5) !important;
-  border-radius: 6px !important;
-  color: #cbd5e1 !important;
-  font-size: 11px !important;
-  width: 24px !important;
-  height: 24px !important;
-  margin-left: 5px !important;
-  cursor: pointer !important;
-  box-shadow: 
-    0 3px 8px rgba(0, 0, 0, 0.4), 
-    inset 0 1px 0 rgba(148, 163, 184, 0.2),
-    0 0 0 1px rgba(71, 85, 105, 0.3) !important;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  position: relative !important;
-  overflow: hidden !important;
-  backdrop-filter: blur(4px) !important;
-}
-
-.convertili-track-btn::before {
-  content: '' !important;
-  position: absolute !important;
-  top: 0 !important;
-  left: -100% !important;
-  width: 100% !important;
-  height: 100% !important;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent) !important;
-  transition: left 0.5s ease !important;
-}
-
-.convertili-track-btn:hover {
-  transform: translateY(-2px) scale(1.08) !important;
-  box-shadow: 
-    0 6px 16px rgba(0, 0, 0, 0.5), 
-    inset 0 1px 0 rgba(148, 163, 184, 0.3),
-    0 0 0 1px rgba(100, 116, 139, 0.6) !important;
-  background: linear-gradient(135deg, #334155 0%, #475569 50%, #64748b 100%) !important;
-  color: #f1f5f9 !important;
-  border-color: rgba(148, 163, 184, 0.7) !important;
-}
-
-.convertili-track-btn:hover::before {
-  left: 100% !important;
-}
-
-.convertili-track-btn:active {
-  transform: translateY(-1px) scale(1.02) !important;
-  transition: all 0.1s ease !important;
-}
-
-.convertili-track-btn.tracked {
-  background: linear-gradient(135deg, #4CAF50 0%, #66BB6A 50%, #81C784 100%) !important;
-  box-shadow: 0 3px 8px rgba(76, 175, 80, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
-}
-
-/* Enhanced notification animation with modern spring physics */
-@keyframes slideInRight {
-  from { 
-    transform: translateX(100%) scale(0.8); 
-    opacity: 0; 
-  }
-  to { 
-    transform: translateX(0) scale(1); 
-    opacity: 1; 
-  }
-}
-
-@keyframes slideOutRight {
-  from { 
-    transform: translateX(0) scale(1); 
-    opacity: 1; 
-  }
-  to { 
-    transform: translateX(100%) scale(0.8); 
-    opacity: 0; 
-  }
-}
-
-/* Enhanced conversion elements with better flexbox layout */
-.convertili-conversion {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 4px !important;
-  flex-wrap: nowrap !important;
-}
-
-/* Loading state animation */
-@keyframes convertili-loading {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
-}
-
-.convertili-conversion.loading {
-  animation: convertili-loading 1.5s ease-in-out infinite !important;
-}
-
-/* Focus styles for accessibility */
-.convertili-conversion:focus,
-.convertili-track-btn:focus {
-  outline: 2px solid #4285f4 !important;
-  outline-offset: 2px !important;
-}
-
-/* Print styles */
-@media print {
-  .convertili-conversion,
-  .convertili-track-btn {
-    background: transparent !important;
-    color: #000 !important;
-    border: 1px solid #000 !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-  }
-}
+  font-family: system-ui, sans-serif !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
 }

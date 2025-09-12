@@ -3,125 +3,22 @@
 <head>
   <meta charset="utf-8">
   <title>Convertili - Currency Converter</title>
-  <style>
-    body {
-      width: 320px;
-      min-height: 280px;
-      padding: 0;
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 30%, #0f3460 70%, #533a7b 100%);
-      color: #e2e8f0;
-    }
-
-    .container {
-      padding: 20px;
-    }
-
-    .header {
-      text-align: center;
-      margin-bottom: 20px;
-    }
-
-    .header h1 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 600;
-      color: #e2e8f0;
-    }
-
-    .section {
-      background: rgba(30, 41, 59, 0.6);
-      border: 1px solid rgba(100, 116, 139, 0.3);
-      border-radius: 12px;
-      padding: 15px;
-      margin-bottom: 15px;
-    }
-
-    .section h3 {
-      margin: 0 0 15px 0;
-      font-size: 14px;
-      color: #e2e8f0;
-      font-weight: 600;
-    }
-
-    .toggle-container {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .toggle-container label {
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-    }
-
-    .toggle-container input[type="checkbox"] {
-      margin: 0;
-      width: 16px;
-      height: 16px;
-    }
-
-    .currency-checkboxes {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .currency-option {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px;
-      background: rgba(15, 23, 42, 0.6);
-      border: 1px solid rgba(100, 116, 139, 0.3);
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      font-size: 13px;
-    }
-
-    .currency-option:hover {
-      background: rgba(15, 23, 42, 0.8);
-      border-color: rgba(100, 116, 139, 0.5);
-    }
-
-    .currency-option input[type="checkbox"] {
-      margin: 0;
-      width: 14px;
-      height: 14px;
-    }
-
-    .currency-warning {
-      color: #f59e0b;
-      font-size: 12px;
-      margin-top: 10px;
-      display: none;
-    }
-
-    .info-text {
-      font-size: 12px;
-      color: #94a3b8;
-      margin-bottom: 15px;
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="container">
     <div class="header">
       <h1>💱 Convertili</h1>
+      <p>Currency Converter</p>
     </div>
 
-    <!-- Enable/Disable Toggle -->
+    <!-- Enable/Disable iOS Toggle -->
     <div class="section">
-      <h3>⚡ Extension Control</h3>
-      <div class="toggle-container">
-        <label for="enableToggle">
-          <input type="checkbox" id="enableToggle">
-          Enable Conversion
+      <div class="toggle-row">
+        <span class="toggle-label">Enable Conversion</span>
+        <label class="ios-toggle">
+          <input type="checkbox" id="enableToggle" checked>
+          <span class="slider"></span>
         </label>
       </div>
     </div>
@@ -168,6 +65,19 @@
       
       <div id="currencyWarning" class="currency-warning">
         ⚠️ Maximum 3 currencies can be selected
+      </div>
+
+      <!-- Apply Button -->
+      <button id="applyButton" class="apply-button">
+        <span>Apply Changes</span>
+      </button>
+    </div>
+
+    <!-- Currency Equivalences -->
+    <div class="section">
+      <h3>📊 Exchange Rates</h3>
+      <div id="exchangeRates" class="exchange-rates">
+        <div class="loading">Loading rates...</div>
       </div>
     </div>
   </div>
