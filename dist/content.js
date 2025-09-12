@@ -624,14 +624,46 @@ class CurrencyConverter {
   }
 
   removeAllConversions() {
-    // Remove all conversion elements using both selectors to be thorough
-    const conversionElements = document.querySelectorAll('[data-convertili], .convertili-conversion');
-    conversionElements.forEach(element => {
-      element.remove();
+    console.log('Convertili: Starting removal of all conversions...');
+    
+    // Find all conversion elements using multiple selectors
+    const conversionSelectors = [
+      '[data-convertili]',
+      '.convertili-conversion',
+      '.convertili-item'
+    ];
+    
+    let totalRemoved = 0;
+    conversionSelectors.forEach(selector => {
+      const elements = document.querySelectorAll(selector);
+      console.log(`Convertili: Found ${elements.length} elements with selector: ${selector}`);
+      elements.forEach(element => {
+        element.remove();
+        totalRemoved++;
+      });
     });
+    
+    // Also look for any spans that might contain conversion text patterns
+    const allSpans = document.querySelectorAll('span');
+    let patternRemoved = 0;
+    allSpans.forEach(span => {
+      const text = span.textContent;
+      // Check if this span contains currency symbols that might be conversions
+      if (text && (text.includes('€') || text.includes('$') || text.includes('CHF') || text.includes('د.ت') || text.includes('£'))) {
+        // Check if this looks like a conversion (has numbers and currency symbols)
+        if (/\d+[\.,]\d+\s*[€$£]/i.test(text) && span.className.includes('convertili')) {
+          console.log('Convertili: Removing conversion span by pattern:', text);
+          span.remove();
+          patternRemoved++;
+        }
+      }
+    });
+    
+    console.log(`Convertili: Removed ${totalRemoved} conversion elements and ${patternRemoved} pattern matches`);
     
     // Restore replaced prices to their original content
     const replacedElements = document.querySelectorAll('[data-convertili-replaced]');
+    console.log(`Convertili: Found ${replacedElements.length} replaced elements to restore`);
     replacedElements.forEach(element => {
       const originalText = element.getAttribute('data-convertili-original');
       if (originalText) {
@@ -799,24 +831,34 @@ class CurrencyConverter {
           // Normal mode: Add conversion alongside original price
           const conversionElement = this.createConversionElement(conversions, true, priceValue, element);
           
-          // For specific sites, append conversion differently
-          if (this.siteConfig.name === 'trendyol') {
-            element.appendChild(conversionElement);
-          } else if (this.siteConfig.name === 'akakce') {
-            // For Akakce, try to append to price container
-            const container = element.closest('.pb_v8') || element.parentElement;
-            if (container && !container.querySelector('[data-convertili]')) {
-              container.appendChild(conversionElement);
-            }
-          } else if (this.siteConfig.name === 'sahibinden') {
-            // For Sahibinden, append to price container
-            const container = element.closest('.classified-price-container') || element.parentElement;
-            if (container && !container.querySelector('[data-convertili]')) {
-              container.appendChild(conversionElement);
+          // Check if this element or its parent already has conversion elements
+          const existingConversion = element.querySelector('[data-convertili]') || 
+                                    element.parentElement?.querySelector('[data-convertili]');
+          
+          if (!existingConversion && conversionElement) {
+            // For specific sites, append conversion differently
+            if (this.siteConfig.name === 'trendyol') {
+              element.appendChild(conversionElement);
+            } else if (this.siteConfig.name === 'akakce') {
+              // For Akakce, try to append to price container
+              const container = element.closest('.pb_v8') || element.parentElement;
+              if (container && !container.querySelector('[data-convertili]')) {
+                container.appendChild(conversionElement);
+              }
+            } else if (this.siteConfig.name === 'sahibinden') {
+              // For Sahibinden, append to price container
+              const container = element.closest('.classified-price-container') || element.parentElement;
+              if (container && !container.querySelector('[data-convertili]')) {
+                container.appendChild(conversionElement);
+              }
+            } else {
+              // Generic approach - only append if no existing conversion
+              if (!element.querySelector('[data-convertili]')) {
+                element.appendChild(conversionElement);
+              }
             }
           } else {
-            // Generic approach
-            element.appendChild(conversionElement);
+            console.log('Convertili: Skipped adding conversion - already exists for element:', element);
           }
         }
         

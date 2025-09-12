@@ -5,14 +5,30 @@ console.log('Convertili popup script loading...');
 document.addEventListener('DOMContentLoaded', async function() {
   console.log('Convertili popup DOM ready');
   
+  // Check if Chrome APIs are available
+  if (typeof chrome === 'undefined' || !chrome.storage) {
+    console.error('Convertili: Chrome extension APIs not available');
+    return;
+  }
+  
   try {
-    // Get DOM elements
+    // Get DOM elements with additional safety checks
     const enableToggle = document.getElementById('enableToggle');
     const currencyCheckboxes = document.querySelectorAll('.currency-checkbox');
     const currencyWarning = document.getElementById('currencyWarning');
     
-    if (!enableToggle || !currencyCheckboxes.length || !currencyWarning) {
-      console.error('Convertili: Essential DOM elements not found');
+    if (!enableToggle) {
+      console.error('Convertili: Enable toggle element not found');
+      return;
+    }
+    
+    if (!currencyCheckboxes || currencyCheckboxes.length === 0) {
+      console.error('Convertili: Currency checkbox elements not found');
+      return;
+    }
+    
+    if (!currencyWarning) {
+      console.error('Convertili: Currency warning element not found');
       return;
     }
     
@@ -46,22 +62,26 @@ document.addEventListener('DOMContentLoaded', async function() {
           convertili_enabled: enableToggle.checked
         });
         
-        // Notify content scripts
-        const tabs = await chrome.tabs.query({});
-        for (const tab of tabs) {
-          if (tab.url && !tab.url.startsWith('chrome://') && !tab.url.startsWith('moz-extension://')) {
-            try {
-              await chrome.tabs.sendMessage(tab.id, {
-                action: 'toggleChanged',
-                enabled: enableToggle.checked
-              });
-            } catch (e) {
-              // Tab might not have content script, ignore
+          // Notify content scripts
+          try {
+            const tabs = await chrome.tabs.query({});
+            for (const tab of tabs) {
+              if (tab.url && !tab.url.startsWith('chrome://') && !tab.url.startsWith('moz-extension://')) {
+                try {
+                  chrome.tabs.sendMessage(tab.id, {
+                    action: 'toggleChanged',
+                    enabled: enableToggle.checked
+                  }).catch(() => {
+                    // Ignore message port errors - tab might not have content script
+                  });
+                } catch (e) {
+                  // Tab might not have content script, ignore
+                }
+              }
             }
-          }
-        }
-        
-        console.log('Convertili: Enable state saved and broadcasted');
+          } catch (error) {
+            console.log('Convertili: Error querying tabs for toggle notification:', error);
+          }        console.log('Convertili: Enable state saved and broadcasted');
       } catch (error) {
         console.error('Convertili: Error saving enable state:', error);
       }
@@ -96,18 +116,24 @@ document.addEventListener('DOMContentLoaded', async function() {
           });
           
           // Notify content scripts
-          const tabs = await chrome.tabs.query({});
-          for (const tab of tabs) {
-            if (tab.url && !tab.url.startsWith('chrome://') && !tab.url.startsWith('moz-extension://')) {
-              try {
-                await chrome.tabs.sendMessage(tab.id, {
-                  action: 'currenciesChanged',
-                  currencies: newSelectedCurrencies
-                });
-              } catch (e) {
-                // Tab might not have content script, ignore
+          try {
+            const tabs = await chrome.tabs.query({});
+            for (const tab of tabs) {
+              if (tab.url && !tab.url.startsWith('chrome://') && !tab.url.startsWith('moz-extension://')) {
+                try {
+                  chrome.tabs.sendMessage(tab.id, {
+                    action: 'currenciesChanged',
+                    currencies: newSelectedCurrencies
+                  }).catch(() => {
+                    // Ignore message port errors - tab might not have content script
+                  });
+                } catch (e) {
+                  // Tab might not have content script, ignore
+                }
               }
             }
+          } catch (error) {
+            console.log('Convertili: Error querying tabs for currency notification:', error);
           }
           
           console.log('Convertili: Currency selection saved and broadcasted');
