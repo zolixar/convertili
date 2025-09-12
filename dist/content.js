@@ -654,6 +654,9 @@ class CurrencyConverter {
   createConversionElement(conversions, inline = false, originalPrice = null, originalElement = null) {
     const container = document.createElement('span');
     container.className = `convertili-conversion ${this.siteConfig.name}`;
+    // Ensure the container sits inline with the price and has breathing room
+    container.style.display = 'inline-block';
+    container.style.marginLeft = '10px';
     
     // Ensure conversions is an object with valid entries
     if (!conversions || typeof conversions !== 'object' || Object.keys(conversions).length === 0) {
@@ -681,18 +684,23 @@ class CurrencyConverter {
 
     console.log('Convertili: Conversion texts array:', conversionTexts);
 
-    // Always use compact, inline style for better integration
-    let finalText;
-    if (conversionTexts.length === 1) {
-      finalText = `${conversionTexts[0]}`;
-    } else if (conversionTexts.length === 2) {
-      finalText = `${conversionTexts.join(' | ')}`;
-    } else {
-      finalText = `${conversionTexts.join(' • ')}`;
-    }
-    
-    console.log('Convertili: Final conversion text:', finalText);
-    container.textContent = finalText;
+    // Create separate inline spans for each conversion and add spacing
+    // This avoids cramped concatenation and gives a consistent gap between prices
+    conversionTexts.forEach((txt, idx) => {
+      const item = document.createElement('span');
+      item.className = 'convertili-item';
+      item.textContent = txt;
+      // Inline-block so margin applies horizontally; adjust spacing here
+      item.style.display = 'inline-block';
+      item.style.marginRight = '10px';
+      // Slight visual de-emphasis for secondary items
+      if (idx > 0) {
+        item.style.opacity = '0.95';
+      }
+      container.appendChild(item);
+    });
+
+    console.log('Convertili: Created conversion elements with spacing');
     
     container.setAttribute('data-convertili', 'true');
     container.title = `Converted from TRY: ${conversionTexts.join(', ')}`;
