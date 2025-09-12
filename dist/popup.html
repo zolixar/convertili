@@ -2,1021 +2,176 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Convertili - Multi-Currency Converter</title>
+  <title>Convertili - Currency Converter</title>
   <style>
     body {
-      width: 380px;
-      min-height: 420px;
-      max-height: 700px;
+      width: 320px;
+      min-height: 280px;
       padding: 0;
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'SF Pro Display', system-ui, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
       background: linear-gradient(135deg, #1a1a2e 0%, #16213e 30%, #0f3460 70%, #533a7b 100%);
-      overflow: hidden;
-      position: relative;
       color: #e2e8f0;
     }
 
-    body::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: 
-        radial-gradient(circle at 20% 80%, rgba(148, 163, 184, 0.15) 0%, transparent 50%),
-        radial-gradient(circle at 80% 20%, rgba(203, 213, 225, 0.08) 0%, transparent 50%),
-        radial-gradient(circle at 40% 40%, rgba(100, 116, 139, 0.12) 0%, transparent 50%),
-        radial-gradient(circle at 60% 10%, rgba(71, 85, 105, 0.1) 0%, transparent 40%);
-      pointer-events: none;
-    }
-
     .container {
-      position: relative;
-      z-index: 1;
       padding: 20px;
-      height: 100%;
-      overflow-y: auto;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
     }
 
-    .container::-webkit-scrollbar {
-      width: 6px;
-    }
-
-    .container::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    .container::-webkit-scrollbar-thumb {
-      background: linear-gradient(135deg, rgba(148, 163, 184, 0.6) 0%, rgba(100, 116, 139, 0.8) 100%);
-      border-radius: 3px;
-      border: 1px solid rgba(203, 213, 225, 0.2);
-    }
-
-    .container::-webkit-scrollbar-thumb:hover {
-      background: linear-gradient(135deg, rgba(148, 163, 184, 0.8) 0%, rgba(100, 116, 139, 1) 100%);
-    }
-    
     .header {
       text-align: center;
-      margin-bottom: 24px;
-      padding: 20px;
-      background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(51, 65, 85, 0.6) 100%);
-      border-radius: 16px;
-      color: #f1f5f9;
-      box-shadow: 
-        0 8px 32px rgba(0, 0, 0, 0.4),
-        inset 0 1px 0 rgba(148, 163, 184, 0.3),
-        0 0 0 1px rgba(71, 85, 105, 0.5);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-    }
-    
-    .logo {
-      font-size: 32px;
-      font-weight: 700;
-      margin-bottom: 8px;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
-      background: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 50%, #94a3b8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
-    }
-    
-    .subtitle {
-      font-size: 13px;
-      opacity: 0.9;
-      font-weight: 400;
-      letter-spacing: 0.3px;
-      color: #cbd5e1;
-    }
-    
-    .status {
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.8) 0%, rgba(30, 41, 59, 0.6) 100%);
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 18px;
-      box-shadow: 
-        0 4px 16px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(148, 163, 184, 0.1),
-        0 0 0 1px rgba(51, 65, 85, 0.6);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(71, 85, 105, 0.3);
-    }
-    
-    .status-item {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 10px;
-      font-size: 13px;
-      align-items: center;
-      padding: 10px 12px;
-      background: linear-gradient(135deg, rgba(30, 41, 59, 0.4) 0%, rgba(51, 65, 85, 0.2) 100%);
-      border-radius: 8px;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      border: 1px solid rgba(71, 85, 105, 0.3);
+      margin-bottom: 20px;
     }
 
-    .status-item:hover {
-      background: linear-gradient(135deg, rgba(30, 41, 59, 0.6) 0%, rgba(51, 65, 85, 0.4) 100%);
-      transform: translateY(-1px);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-      border-color: rgba(100, 116, 139, 0.5);
-    }
-    
-    .status-item:last-child {
-      margin-bottom: 0;
-    }
-    
-    .label {
-      color: #cbd5e1;
+    .header h1 {
+      margin: 0;
+      font-size: 18px;
       font-weight: 600;
-      font-size: 13px;
-    }
-    
-    .value {
-      color: #f1f5f9;
-      font-weight: 500;
-      font-size: 13px;
+      color: #e2e8f0;
     }
 
-    .value.loading {
-      color: #60a5fa;
-      animation: pulse 1.5s ease-in-out infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.6; }
-    }
-    
-    .value.error {
-      color: #f87171;
-    }
-    
-    .value.warning {
-      color: #fbbf24;
-    }
-    
-    .value.success {
-      color: #34d399;
-    }
-    
-    .currency-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      font-size: 12px;
-    }
-    
-    .currency-tag {
-      background: #3498db;
-      color: white;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: bold;
-    }
-    
-    .info {
-      background: white;
-      border-radius: 8px;
+    .section {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(100, 116, 139, 0.3);
+      border-radius: 12px;
       padding: 15px;
-      font-size: 12px;
-      color: #7f8c8d;
-      line-height: 1.4;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      margin-bottom: 15px;
     }
-    
-    .loading {
-      opacity: 0.6;
+
+    .section h3 {
+      margin: 0 0 15px 0;
+      font-size: 14px;
+      color: #e2e8f0;
+      font-weight: 600;
     }
-    
-    .toggle {
+
+    .toggle-container {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
+      gap: 10px;
     }
-    
-    .toggle input[type="checkbox"] {
-      width: 20px;
-      height: 20px;
+
+    .toggle-container label {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .toggle-container input[type="checkbox"] {
+      margin: 0;
+      width: 16px;
+      height: 16px;
     }
 
     .currency-checkboxes {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-bottom: 10px;
     }
 
     .currency-option {
       display: flex;
       align-items: center;
+      gap: 8px;
+      padding: 8px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(100, 116, 139, 0.3);
+      border-radius: 8px;
       cursor: pointer;
-      padding: 5px;
-      border-radius: 4px;
-      transition: background-color 0.2s;
+      transition: all 0.2s ease;
+      font-size: 13px;
     }
 
     .currency-option:hover {
-      background-color: #f8f9fa;
+      background: rgba(15, 23, 42, 0.8);
+      border-color: rgba(100, 116, 139, 0.5);
     }
 
     .currency-option input[type="checkbox"] {
-      margin-right: 8px;
-      width: 16px;
-      height: 16px;
-    }
-
-    .currency-label {
-      font-size: 12px;
-      color: #555;
-    }
-
-    .currency-limit-warning {
-      color: #e74c3c;
-      font-size: 12px;
-      text-align: center;
-      margin-top: 5px;
-    }
-
-    .offline-toggle {
-      display: flex;
-      align-items: center;
-      font-size: 12px;
-      color: #555;
-      cursor: pointer;
-    }
-
-    .offline-toggle input {
-      margin-right: 5px;
-    }
-
-    .manual-rates-container {
-      margin-bottom: 10px;
-    }
-
-    .rate-input-group {
-      display: flex;
-      align-items: center;
-      margin-bottom: 8px;
-      font-size: 12px;
-    }
-
-    .rate-input-group label {
-      min-width: 60px;
-      color: #555;
-      font-weight: 500;
-    }
-
-    .rate-input-group input {
-      flex: 1;
-      padding: 4px 8px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      font-size: 12px;
-      margin-left: 8px;
-    }
-
-    .rate-input-group input:disabled {
-      background-color: #f5f5f5;
-      color: #999;
-    }
-
-    .rate-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .action-button {
-      flex: 1;
-      padding: 8px 12px;
-      border: none;
-      border-radius: 6px;
-      font-size: 12px;
-      cursor: pointer;
-      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
-      color: #f1f5f9;
-      transition: all 0.3s ease;
-      font-weight: 500;
-      box-shadow: 
-        0 2px 8px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(148, 163, 184, 0.1);
-      border: 1px solid rgba(71, 85, 105, 0.5);
-    }
-
-    .action-button:hover {
-      transform: translateY(-1px);
-      background: linear-gradient(135deg, #334155 0%, #475569 100%);
-      box-shadow: 
-        0 4px 12px rgba(0, 0, 0, 0.4),
-        inset 0 1px 0 rgba(148, 163, 184, 0.2);
-      border-color: rgba(100, 116, 139, 0.7);
-    }
-
-    .action-button:active {
-      transform: translateY(0);
-    }
-
-    .action-button.secondary {
-      background: linear-gradient(135deg, rgba(51, 65, 85, 0.6) 0%, rgba(71, 85, 105, 0.4) 100%);
-      color: #cbd5e1;
-      border: 1px solid rgba(100, 116, 139, 0.5);
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-    }
-
-    .action-button.secondary:hover {
-      background: linear-gradient(135deg, rgba(51, 65, 85, 0.8) 0%, rgba(71, 85, 105, 0.6) 100%);
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-      transform: translateY(-1px);
-      color: #f1f5f9;
-    }
-
-    .action-button:disabled {
-      background: #bdc3c7;
-      cursor: not-allowed;
-      transform: none;
-      box-shadow: none;
-    }
-
-    .site-settings {
-      background: white;
-      border-radius: 8px;
-      padding: 15px;
-      margin-bottom: 15px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    .current-site-toggle {
-      margin-bottom: 10px;
-    }
-
-    .site-toggle-label {
-      display: flex;
-      align-items: center;
-      font-size: 14px;
-      color: #555;
-      cursor: pointer;
-    }
-
-    .site-toggle-label input {
-      margin-right: 8px;
-    }
-
-    .advanced-settings {
-      border-top: 1px solid #eee;
-      padding-top: 10px;
-    }
-
-    .custom-selectors {
-      margin-bottom: 10px;
-    }
-
-    .custom-selectors label {
-      display: block;
-      font-size: 12px;
-      color: #555;
-      margin-bottom: 5px;
-      font-weight: 500;
-    }
-
-    .custom-selectors textarea {
-      width: 100%;
-      padding: 8px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      font-size: 12px;
-      font-family: monospace;
-      resize: vertical;
-      box-sizing: border-box;
-    }
-
-    .selector-help {
-      margin-top: 5px;
-      color: #666;
-    }
-
-    .selector-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .setting-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      font-size: 12px;
-    }
-
-    .setting-row:last-child {
-      margin-bottom: 0;
-    }
-
-    .setting-row label {
-      color: #555;
-      font-weight: 500;
-    }
-
-    .setting-row select {
-      padding: 4px 8px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      font-size: 12px;
-      background: white;
-    }
-
-    .backup-actions {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .backup-info {
-      color: #666;
-      font-size: 11px;
-      line-height: 1.3;
-    }
-
-    .debug-toggle {
-      margin-bottom: 10px;
-    }
-
-    .debug-actions {
-      display: none;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .comparison-tool {
-      background: white;
-      border-radius: 8px;
-      padding: 15px;
-      margin-bottom: 15px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    .comparison-tool h3 {
-      margin: 0 0 10px 0;
-      font-size: 14px;
-      color: #2c3e50;
-    }
-
-    .amount-input-group {
-      display: flex;
-      align-items: center;
-      margin-bottom: 10px;
-      gap: 8px;
-    }
-
-    .amount-input-group input {
-      flex: 1;
-      padding: 8px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      font-size: 14px;
-    }
-
-    .quick-amounts {
-      display: flex;
-      gap: 4px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-
-    .quick-amount-btn {
-      padding: 6px 12px;
-      border: 1px solid #dee2e6;
-      border-radius: 20px;
-      background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-      color: #495057;
-      font-size: 11px;
-      cursor: pointer;
-      transition: all 0.3s ease;
-      font-weight: 500;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-    }
-
-    .quick-amount-btn:hover {
-      background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
-      transform: translateY(-1px);
-      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-    }
-
-    .quick-amount-btn.active {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      border-color: #667eea;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-    }
-
-    .comparison-results {
-      border-top: 1px solid #eee;
-      padding-top: 10px;
-      display: none;
-    }
-
-    .comparison-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 4px 0;
-      font-size: 12px;
-    }
-
-    .comparison-currency {
-      font-weight: 500;
-      color: #555;
-    }
-
-    .comparison-amount {
-      font-weight: bold;
-      color: #2c3e50;
-    }
-
-    .providers-section {
-      background: white;
-      border-radius: 8px;
-      padding: 15px;
-      margin-bottom: 15px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    .providers-section h3 {
-      margin: 0 0 10px 0;
-      font-size: 14px;
-      color: #2c3e50;
-    }
-
-    .providers-container {
-      margin-bottom: 10px;
-    }
-
-    .provider-row {
-      margin-bottom: 8px;
-      padding: 8px;
-      border: 1px solid #eee;
-      border-radius: 4px;
-      position: relative;
-    }
-
-    .provider-row.dragging {
-      opacity: 0.5;
-    }
-
-    .provider-row.provider-drop-target {
-      border-color: #3498db;
-      background-color: rgba(52, 152, 219, 0.1);
-    }
-
-    .drag-handle {
-      cursor: move;
-      color: #999;
-      font-weight: bold;
-      margin-right: 8px;
-      user-select: none;
-    }
-
-    .provider-inputs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .provider-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .visually-hidden {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-
-    /* Collapsible sections for better organization - Dark theme */
-    .section {
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.8) 0%, rgba(30, 41, 59, 0.6) 100%);
-      border-radius: 12px;
-      margin-bottom: 12px;
-      box-shadow: 
-        0 4px 15px rgba(0, 0, 0, 0.4),
-        inset 0 1px 0 rgba(148, 163, 184, 0.1),
-        0 0 0 1px rgba(51, 65, 85, 0.6);
-      overflow: hidden;
-      transition: all 0.3s ease;
-      border: 1px solid rgba(71, 85, 105, 0.3);
-    }
-
-    .section:hover {
-      transform: translateY(-1px);
-      box-shadow: 
-        0 6px 20px rgba(0, 0, 0, 0.5),
-        inset 0 1px 0 rgba(148, 163, 184, 0.2),
-        0 0 0 1px rgba(71, 85, 105, 0.8);
-    }
-
-    .section-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 15px;
-      cursor: pointer;
-      background: linear-gradient(135deg, rgba(30, 41, 59, 0.6) 0%, rgba(51, 65, 85, 0.4) 100%);
-      border-bottom: 1px solid rgba(71, 85, 105, 0.5);
-      user-select: none;
-      transition: all 0.3s ease;
-    }
-
-    .section-header:hover {
-      background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(51, 65, 85, 0.6) 100%);
-    }
-
-    .section-header h3 {
       margin: 0;
-      font-size: 14px;
-      color: #f1f5f9;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      width: 14px;
+      height: 14px;
     }
 
-    .section-toggle {
-      font-size: 18px;
-      transition: transform 0.3s ease, color 0.3s ease;
-      color: #94a3b8;
-      font-weight: bold;
-    }
-
-    .section-toggle:hover {
-      color: #cbd5e1;
-    }
-
-    .section.collapsed .section-toggle {
-      transform: rotate(-90deg);
-    }
-
-    .section-content {
-      padding: 15px;
-      transition: all 0.3s ease;
-      max-height: 1000px;
-      overflow: hidden;
-    }
-
-    .section.collapsed .section-content {
-      max-height: 0;
-      padding-top: 0;
-      padding-bottom: 0;
-      opacity: 0;
-    }
-
-    /* Essential section - always visible */
-    .section.essential .section-header {
-      background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.1) 100%);
-      border-bottom: 1px solid rgba(59, 130, 246, 0.3);
-    }
-
-    .section.essential .section-toggle {
+    .currency-warning {
+      color: #f59e0b;
+      font-size: 12px;
+      margin-top: 10px;
       display: none;
     }
 
-    .section.essential .section-content {
-      max-height: none !important;
-      padding: 15px !important;
-      opacity: 1 !important;
-    }
-
-    /* Priority badges for sections - Dark theme */
-    .priority-badge {
-      font-size: 9px;
-      padding: 3px 7px;
-      border-radius: 12px;
-      font-weight: bold;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .priority-essential {
-      background: linear-gradient(135deg, rgba(34, 197, 94, 0.2) 0%, rgba(22, 163, 74, 0.3) 100%);
-      color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.4);
-    }
-
-    .priority-common {
-      background: linear-gradient(135deg, rgba(251, 191, 36, 0.2) 0%, rgba(245, 158, 11, 0.3) 100%);
-      color: #fbbf24;
-      border: 1px solid rgba(251, 191, 36, 0.4);
-    }
-
-    .priority-advanced {
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.2) 0%, rgba(147, 51, 234, 0.3) 100%);
-      color: #a855f7;
-      border: 1px solid rgba(168, 85, 247, 0.4);
+    .info-text {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 15px;
     }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <div class="logo">💱 Convertili</div>
-      <div class="subtitle">Turkish Lira Price Converter</div>
+      <h1>💱 Convertili</h1>
     </div>
 
-  <!-- Essential Status Section - Always Visible -->
-  <div class="section essential">
-    <div class="section-header">
-      <h3>📊 Status <span class="priority-badge priority-essential">Essential</span></h3>
-    </div>
-    <div class="section-content">
-      <div class="status-item">
-        <span class="label">Status:</span>
-        <span class="value">
-          <label for="enableToggle" style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
-            <input type="checkbox" id="enableToggle" style="margin: 0;">
-            Enable Conversion
-          </label>
-        </span>
-      </div>
-      <div class="status-item">
-        <span class="label">Price Replace Mode:</span>
-        <span class="value">
-          <label for="replaceToggle" style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
-            <input type="checkbox" id="replaceToggle" style="margin: 0;">
-            Replace Prices
-          </label>
-        </span>
-      </div>
-      <div class="replace-mode-info" id="replaceModeInfo" style="display: none;">
-        <small style="color: #666; font-size: 11px; line-height: 1.3; display: block; margin-top: 8px; padding: 8px; background: rgba(255,193,7,0.1); border-radius: 4px; border-left: 3px solid #ffc107;">
-          <strong>⚠️ Replace Mode:</strong> Original Turkish Lira prices will be replaced with the selected target currency. This will modify the page content directly.
-        </small>
-      </div>
-      <div class="status-item">
-        <span class="label">Active Site:</span>
-        <span id="activeSite" class="value">-</span>
-      </div>
-      <div class="status-item">
-        <span class="label">Target Currencies:</span>
-        <div id="currencyList" class="currency-list"></div>
-      </div>
-      <div class="status-item">
-        <span class="label">Exchange Rates:</span>
-        <span id="exchangeRates" class="value">-</span>
-      </div>
-      <div class="status-item">
-        <span class="label">Last Updated:</span>
-        <span id="lastUpdated" class="value">Never</span>
+    <!-- Enable/Disable Toggle -->
+    <div class="section">
+      <h3>⚡ Extension Control</h3>
+      <div class="toggle-container">
+        <label for="enableToggle">
+          <input type="checkbox" id="enableToggle">
+          Enable Conversion
+        </label>
       </div>
     </div>
-  </div>
 
-
-
-
-
-
-
-
-
-  <!-- Currency Selection - Common Use -->
-  <div class="section">
-    <div class="section-header">
-      <h3>💰 Target Currencies <span class="priority-badge priority-common">Common</span></h3>
-      <span class="section-toggle">▼</span>
-    </div>
-    <div class="section-content">
-      <p style="margin: 0 0 10px 0; font-size: 12px; color: #666;">Select up to 3 currencies to display:</p>
+    <!-- Currency Selection -->
+    <div class="section">
+      <h3>💰 Target Currencies</h3>
+      <p class="info-text">Select up to 3 currencies to display:</p>
+      
       <div class="currency-checkboxes">
         <label class="currency-option">
           <input type="checkbox" class="currency-checkbox" value="EUR">
-          <span class="currency-label">🇪🇺 EUR</span>
+          <span>🇪🇺 EUR</span>
         </label>
         <label class="currency-option">
           <input type="checkbox" class="currency-checkbox" value="USD">
-          <span class="currency-label">🇺🇸 USD</span>
+          <span>🇺🇸 USD</span>
         </label>
         <label class="currency-option">
           <input type="checkbox" class="currency-checkbox" value="TND">
-          <span class="currency-label">🇹🇳 TND</span>
+          <span>🇹🇳 TND</span>
         </label>
         <label class="currency-option">
           <input type="checkbox" class="currency-checkbox" value="GBP">
-          <span class="currency-label">🇬🇧 GBP</span>
+          <span>🇬🇧 GBP</span>
         </label>
         <label class="currency-option">
           <input type="checkbox" class="currency-checkbox" value="CHF">
-          <span class="currency-label">🇨🇭 CHF</span>
+          <span>🇨🇭 CHF</span>
         </label>
         <label class="currency-option">
           <input type="checkbox" class="currency-checkbox" value="CAD">
-          <span class="currency-label">🇨🇦 CAD</span>
+          <span>🇨🇦 CAD</span>
         </label>
         <label class="currency-option">
           <input type="checkbox" class="currency-checkbox" value="AUD">
-          <span class="currency-label">🇦🇺 AUD</span>
+          <span>🇦🇺 AUD</span>
         </label>
         <label class="currency-option">
           <input type="checkbox" class="currency-checkbox" value="JPY">
-          <span class="currency-label">🇯🇵 JPY</span>
-        </label>
-      </div>
-      <div id="currencyWarning" class="currency-limit-warning" style="display: none;">
-        <small>⚠️ Maximum 3 currencies can be selected</small>
-      </div>
-    </div>
-  </div>
-
-
-
-  <!-- Site-Specific Settings - Advanced -->
-  <div class="section collapsed">
-    <div class="section-header">
-      <h3>🌐 Site Settings <span class="priority-badge priority-advanced">Advanced</span></h3>
-      <span class="section-toggle">▼</span>
-    </div>
-    <div class="section-content">
-      <div class="current-site-toggle">
-        <label class="site-toggle-label">
-          <input type="checkbox" id="currentSiteEnabled">
-          <span id="currentSiteLabel">Enable for current site</span>
+          <span>🇯🇵 JPY</span>
         </label>
       </div>
       
-      <div class="advanced-settings" id="advancedSettings" style="display: none;">
-        <div class="custom-selectors">
-          <label for="customSelectors">Custom Price Selectors (CSS):</label>
-          <textarea id="customSelectors" rows="3" placeholder=".price, .amount, [data-price]"></textarea>
-          <div class="selector-help">
-            <small>Enter CSS selectors separated by commas. Use these to target specific price elements on this site.</small>
-          </div>
-        </div>
-        <div class="selector-actions">
-          <button id="testSelectors" class="action-button secondary">🔍 Test Selectors</button>
-          <button id="saveSelectors" class="action-button">💾 Save</button>
-        </div>
-      </div>
-      
-      <button id="advancedToggle" class="action-button secondary" style="margin-top: 10px;">⚙️ Advanced</button>
-    </div>
-  </div>
-
-  <!-- Exchange Rate Settings - Advanced -->
-  <div class="section collapsed">
-    <div class="section-header">
-      <h3>💹 Exchange Rates <span class="priority-badge priority-advanced">Advanced</span></h3>
-      <span class="section-toggle">▼</span>
-    </div>
-    <div class="section-content">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <span style="font-size: 12px; color: #666;">Rate Management</span>
-        <label class="offline-toggle">
-          <input type="checkbox" id="offlineMode">
-          <span>Offline Mode</span>
-        </label>
-      </div>
-      <div id="manualRatesContainer" class="manual-rates-container">
-        <!-- Manual rate inputs will be generated here -->
-      </div>
-      <div class="rate-actions">
-        <button id="refreshRates" class="action-button">🔄 Refresh Rates</button>
-        <button id="resetRates" class="action-button secondary">↻ Reset to Default</button>
+      <div id="currencyWarning" class="currency-warning">
+        ⚠️ Maximum 3 currencies can be selected
       </div>
     </div>
   </div>
-
-  <!-- Provider Management - Advanced -->
-  <div class="section collapsed">
-    <div class="section-header">
-      <h3>🔗 Rate Providers <span class="priority-badge priority-advanced">Advanced</span></h3>
-      <span class="section-toggle">▼</span>
-    </div>
-    <div class="section-content">
-      <div id="providersContainer" role="list" class="providers-container">
-        <!-- Provider rows will be generated here -->
-      </div>
-      
-      <div class="provider-inputs">
-        <input type="text" id="newProviderName" placeholder="Provider Name" style="flex: 1;">
-        <input type="text" id="newProviderUrl" placeholder="API URL" style="flex: 2; font-family: monospace; font-size: 12px;">
-        <input type="text" id="newProviderKey" placeholder="API Key (optional)" style="flex: 1;">
-      </div>
-      
-      <div class="provider-actions">
-        <button id="addProvider" class="action-button">Add Provider</button>
-        <button id="clearProviders" class="action-button secondary">Clear All</button>
-        <button id="saveProviders" class="action-button">Save Providers</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Display Settings - Advanced -->
-  <div class="section collapsed">
-    <div class="section-header">
-      <h3>🎨 Display & Language <span class="priority-badge priority-advanced">Advanced</span></h3>
-      <span class="section-toggle">▼</span>
-    </div>
-    <div class="section-content">
-      <div class="setting-row">
-        <label for="languageSelect">Language:</label>
-        <select id="languageSelect">
-          <option value="en">English</option>
-          <option value="tr">Türkçe</option>
-          <option value="ar">العربية</option>
-        </select>
-      </div>
-      <div class="setting-row">
-        <label for="formatSelect">Number Format:</label>
-        <select id="formatSelect">
-          <option value="en">1,234.56 (English)</option>
-          <option value="tr">1.234,56 (Turkish)</option>
-          <option value="ar">١٬٢٣٤٫٥٦ (Arabic)</option>
-        </select>
-      </div>
-      <div class="setting-row">
-        <label for="displayModeSelect">Display Mode:</label>
-        <select id="displayModeSelect">
-          <option value="inline">Inline (next to price)</option>
-          <option value="below">Below price</option>
-          <option value="compact">Compact</option>
-        </select>
-      </div>
-    </div>
-  </div>
-
-  <!-- Backup & Import - Advanced -->
-  <div class="section collapsed">
-    <div class="section-header">
-      <h3>💾 Backup & Import <span class="priority-badge priority-advanced">Advanced</span></h3>
-      <span class="section-toggle">▼</span>
-    </div>
-    <div class="section-content">
-      <div class="backup-actions">
-        <button id="exportSettings" class="action-button">📥 Export Settings</button>
-        <label for="importFile" class="action-button secondary" style="cursor: pointer; display: inline-block; text-align: center;">
-          📤 Import Settings
-          <input type="file" id="importFile" accept=".json" style="display: none;">
-        </label>
-      </div>
-      <div class="backup-info">
-        Export your settings to a JSON file for backup or transfer to another device. 
-        Import previously exported settings to restore your configuration.
-      </div>
-    </div>
-  </div>
-
-  <!-- Debug Tools - Advanced -->
-  <div class="section collapsed">
-    <div class="section-header">
-      <h3>🔧 Debug Tools <span class="priority-badge priority-advanced">Advanced</span></h3>
-      <span class="section-toggle">▼</span>
-    </div>
-    <div class="section-content">
-      <div class="debug-toggle">
-        <label style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
-          <input type="checkbox" id="debugMode">
-          <span>Enable Debug Mode</span>
-        </label>
-      </div>
-      <div id="debugActions" class="debug-actions">
-        <button id="highlightPrices" class="action-button secondary">🎯 Highlight Prices</button>
-        <button id="showParsingInfo" class="action-button secondary">📊 Show Parsing Info</button>
-        <button id="clearHighlights" class="action-button secondary">🧹 Clear Highlights</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="info">
-    <strong>Supported Sites:</strong><br>
-    • Trendyol.com (Optimized)<br>
-    • Akakce.com (Optimized)<br>
-    • Sahibinden.com (Optimized)<br>
-    • All .tr domains (Generic)<br><br>
-    
-    <strong>Supported formats:</strong><br>
-    • 1.234,56 ₺<br>
-    • ₺ 1.234,56<br>
-    • 1.234,56 TL<br>
-    • And more variations
-  </div>
-  </div> <!-- /container -->
 
   <script src="popup.js"></script>
-  <!-- Accessibility announcer for screen readers -->
-  <div id="a11yAnnouncer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>

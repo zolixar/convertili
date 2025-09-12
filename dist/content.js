@@ -61,10 +61,13 @@ class CurrencyConverter {
     if (typeof chrome !== 'undefined' && chrome.runtime) {
       chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         if (request.action === 'currenciesChanged') {
+          console.log('Convertili: Currency selection changed to:', request.currencies);
           this.targetCurrencies = request.currencies;
           this.processedElements = new WeakSet(); // Reset processed elements
+          this.removeAllConversions(); // Remove existing conversions first
+          console.log('Convertili: Starting re-scan with new currencies...');
           this.scanAndConvertPrices(); // Re-scan with new currencies
-        } else if (request.action === 'toggleEnabled') {
+        } else if (request.action === 'toggleChanged' || request.action === 'toggleEnabled') {
           this.isEnabled = request.enabled;
           if (request.enabled) {
             this.scanAndConvertPrices();
@@ -621,8 +624,8 @@ class CurrencyConverter {
   }
 
   removeAllConversions() {
-    // Remove all conversion elements
-    const conversionElements = document.querySelectorAll('[data-convertili]');
+    // Remove all conversion elements using both selectors to be thorough
+    const conversionElements = document.querySelectorAll('[data-convertili], .convertili-conversion');
     conversionElements.forEach(element => {
       element.remove();
     });
@@ -644,6 +647,8 @@ class CurrencyConverter {
     
     // Clear processed elements set
     this.processedElements = new WeakSet();
+    
+    console.log('Convertili: All conversions removed and processed elements cleared');
   }
 
   createConversionElement(conversions, inline = false, originalPrice = null, originalElement = null) {
