@@ -785,149 +785,13 @@
     </div>
   </div>
 
-  <!-- Historical Charts Section - New Feature -->
-  <div class="section">
-    <div class="section-header">
-      <h3>📈 Exchange Rate Charts <span class="priority-badge priority-common">Common</span></h3>
-      <span class="section-toggle">▼</span>
-    </div>
-    <div class="section-content">
-      <div class="control-group">
-        <label for="chart-currency" style="font-size: 12px; color: #cbd5e1; margin-bottom: 8px; display: block;">Currency to Chart:</label>
-        <select id="chart-currency" style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid rgba(100, 116, 139, 0.4); background: rgba(30, 41, 59, 0.8); color: #e2e8f0; margin-bottom: 12px;">
-          <option value="EUR">EUR - Euro</option>
-          <option value="USD">USD - US Dollar</option>
-          <option value="TND">TND - Tunisian Dinar</option>
-          <option value="GBP">GBP - British Pound</option>
-          <option value="CHF">CHF - Swiss Franc</option>
-          <option value="CAD">CAD - Canadian Dollar</option>
-          <option value="AUD">AUD - Australian Dollar</option>
-          <option value="JPY">JPY - Japanese Yen</option>
-        </select>
-        <button id="refresh-chart" style="width: 100%; padding: 8px 12px; background: linear-gradient(135deg, #059669, #10b981); border: none; border-radius: 8px; color: white; font-size: 12px; cursor: pointer; margin-bottom: 12px;">
-          📊 Update Chart
-        </button>
-      </div>
-      
-      <div id="chart-container" style="position: relative; background: linear-gradient(135deg, rgba(15, 23, 42, 0.8) 0%, rgba(30, 41, 59, 0.6) 100%); border-radius: 12px; padding: 15px; border: 1px solid rgba(100, 116, 139, 0.3);">
-        <canvas id="rate-chart" width="320" height="140" style="width: 100%; height: 140px; border-radius: 8px;"></canvas>
-        <div id="chart-loading" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #cbd5e1; font-size: 12px; display: none;">
-          📊 Loading chart data...
-        </div>
-      </div>
-      
-      <div class="chart-stats" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;">
-        <div style="background: rgba(30, 41, 59, 0.6); padding: 8px; border-radius: 6px; border: 1px solid rgba(100, 116, 139, 0.3);">
-          <div style="font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Current Rate</div>
-          <div id="current-rate" style="font-size: 13px; font-weight: 600; color: #22d3ee;">-</div>
-        </div>
-        <div style="background: rgba(30, 41, 59, 0.6); padding: 8px; border-radius: 6px; border: 1px solid rgba(100, 116, 139, 0.3);">
-          <div style="font-size: 10px; color: #94a3b8; margin-bottom: 2px;">30d Change</div>
-          <div id="rate-change" style="font-size: 13px; font-weight: 600; color: #10b981;">-</div>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Smart Shopping Assistant Section - New Feature v3.2 -->
-  <div class="section">
-    <div class="section-header">
-      <h3>🛒 Smart Shopping Assistant <span class="priority-badge priority-common">Common</span></h3>
-      <span class="section-toggle">▼</span>
-    </div>
-    <div class="section-content">
-      <div class="control-group">
-        <label for="shoppingAssistantEnabled" style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
-          <input type="checkbox" id="shoppingAssistantEnabled" style="margin: 0;" checked>
-          <span>Enable Smart Recommendations</span>
-        </label>
-        <p style="margin: 5px 0 0 0; font-size: 11px; color: #94a3b8;">
-          🛒 Get AI-powered shopping recommendations based on price history and trends
-        </p>
-      </div>
-      
-      <div class="recommendation-examples" style="margin-top: 12px; padding: 12px; background: rgba(30, 41, 59, 0.6); border-radius: 8px; border: 1px solid rgba(100, 116, 139, 0.3);">
-        <h4 style="margin: 0 0 8px 0; font-size: 12px; color: #e2e8f0;">Example Recommendations:</h4>
-        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 10px;">
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="font-size: 12px;">🛒</span>
-            <span style="color: #10b981;">Great Deal!</span>
-            <span style="color: #94a3b8;">15% below average price</span>
-          </div>
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="font-size: 12px;">⏰</span>
-            <span style="color: #f59e0b;">Consider Waiting</span>
-            <span style="color: #94a3b8;">20% above average price</span>
-          </div>
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="font-size: 12px;">💡</span>
-            <span style="color: #3b82f6;">Good Timing</span>
-            <span style="color: #94a3b8;">Favorable exchange rate</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Price Tracking Section - Common Use -->
-  <div class="section">
-    <div class="section-header">
-      <h3>📊 Price Tracking <span class="priority-badge priority-common">Common</span></h3>
-      <span class="section-toggle">▼</span>
-    </div>
-    <div class="section-content">
-      <div class="control-group">
-        <label for="priceTrackingEnabled" style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
-          <input type="checkbox" id="priceTrackingEnabled" style="margin: 0;">
-          <span>Enable Price Tracking</span>
-        </label>
-        <p style="margin: 5px 0 0 0; font-size: 11px; color: #666;">
-          📊 Click track buttons on converted prices to monitor price changes
-        </p>
-      </div>
-      
-      <div id="trackedPricesContainer" style="margin-top: 15px;">
-        <h4 style="margin: 0 0 10px 0; font-size: 13px; color: #333;">Tracked Prices:</h4>
-        <div id="trackedPricesList" style="max-height: 150px; overflow-y: auto;">
-          <p style="color: #666; font-size: 12px; margin: 0;">No prices being tracked yet</p>
-        </div>
-        <button id="clearTrackedPrices" class="control-button" style="margin-top: 10px; font-size: 11px; padding: 4px 8px;">
-          🗑️ Clear All Tracked Prices
-        </button>
-      </div>
-    </div>
-  </div>
 
-  <!-- Performance Dashboard Section - Advanced -->
-  <div class="section">
-    <div class="section-header">
-      <h3>⚡ Performance Monitor <span class="priority-badge priority-advanced">Advanced</span></h3>
-      <span class="section-toggle">▼</span>
-    </div>
-    <div class="section-content">
-      <div id="performance-stats" class="performance-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
-        <div class="stat-card" style="background: rgba(30, 41, 59, 0.6); padding: 8px; border-radius: 6px; border: 1px solid rgba(100, 116, 139, 0.3);">
-          <div style="font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Scans Performed</div>
-          <div id="scan-count" style="font-size: 14px; font-weight: 600; color: #22d3ee;">-</div>
-        </div>
-        <div class="stat-card" style="background: rgba(30, 41, 59, 0.6); padding: 8px; border-radius: 6px; border: 1px solid rgba(100, 116, 139, 0.3);">
-          <div style="font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Avg Scan Time</div>
-          <div id="avg-scan-time" style="font-size: 14px; font-weight: 600; color: #10b981;">-</div>
-        </div>
-        <div class="stat-card" style="background: rgba(30, 41, 59, 0.6); padding: 8px; border-radius: 6px; border: 1px solid rgba(100, 116, 139, 0.3);">
-          <div style="font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Conversions Made</div>
-          <div id="conversion-count" style="font-size: 14px; font-weight: 600; color: #f59e0b;">-</div>
-        </div>
-        <div class="stat-card" style="background: rgba(30, 41, 59, 0.6); padding: 8px; border-radius: 6px; border: 1px solid rgba(100, 116, 139, 0.3);">
-          <div style="font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Performance</div>
-          <div id="performance-rating" style="font-size: 14px; font-weight: 600; color: #10b981;">Excellent</div>
-        </div>
-      </div>
-      <button id="refresh-performance" style="width: 100%; padding: 6px 8px; background: linear-gradient(135deg, #374151, #4b5563); border: none; border-radius: 6px; color: #e5e7eb; font-size: 11px; cursor: pointer;">
-        🔄 Refresh Stats
-      </button>
-    </div>
-  </div>
+
+
+
+
 
   <!-- Currency Selection - Common Use -->
   <div class="section">
@@ -977,29 +841,7 @@
     </div>
   </div>
 
-  <!-- Rate Comparison Tool - Common Use -->
-  <div class="section">
-    <div class="section-header">
-      <h3>🧮 Rate Comparison <span class="priority-badge priority-common">Common</span></h3>
-      <span class="section-toggle">▼</span>
-    </div>
-    <div class="section-content">
-      <div class="amount-input-group">
-        <input type="number" id="comparisonAmount" placeholder="Enter amount in TRY" min="0" step="0.01">
-        <button id="calculateComparison" class="action-button">Calculate</button>
-      </div>
-      <div class="quick-amounts">
-        <button class="quick-amount-btn" data-amount="100">100 ₺</button>
-        <button class="quick-amount-btn" data-amount="500">500 ₺</button>
-        <button class="quick-amount-btn" data-amount="1000">1,000 ₺</button>
-        <button class="quick-amount-btn" data-amount="5000">5,000 ₺</button>
-        <button class="quick-amount-btn" data-amount="10000">10,000 ₺</button>
-      </div>
-      <div id="comparisonResults" class="comparison-results">
-        <!-- Comparison results will be displayed here -->
-      </div>
-    </div>
-  </div>
+
 
   <!-- Site-Specific Settings - Advanced -->
   <div class="section collapsed">
@@ -1173,8 +1015,6 @@
   </div>
   </div> <!-- /container -->
 
-  <!-- Provide a small i18n helper as a plain script so popup.js can use a global without bundling -->
-  <script src="../src/i18n.js"></script>
   <script src="popup.js"></script>
   <!-- Accessibility announcer for screen readers -->
   <div id="a11yAnnouncer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>

@@ -187,10 +187,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const resetRatesButton = document.getElementById('resetRates');
   const currentSiteToggle = document.getElementById('currentSiteEnabled');
   const currentSiteLabel = document.getElementById('currentSiteLabel');
-  const priceTrackingToggle = document.getElementById('priceTrackingEnabled');
-  const trackedPricesList = document.getElementById('trackedPricesList');
-  const clearTrackedPricesButton = document.getElementById('clearTrackedPrices');
-  const shoppingAssistantToggle = document.getElementById('shoppingAssistantEnabled');
+  // Remove unused element references
 
   // Initialize loading states immediately
   try {
@@ -259,11 +256,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (isCollapsed) {
       section.classList.remove('collapsed');
       header.setAttribute('aria-expanded', 'true');
-      announceToScreenReader(`${header.querySelector('h3').textContent} section expanded`);
+      console.log(`${header.querySelector('h3').textContent} section expanded`);
     } else {
       section.classList.add('collapsed');
       header.setAttribute('aria-expanded', 'false');
-      announceToScreenReader(`${header.querySelector('h3').textContent} section collapsed`);
+      console.log(`${header.querySelector('h3').textContent} section collapsed`);
     }
     
     // Save section states to storage
@@ -358,15 +355,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     return val;
   }
-  const comparisonAmountInput = document.getElementById('comparisonAmount');
-  const calculateComparisonButton = document.getElementById('calculateComparison');
-  const comparisonResultsDiv = document.getElementById('comparisonResults');
-  const quickAmountButtons = document.querySelectorAll('.quick-amount-btn');
-  const debugModeToggle = document.getElementById('debugMode');
-  const debugActions = document.getElementById('debugActions');
-  const highlightPricesButton = document.getElementById('highlightPrices');
-  const showParsingInfoButton = document.getElementById('showParsingInfo');
-  const clearHighlightsButton = document.getElementById('clearHighlights');
+  // Removed non-essential UI element references
 
   // Load current settings
   const settings = await chrome.storage.local.get([
@@ -397,8 +386,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Set toggle state
   enableToggle.checked = settings.convertili_enabled !== false;
   replaceToggle.checked = settings.convertili_replace_mode === true;
-  priceTrackingToggle.checked = settings.convertili_price_tracking !== false;
-  shoppingAssistantToggle.checked = settings.convertili_shopping_assistant !== false;
 
   // Show/hide replace mode info based on toggle state
   function updateReplaceModeInfo() {
@@ -969,69 +956,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // Show feedback to user
-    announceToScreenReader(
-      replaceToggle.checked 
-        ? 'Replace mode enabled. Prices will be replaced with target currency.'
-        : 'Replace mode disabled. Converted prices will be shown alongside original prices.'
-    );
+    console.log('Replace mode:', replaceToggle.checked ? 'enabled' : 'disabled');
   });
 
-  // Handle price tracking toggle
-  priceTrackingToggle.addEventListener('change', async () => {
-    await chrome.storage.sync.set({
-      convertili_price_tracking: priceTrackingToggle.checked
-    });
 
-    // Notify content scripts of the change
-    notifyContentScript('trackingToggled', { 
-      enabled: priceTrackingToggle.checked 
-    });
 
-    // Update tracked prices display
-    await loadTrackedPrices();
 
-    // Show feedback to user
-    announceToScreenReader(
-      priceTrackingToggle.checked 
-        ? 'Price tracking enabled. Click track buttons on converted prices to monitor changes.'
-        : 'Price tracking disabled.'
-    );
-  });
-
-    // Handle clear tracked prices button
-    clearTrackedPricesButton.addEventListener('click', async () => {
-      if (confirm('Are you sure you want to clear all tracked prices?')) {
-        await chrome.storage.local.set({ convertili_tracked_prices: {} });
-        await loadTrackedPrices();
-        announceToScreenReader('All tracked prices have been cleared.');
-      }
-    });
-
-    // Handle shopping assistant toggle
-    shoppingAssistantToggle.addEventListener('change', async () => {
-      await chrome.storage.sync.set({ 
-        convertili_shopping_assistant: shoppingAssistantToggle.checked 
-      });
-
-      // Notify content script
-      notifyContentScript('shoppingAssistantToggled', {
-        enabled: shoppingAssistantToggle.checked 
-      });
-
-      // Show feedback to user
-      announceToScreenReader(
-        shoppingAssistantToggle.checked 
-          ? 'Smart shopping assistant enabled. You will now receive AI-powered recommendations.'
-          : 'Smart shopping assistant disabled.'
-      );
-    });
-
-    // Performance monitoring
-    document.getElementById('refresh-performance').addEventListener('click', loadPerformanceStats);
-    
-    // Load performance stats initially
-    await loadPerformanceStats();  // Load tracked prices on popup open
-  await loadTrackedPrices();
 });
 
 function updateCurrencyListDisplay(currencies) {
@@ -1639,142 +1569,19 @@ function formatNumber(number, locale) {
   }
 }
 
-// Price Tracking Functions
-async function loadTrackedPrices() {
-  const trackedPricesList = document.getElementById('trackedPricesList');
-  if (!trackedPricesList) return;
-
-  try {
-    const result = await chrome.storage.local.get(['convertili_tracked_prices']);
-    const trackedPrices = result.convertili_tracked_prices || {};
-    
-    const priceEntries = Object.values(trackedPrices);
-    
-    if (priceEntries.length === 0) {
-      trackedPricesList.innerHTML = '<p style="color: #666; font-size: 12px; margin: 0;">No prices being tracked yet</p>';
-      return;
-    }
-
-    // Sort by most recent
-    priceEntries.sort((a, b) => b.timestamp - a.timestamp);
-    
-    trackedPricesList.innerHTML = '';
-    
-    priceEntries.forEach(item => {
-      const priceItem = document.createElement('div');
-      priceItem.style.cssText = `
-        background: #f8f9fa;
-        border: 1px solid #e9ecef;
-        border-radius: 6px;
-        padding: 8px;
-        margin-bottom: 8px;
-        font-size: 11px;
-      `;
-      
-      const productName = item.productInfo.name.substring(0, 40) + (item.productInfo.name.length > 40 ? '...' : '');
-      const currentConversions = Object.entries(item.conversions)
-        .map(([curr, amt]) => `${curr}: ${formatCurrency(amt, curr)}`)
-        .join(', ');
-      
-      const lastUpdate = new Date(item.timestamp).toLocaleDateString();
-      
-      priceItem.innerHTML = `
-        <div style="font-weight: bold; color: #333; margin-bottom: 4px;">${productName}</div>
-        <div style="color: #666; margin-bottom: 4px;">Original: ${formatCurrency(item.originalPrice, 'TRY')}</div>
-        <div style="color: #555; margin-bottom: 4px;">Converted: ${currentConversions}</div>
-        <div style="color: #888; font-size: 10px;">Last update: ${lastUpdate}</div>
-        <button onclick="openTrackedPriceUrl('${item.url}')" style="
-          background: #007bff; color: white; border: none; border-radius: 3px; 
-          padding: 2px 6px; font-size: 10px; cursor: pointer; margin-top: 4px;
-        ">View Page</button>
-        <button onclick="removeTrackedPrice('${item.id}')" style="
-          background: #dc3545; color: white; border: none; border-radius: 3px; 
-          padding: 2px 6px; font-size: 10px; cursor: pointer; margin-left: 4px;
-        ">Remove</button>
-      `;
-      
-      trackedPricesList.appendChild(priceItem);
-    });
-    
-  } catch (error) {
-    console.error('Error loading tracked prices:', error);
-    trackedPricesList.innerHTML = '<p style="color: #dc3545; font-size: 12px; margin: 0;">Error loading tracked prices</p>';
-  }
-}
-
-async function removeTrackedPrice(priceId) {
-  try {
-    const result = await chrome.storage.local.get(['convertili_tracked_prices']);
-    const trackedPrices = result.convertili_tracked_prices || {};
-    
-    delete trackedPrices[priceId];
-    
-    await chrome.storage.local.set({ convertili_tracked_prices: trackedPrices });
-    await loadTrackedPrices();
-    
-    announceToScreenReader('Tracked price removed.');
-  } catch (error) {
-    console.error('Error removing tracked price:', error);
-  }
-}
-
-function openTrackedPriceUrl(url) {
-  chrome.tabs.create({ url: url });
-}
-
-async function loadPerformanceStats() {
-  try {
-    // Get performance data from content script
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    
-    if (tab) {
-      chrome.tabs.sendMessage(tab.id, { action: 'getPerformanceStats' }, (response) => {
-        if (response && response.success) {
-          updatePerformanceDisplay(response.stats);
-        } else {
-          // Show default values if no stats available
-          updatePerformanceDisplay({
-            scanCount: 0,
-            conversionCount: 0,
-            avgScanTime: 0,
-            lastScanTime: 0
-          });
-        }
-      });
-    }
-  } catch (error) {
-    console.error('Error loading performance stats:', error);
-  }
-}
-
-function updatePerformanceDisplay(stats) {
-  const scanCountEl = document.getElementById('scan-count');
-  const avgScanTimeEl = document.getElementById('avg-scan-time');
-  const conversionCountEl = document.getElementById('conversion-count');
-  const performanceRatingEl = document.getElementById('performance-rating');
+// Helper function to format currency for display
+function formatCurrency(amount, currency) {
+  const symbols = {
+    'EUR': '€', 'USD': '$', 'TND': 'د.ت', 'GBP': '£',
+    'CHF': 'CHF', 'CAD': 'CA$', 'AUD': 'AU$', 'JPY': '¥', 'TRY': '₺'
+  };
   
-  if (scanCountEl) scanCountEl.textContent = stats.scanCount || 0;
-  if (avgScanTimeEl) avgScanTimeEl.textContent = stats.avgScanTime ? `${stats.avgScanTime.toFixed(1)}ms` : '0ms';
-  if (conversionCountEl) conversionCountEl.textContent = stats.conversionCount || 0;
-  
-  // Calculate performance rating
-  if (performanceRatingEl) {
-    const avgTime = stats.avgScanTime || 0;
-    let rating = 'Excellent';
-    let color = '#10b981';
-    
-    if (avgTime > 100) {
-      rating = 'Needs Optimization';
-      color = '#ef4444';
-    } else if (avgTime > 50) {
-      rating = 'Good';
-      color = '#f59e0b';
-    } else if (avgTime > 25) {
-      rating = 'Very Good';
-      color = '#22d3ee';
-    }
-    
-    performanceRatingEl.textContent = rating;
-    performanceRatingEl.style.color = color;
+  if (currency === 'JPY') {
+    return `${Math.round(amount)} ${symbols[currency] || currency}`;
   }
+  
+  return `${amount.toFixed(2)} ${symbols[currency] || currency}`;
 }
+
+// Initialize script on load
+console.log('Convertili popup script loaded successfully');
