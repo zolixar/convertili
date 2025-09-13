@@ -1,22 +1,18 @@
 {
   "manifest_version": 3,
-  "name": "Convertili - Turkish Lira Price Converter",
-  "version": "3.2.0",
-  "description": "Advanced Turkish Lira converter with dark glass-morphism interface, smart price tracking, historical charts, and multi-currency conversion",
+  "name": "Convertili - Simple Currency Converter",
+  "version": "1.0.0",
+  "description": "Convert Turkish Lira prices to other currencies",
   "permissions": [
     "storage",
-    "activeTab",
-    "notifications",
-    "alarms"
+    "activeTab"
   ],
   "host_permissions": [
     "*://*.tr/*",
     "*://*.trendyol.com/*",
     "*://*.akakce.com/*",
     "*://*.sahibinden.com/*",
-    "https://api.exchangerate-api.com/*",
-    "https://api.fixer.io/*",
-    "https://openexchangerates.org/*"
+    "https://api.exchangerate-api.com/*"
   ],
   "content_scripts": [
     {

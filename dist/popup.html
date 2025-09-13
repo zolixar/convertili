@@ -2,82 +2,158 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Convertili - Currency Converter</title>
-  <link rel="stylesheet" href="styles.css">
+  <title>Convertili - Simple Currency Converter</title>
+  <style>
+    body {
+      width: 300px;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+      background: #f5f5f5;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .header h1 {
+      margin: 0;
+      color: #333;
+      font-size: 18px;
+    }
+    .section {
+      margin-bottom: 20px;
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .ios-toggle {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 24px;
+    }
+    .ios-toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      border-radius: 24px;
+      transition: .4s;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      border-radius: 50%;
+      transition: .4s;
+    }
+    input:checked + .slider {
+      background-color: #007acc;
+    }
+    input:checked + .slider:before {
+      transform: translateX(26px);
+    }
+    .currency-checkboxes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 10px 0;
+    }
+    .currency-option {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .currency-option input {
+      margin-right: 8px;
+    }
+    .currency-warning {
+      color: #ff6b6b;
+      font-size: 12px;
+      display: none;
+    }
+    .exchange-rates {
+      font-size: 14px;
+    }
+    .rate-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .rate-item:last-child {
+      border-bottom: none;
+    }
+  </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <h1>💱 Convertili</h1>
-      <p>Currency Converter</p>
+  <div class="header">
+    <h1>💱 Convertili</h1>
+  </div>
+
+  <div class="section">
+    <div class="toggle-row">
+      <span>Enable Conversion</span>
+      <label class="ios-toggle">
+        <input type="checkbox" id="enableToggle" checked>
+        <span class="slider"></span>
+      </label>
     </div>
+  </div>
 
-    <!-- Enable/Disable iOS Toggle -->
-    <div class="section">
-      <div class="toggle-row">
-        <span class="toggle-label">Enable Conversion</span>
-        <label class="ios-toggle">
-          <input type="checkbox" id="enableToggle" checked>
-          <span class="slider"></span>
-        </label>
-      </div>
+  <div class="section">
+    <h3>Target Currencies</h3>
+    <div class="currency-checkboxes">
+      <label class="currency-option">
+        <input type="checkbox" class="currency-checkbox" value="EUR" checked>
+        <span>��🇺 EUR</span>
+      </label>
+      <label class="currency-option">
+        <input type="checkbox" class="currency-checkbox" value="USD" checked>
+        <span>🇺🇸 USD</span>
+      </label>
+      <label class="currency-option">
+        <input type="checkbox" class="currency-checkbox" value="TND" checked>
+        <span>🇹🇳 TND</span>
+      </label>
     </div>
-
-    <!-- Currency Selection -->
-    <div class="section">
-      <h3>💰 Target Currencies</h3>
-      <p class="info-text">Select up to 3 currencies to display:</p>
-      
-      <div class="currency-checkboxes">
-        <label class="currency-option">
-          <input type="checkbox" class="currency-checkbox" value="EUR">
-          <span>🇪🇺 EUR</span>
-        </label>
-        <label class="currency-option">
-          <input type="checkbox" class="currency-checkbox" value="USD">
-          <span>🇺🇸 USD</span>
-        </label>
-        <label class="currency-option">
-          <input type="checkbox" class="currency-checkbox" value="TND">
-          <span>🇹🇳 TND</span>
-        </label>
-        <label class="currency-option">
-          <input type="checkbox" class="currency-checkbox" value="GBP">
-          <span>🇬🇧 GBP</span>
-        </label>
-        <label class="currency-option">
-          <input type="checkbox" class="currency-checkbox" value="CHF">
-          <span>🇨🇭 CHF</span>
-        </label>
-        <label class="currency-option">
-          <input type="checkbox" class="currency-checkbox" value="CAD">
-          <span>🇨🇦 CAD</span>
-        </label>
-        <label class="currency-option">
-          <input type="checkbox" class="currency-checkbox" value="AUD">
-          <span>🇦🇺 AUD</span>
-        </label>
-        <label class="currency-option">
-          <input type="checkbox" class="currency-checkbox" value="JPY">
-          <span>🇯🇵 JPY</span>
-        </label>
-      </div>
-      
-      <div id="currencyWarning" class="currency-warning">
-        ⚠️ Maximum 3 currencies can be selected
-      </div>
-
-      <!-- Apply Button -->
-      <button id="applyButton" class="apply-button">
-        <span>Apply Changes</span>
-      </button>
+    <div id="currencyWarning" class="currency-warning">
+      Maximum 3 currencies allowed
     </div>
+  </div>
 
-    <!-- Currency Equivalences -->
-    <div class="section">
-      <h3>📊 Exchange Rates</h3>
-      <div id="exchangeRates" class="exchange-rates">
-        <div class="loading">Loading rates...</div>
+  <div class="section">
+    <h3>Exchange Rates</h3>
+    <div id="exchangeRates" class="exchange-rates">
+      <div class="rate-item">
+        <span>1 EUR</span>
+        <span>32.50 TRY</span>
+      </div>
+      <div class="rate-item">
+        <span>1 USD</span>
+        <span>29.80 TRY</span>
+      </div>
+      <div class="rate-item">
+        <span>1 TND</span>
+        <span>9.65 TRY</span>
       </div>
     </div>
   </div>
