@@ -1,13 +1,14 @@
 # Convertili - Simple Currency Converter 💱
 
-A lightweight Chrome extension that automatically converts Turkish Lira (TRY) prices to other currencies while browsing Turkish websites.
+A lightweight Chrome extension that automatically converts Turkish Lira (TRY) prices to other currencies while browsing Turkish websites. Features a beautiful dark glass-morphism popup interface and clean price conversions.
 
 ## ✨ Features
 
 - **Automatic Price Detection**: Detects Turkish Lira prices on websites and shows conversions
 - **Multi-Currency Support**: Convert to EUR, USD, and TND simultaneously  
-- **Real-time Exchange Rates**: Fetches current exchange rates with 1-hour caching
-- **Simple Interface**: Clean popup with easy enable/disable toggle
+- **Real-time Exchange Rates**: Fetches current exchange rates with 1-hour caching from exchangerate-api.com
+- **Dark Glass Interface**: Beautiful dark theme with glass-morphism effects and smooth animations
+- **Clean Price Display**: Simple red italic text conversions without boxes or backgrounds
 - **Lightweight**: Minimal resource usage with efficient price scanning
 
 ## 🚀 Installation
@@ -28,7 +29,7 @@ A lightweight Chrome extension that automatically converts Turkish Lira (TRY) pr
 
 ### Example
 - Original: `1.299,99 ₺`
-- With conversion: `1.299,99 ₺ [40.00 EUR | 43.62 USD | 134.71 TND]`
+- With conversion: `1.299,99 ₺` *40.00 EUR | 43.62 USD | 134.71 TND* (in red italic text)
 
 ## 🔧 Technical Details
 
@@ -46,17 +47,34 @@ dist/
 
 ### Key Features
 - **Manifest V3**: Modern Chrome extension architecture
-- **Efficient Scanning**: Uses TreeWalker for fast DOM traversal
+- **Efficient Scanning**: Uses TreeWalker for fast DOM traversal  
 - **Smart Caching**: 1-hour cache for exchange rates
 - **Regex Patterns**: Comprehensive Turkish price format detection
 - **WeakSet Tracking**: Prevents duplicate processing of elements
+- **Glass-morphism UI**: Dark theme with backdrop blur and glass effects
+- **Clean Conversions**: Red italic text without boxes or backgrounds
 
 ### Exchange Rate API
-- Primary: `api.exchangerate-api.com`
+- Primary: `api.exchangerate-api.com` with automatic fetching
 - Fallback: Uses default rates if API unavailable
-- Cache: 1 hour local storage caching
+- Cache: 1 hour local storage caching with smart refresh
+- Error Handling: Graceful fallback to default rates
 
-## 🌍 Supported Sites
+## � Visual Design
+
+### Dark Glass-Morphism Popup
+- **Modern Dark Theme**: Deep blue gradient background with glass effects
+- **Backdrop Blur**: Beautiful translucent sections with blur effects
+- **Smooth Animations**: Glass toggle switches and hover transitions
+- **Premium Feel**: Subtle shadows, borders, and gradients
+
+### Clean Price Conversions
+- **Red Italic Text**: Simple, clean conversion display
+- **No Boxes**: Removed backgrounds and borders for minimal look  
+- **Hover Effects**: Subtle color changes on interaction
+- **High Contrast**: Easy to distinguish from original prices
+
+## �🌍 Supported Sites
 
 Works on all Turkish websites (`.tr` domains) including:
 - Trendyol.com
@@ -66,9 +84,11 @@ Works on all Turkish websites (`.tr` domains) including:
 
 ## ⚙️ Settings
 
-- **Enable/Disable**: Toggle conversion on/off
-- **Currency Selection**: Choose EUR, USD, and/or TND
+- **Enable/Disable**: Sleek glass toggle to turn conversion on/off
+- **Currency Selection**: Choose EUR, USD, and/or TND with flag indicators
+- **Dark Glass Interface**: Beautiful backdrop blur with smooth animations
 - **Automatic Updates**: Settings sync across Chrome instances
+- **Real-time Rates**: Live exchange rates with visual indicators
 
 ## 🔒 Permissions
 
@@ -87,8 +107,9 @@ Works on all Turkish websites (`.tr` domains) including:
 The extension uses:
 - **Vanilla JavaScript**: No external dependencies
 - **Chrome Extension API**: Storage, tabs, runtime
-- **CSS**: Simple styling for conversion display
-- **Regex**: Turkish price pattern matching
+- **CSS3**: Glass-morphism effects with backdrop-filter and gradients
+- **Regex**: Advanced Turkish price pattern matching
+- **Modern UI**: Dark theme with smooth animations and transitions
 
 ## 🐛 Troubleshooting
 
@@ -114,9 +135,10 @@ MIT License - see LICENSE file for details
 
 ---
 
-**Version**: 1.0.0 (Simplified)  
-**Size**: ~15KB total  
-**Performance**: Minimal resource usage  
-**Compatibility**: All modern browsers
+**Version**: 1.0.0 (Refined)  
+**Size**: ~12KB total  
+**Performance**: Minimal resource usage with smart caching  
+**Design**: Dark glass-morphism with modern aesthetics  
+**Compatibility**: All modern browsers supporting backdrop-filter
 
-Enjoy simple and fast currency conversion while shopping on Turkish websites! 🛍️
+Enjoy beautiful and fast currency conversion while shopping on Turkish websites! 🛍️✨

@@ -1,18 +1,15 @@
-/* Simple Convertili Styles */
+/* Simple Convertili Styles - Plain Red Text */
 .convertili-conversion {
-  color: #007acc !important;
+  color: #e74c3c !important;
   font-size: 0.9em !important;
-  font-weight: normal !important;
-  margin-left: 5px !important;
+  font-weight: 500 !important;
+  margin-left: 8px !important;
   display: inline !important;
-  background: rgba(0, 122, 204, 0.1) !important;
-  padding: 2px 6px !important;
-  border-radius: 4px !important;
-  border: 1px solid rgba(0, 122, 204, 0.3) !important;
+  font-style: italic !important;
 }
 
 .convertili-conversion:hover {
-  background: rgba(0, 122, 204, 0.2) !important;
+  color: #c0392b !important;
 }
 
 /* Ensure compatibility with various sites */
@@ -20,4 +17,5 @@
   color: inherit !important;
   font-size: inherit !important;
   font-weight: inherit !important;
+  font-style: inherit !important;
 }

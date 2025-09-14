@@ -21,8 +21,45 @@ class SimpleCurrencyConverter {
       const settings = await chrome.storage.sync.get(['convertili_enabled', 'convertili_currencies']);
       this.isEnabled = settings.convertili_enabled !== false;
       this.targetCurrencies = settings.convertili_currencies || ['EUR', 'USD', 'TND'];
+      
+      // Load exchange rates
+      await this.loadExchangeRates();
     } catch (error) {
       console.error('Convertili: Error loading settings:', error);
+    }
+  }
+
+  async loadExchangeRates() {
+    try {
+      // Try to get cached rates first
+      const cached = await chrome.storage.local.get(['convertili_rates', 'convertili_cache_time']);
+      const now = Date.now();
+      
+      if (cached.convertili_rates && cached.convertili_cache_time && 
+          (now - cached.convertili_cache_time) < 3600000) { // 1 hour cache
+        this.exchangeRates = cached.convertili_rates;
+        return;
+      }
+
+      // Fetch new rates
+      const response = await fetch('https://api.exchangerate-api.com/v4/latest/TRY');
+      if (response.ok) {
+        const data = await response.json();
+        this.exchangeRates = {
+          EUR: 1 / data.rates.EUR,
+          USD: 1 / data.rates.USD,
+          TND: 1 / data.rates.TND
+        };
+        
+        // Cache the rates
+        await chrome.storage.local.set({
+          convertili_rates: this.exchangeRates,
+          convertili_cache_time: now
+        });
+      }
+    } catch (error) {
+      console.error('Convertili: Error loading exchange rates:', error);
+      // Keep default rates if API fails
     }
   }
 
@@ -74,7 +111,7 @@ class SimpleCurrencyConverter {
       const convertedAmount = price / this.exchangeRates[currency];
       return convertedAmount.toFixed(2) + ' ' + currency;
     }).join(' | ');
-    return originalPrice + ' <span class="convertili-conversion" style="color: #007acc; font-size: 0.9em;">[' + conversions + ']</span>';
+    return originalPrice + ' <span class="convertili-conversion">' + conversions + '</span>';
   }
 }
 
