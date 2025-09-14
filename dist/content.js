@@ -240,12 +240,13 @@ class SimpleCurrencyConverter {
       const textNodes = [];
       let node;
       let count = 0;
-      while (node = walker.nextNode() && count < 1000) { // Limit to prevent performance issues
+      while ((node = walker.nextNode()) && count < 1000) { // Fixed the condition
         if (node.textContent && node.textContent.trim()) {
           textNodes.push(node);
           count++;
         }
       }
+      console.log('Convertili: Found', textNodes.length, 'text nodes to scan');
       return textNodes;
     } catch (error) {
       console.error('Convertili: Error getting text nodes:', error);
