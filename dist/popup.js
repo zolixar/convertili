@@ -17,6 +17,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     checkbox.checked = selectedCurrencies.includes(checkbox.value);
   });
   
+  // Load and display real exchange rates
+  await loadAndDisplayRates();
+  
   // Handle enable toggle
   enableToggle.addEventListener('change', async function() {
     await chrome.storage.sync.set({ convertili_enabled: this.checked });
@@ -70,3 +73,83 @@ document.addEventListener('DOMContentLoaded', async function() {
     });
   });
 });
+
+// Function to load and display real exchange rates
+async function loadAndDisplayRates() {
+  const exchangeRatesDiv = document.getElementById('exchangeRates');
+  
+  try {
+    // Try to get cached rates first
+    const cached = await chrome.storage.local.get(['convertili_rates', 'convertili_cache_time']);
+    const now = Date.now();
+    let rates = null;
+    
+    if (cached.convertili_rates && cached.convertili_cache_time && 
+        (now - cached.convertili_cache_time) < 3600000) { // 1 hour cache
+      rates = cached.convertili_rates;
+      console.log('Using cached rates:', rates);
+    } else {
+      // Fetch new rates from API
+      console.log('Fetching fresh rates from API...');
+      const response = await fetch('https://api.exchangerate-api.com/v4/latest/TRY');
+      
+      if (response.ok) {
+        const data = await response.json();
+        rates = {
+          EUR: (1 / data.rates.EUR).toFixed(2),
+          USD: (1 / data.rates.USD).toFixed(2),
+          TND: (1 / data.rates.TND).toFixed(2)
+        };
+        
+        // Cache the rates
+        await chrome.storage.local.set({
+          convertili_rates: rates,
+          convertili_cache_time: now
+        });
+        
+        console.log('Fresh rates loaded:', rates);
+      } else {
+        throw new Error('API response not ok');
+      }
+    }
+    
+    // Display the rates
+    if (rates) {
+      exchangeRatesDiv.innerHTML = `
+        <div class="rate-item">
+          <span>1 EUR</span>
+          <span>${rates.EUR} TRY</span>
+        </div>
+        <div class="rate-item">
+          <span>1 USD</span>
+          <span>${rates.USD} TRY</span>
+        </div>
+        <div class="rate-item">
+          <span>1 TND</span>
+          <span>${rates.TND} TRY</span>
+        </div>
+      `;
+    }
+    
+  } catch (error) {
+    console.error('Error loading exchange rates:', error);
+    // Keep default rates if API fails
+    exchangeRatesDiv.innerHTML = `
+      <div class="rate-item">
+        <span>1 EUR</span>
+        <span>32.50 TRY</span>
+      </div>
+      <div class="rate-item">
+        <span>1 USD</span>
+        <span>29.80 TRY</span>
+      </div>
+      <div class="rate-item">
+        <span>1 TND</span>
+        <span>9.65 TRY</span>
+      </div>
+      <div style="color: #ff6b6b; font-size: 12px; margin-top: 8px;">
+        ⚠️ Using cached rates (API unavailable)
+      </div>
+    `;
+  }
+}

@@ -1,6 +1,6 @@
-/* Simple Convertili Styles - Plain Red Text */
+/* Simple Convertili Styles - Silver Text */
 .convertili-conversion {
-  color: #e74c3c !important;
+  color: #c0c0c0 !important;
   font-size: 0.9em !important;
   font-weight: 500 !important;
   margin-left: 8px !important;
@@ -9,7 +9,7 @@
 }
 
 .convertili-conversion:hover {
-  color: #c0392b !important;
+  color: #ffffff !important;
 }
 
 /* Ensure compatibility with various sites */
