@@ -1,21 +1,21 @@
-/* Simple Convertili Styles - High Contrast */
+/* Simple Convertili Styles - Black Text No Shadow */
 .convertili-conversion {
-  color: #ff4444 !important;
-  background-color: rgba(0, 0, 0, 0.8) !important;
+  color: #000000 !important;
+  background-color: transparent !important;
   font-size: 0.85em !important;
   font-weight: 600 !important;
   margin-left: 6px !important;
-  padding: 2px 6px !important;
-  border-radius: 3px !important;
+  padding: 0 !important;
   display: inline !important;
   font-style: normal !important;
   text-shadow: none !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+  border: none !important;
+  white-space: nowrap !important;
 }
 
 .convertili-conversion:hover {
-  color: #ff6666 !important;
-  background-color: rgba(0, 0, 0, 0.9) !important;
+  color: #333333 !important;
+  text-shadow: none !important;
 }
 
 /* Ensure compatibility with various sites */

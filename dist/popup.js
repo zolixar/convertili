@@ -98,7 +98,9 @@ async function loadAndDisplayRates() {
         rates = {
           EUR: (1 / data.rates.EUR).toFixed(2),
           USD: (1 / data.rates.USD).toFixed(2),
-          TND: (1 / data.rates.TND).toFixed(2)
+          TND: (1 / data.rates.TND).toFixed(2),
+          EUR_TO_TND: (data.rates.EUR / data.rates.TND).toFixed(2),
+          USD_TO_TND: (data.rates.USD / data.rates.TND).toFixed(2)
         };
         
         // Cache the rates
@@ -128,6 +130,14 @@ async function loadAndDisplayRates() {
           <span>1 TND</span>
           <span>${rates.TND} TRY</span>
         </div>
+        <div class="rate-item">
+          <span>1 EUR</span>
+          <span>${rates.EUR_TO_TND || '3.37'} TND</span>
+        </div>
+        <div class="rate-item">
+          <span>1 USD</span>
+          <span>${rates.USD_TO_TND || '2.88'} TND</span>
+        </div>
       `;
     }
     
@@ -146,6 +156,14 @@ async function loadAndDisplayRates() {
       <div class="rate-item">
         <span>1 TND</span>
         <span>9.65 TRY</span>
+      </div>
+      <div class="rate-item">
+        <span>1 EUR</span>
+        <span>3.37 TND</span>
+      </div>
+      <div class="rate-item">
+        <span>1 USD</span>
+        <span>2.88 TND</span>
       </div>
       <div style="color: #ff6b6b; font-size: 12px; margin-top: 8px;">
         ⚠️ Using cached rates (API unavailable)
