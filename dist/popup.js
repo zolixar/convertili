@@ -99,8 +99,8 @@ async function loadAndDisplayRates() {
           EUR: (1 / data.rates.EUR).toFixed(2),
           USD: (1 / data.rates.USD).toFixed(2),
           TND: (1 / data.rates.TND).toFixed(2),
-          EUR_TO_TND: (data.rates.EUR / data.rates.TND).toFixed(2),
-          USD_TO_TND: (data.rates.USD / data.rates.TND).toFixed(2)
+          EUR_TO_TND: (data.rates.TND / data.rates.EUR).toFixed(2),
+          USD_TO_TND: (data.rates.TND / data.rates.USD).toFixed(2)
         };
         
         // Cache the rates
