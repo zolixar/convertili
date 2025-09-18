@@ -1,6 +1,4 @@
-// Simple Convertili Content Script
-console.log('Convertili: Simple converter loading...');
-
+// High-Performance Convertili Content Script
 class SimpleCurrencyConverter {
   constructor() {
     // Default rates - will be replaced by API data
@@ -8,24 +6,45 @@ class SimpleCurrencyConverter {
       EUR: 32.50, 
       USD: 29.80, 
       TND: 9.65,
-      TND_TO_EUR: 0.31, // 1 TND = 0.31 EUR (approximate)
-      TND_TO_USD: 0.34  // 1 TND = 0.34 USD (approximate)
+      TND_TO_EUR: 0.31,
+      TND_TO_USD: 0.34
     };
     this.targetCurrencies = ['EUR', 'USD', 'TND'];
     this.isEnabled = true;
     this.processedElements = new WeakSet();
+    this.processedURLs = new Set();
+    this.scanCount = 0;
+    this.maxScans = 3; // Limit total scans per page
+    
+    // Pre-compile regex patterns for better performance
+    this.tlRegex = /(\d{1,3}(?:\.\d{3})*(?:,\d{2})?|\d{3,4}(?:,\d{1,2})?|\d+)\s*(?:TL|₺)/gi;
+    this.tndRegex = /(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?|\d+\.\d{1,2})\s*TND/gi;
+    
+    // Pre-compile skip patterns
+    this.skipPatterns = [
+      /taksit|aylık|sigorta|garanti|kredi|bonus|puan|kargo|peşin|vade/i,
+      /\d+\s*x\s*\d+|\d+\s*(soru|cevap|adet|stok|gün|ay|yıl|kişi)/i,
+      /\d{2}:\d{2}|bugün\s*\d+|güncelleme|takip|ml/i,
+      /son\s*\d+/i
+    ];
+    
     this.init();
   }
 
   async init() {
     try {
+      // Check if we've already processed this URL
+      const currentURL = location.href;
+      if (this.processedURLs.has(currentURL)) return;
+      this.processedURLs.add(currentURL);
+      
       await this.loadSettings();
       if (this.isEnabled) {
-        // Delay conversion start to allow page to load
-        setTimeout(() => this.startConversion(), 1000);
+        // Single optimized scan with intelligent timing
+        this.startConversion();
       }
     } catch (error) {
-      console.error('Convertili: Initialization error:', error);
+      // Silent error handling for performance
     }
   }
 
@@ -44,31 +63,27 @@ class SimpleCurrencyConverter {
 
   async loadExchangeRates() {
     try {
-      // Try to get cached rates first
       const cached = await chrome.storage.local.get(['convertili_rates', 'convertili_cache_time']);
       const now = Date.now();
       
       if (cached.convertili_rates && cached.convertili_cache_time && 
-          (now - cached.convertili_cache_time) < 3600000) { // 1 hour cache
+          (now - cached.convertili_cache_time) < 3600000) {
         this.exchangeRates = cached.convertili_rates;
-        console.log('Convertili: Using cached rates:', this.exchangeRates);
         return;
       }
 
-      // Fetch new rates asynchronously to avoid blocking page load
+      // Non-blocking API fetch
       this.fetchRatesAsync();
       
     } catch (error) {
-      console.error('Convertili: Error loading exchange rates:', error);
-      // Keep default rates if API fails
+      // Silent fallback to default rates
     }
   }
 
   async fetchRatesAsync() {
     try {
-      // Use a timeout to prevent hanging
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+      const timeoutId = setTimeout(() => controller.abort(), 3000);
       
       const response = await fetch('https://api.exchangerate-api.com/v4/latest/TRY', {
         signal: controller.signal
@@ -78,144 +93,159 @@ class SimpleCurrencyConverter {
       
       if (response.ok) {
         const data = await response.json();
-        console.log('Convertili: Raw API data:', data.rates);
         
         this.exchangeRates = {
-          // TL to other currencies (1 EUR = X TL, 1 USD = X TL, etc.)
           EUR: parseFloat((1 / data.rates.EUR).toFixed(2)),
           USD: parseFloat((1 / data.rates.USD).toFixed(2)),
           TND: parseFloat((1 / data.rates.TND).toFixed(2)),
-          // TND to other currencies (when converting TND prices)
           TND_TO_EUR: parseFloat((data.rates.TND / data.rates.EUR).toFixed(4)),
           TND_TO_USD: parseFloat((data.rates.TND / data.rates.USD).toFixed(4))
         };
         
-        console.log('Convertili: Calculated exchange rates:', this.exchangeRates);
-        
-        // Cache the rates
         await chrome.storage.local.set({
           convertili_rates: this.exchangeRates,
           convertili_cache_time: Date.now()
         });
-        
-        console.log('Convertili: Fresh rates loaded and cached');
       }
     } catch (error) {
-      console.error('Convertili: Error fetching fresh rates:', error);
-      // Continue with default/cached rates
+      // Silent error handling
     }
   }
 
   startConversion() {
     try {
-      // Initial scan with delay
-      setTimeout(() => this.scanAndConvert(), 500);
-      
-      // Additional scans to catch dynamically loaded Akakce content
-      setTimeout(() => this.scanAndConvert(), 2000);  // 2 seconds for astro-island loading
-      setTimeout(() => this.scanAndConvert(), 4000);  // 4 seconds for slow content
-      
-      // Throttled mutation observer to avoid performance issues
-      let timeoutId = null;
-      const observer = new MutationObserver((mutations) => {
-        // Check if any mutations involve astro-island or price-related elements
-        const hasRelevantChanges = mutations.some(mutation => {
-          if (mutation.type === 'childList') {
-            return Array.from(mutation.addedNodes).some(node => {
-              if (node.nodeType === Node.ELEMENT_NODE) {
-                return node.tagName === 'ASTRO-ISLAND' || 
-                       node.classList.contains('pt_v8') || 
-                       node.classList.contains('pb_v8') ||
-                       node.querySelector && (
-                         node.querySelector('.pt_v8') || 
-                         node.querySelector('.pb_v8') ||
-                         node.querySelector('astro-island')
-                       );
-              }
-              return false;
-            });
-          }
-          return false;
-        });
-        
-        if (hasRelevantChanges) {
-          console.log('Convertili: Relevant DOM changes detected, rescanning...');
-          if (timeoutId) clearTimeout(timeoutId);
-          timeoutId = setTimeout(() => this.scanAndConvert(), 1000); // 1 second throttle
+      // Smart timing based on page state
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => this.performScan());
+      } else {
+        // Use requestIdleCallback for better performance
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(() => this.performScan(), { timeout: 2000 });
+        } else {
+          setTimeout(() => this.performScan(), 300);
         }
-      });
-      
-      // Only observe if document.body exists
-      if (document.body) {
-        observer.observe(document.body, { 
-          childList: true, 
-          subtree: true,
-          characterData: false, // Don't observe text changes
-          attributes: false     // Don't observe attribute changes
-        });
       }
+      
+      // Lightweight mutation observer for dynamic content
+      this.setupMutationObserver();
+      
     } catch (error) {
-      console.error('Convertili: Error starting conversion:', error);
+      console.error('Convertili: Conversion error:', error);
     }
   }
 
-  scanAndConvert() {
-    try {
-      // Safety check
-      if (!document.body || !this.isEnabled) return;
+  setupMutationObserver() {
+    let timeoutId = null;
+    const observer = new MutationObserver((mutations) => {
+      if (this.scanCount >= this.maxScans) return;
       
-      // First, specifically look for Akakce price elements that might have been missed
-      this.scanSpecificElements();
+      // Fast check for relevant changes
+      const hasRelevantChanges = mutations.some(mutation => 
+        mutation.addedNodes.length > 0 && 
+        Array.from(mutation.addedNodes).some(node => 
+          node.nodeType === Node.ELEMENT_NODE && (
+            node.tagName === 'ASTRO-ISLAND' || 
+            node.classList?.contains('pt_v8') || 
+            node.classList?.contains('pb_v8')
+          )
+        )
+      );
       
-      const textNodes = this.getTextNodes();
-      let processedCount = 0;
-      let skippedCount = 0;
-      
-      console.log('Convertili: Starting scan with', textNodes.length, 'text nodes');
-      
-      textNodes.forEach(node => {
-        try {
-          if (this.processedElements.has(node)) return;
-          
-          const originalText = node.textContent;
-          if (!originalText || originalText.length > 1000) return; // Skip very long text
-          
-          // Skip installment, insurance, and other unwanted prices
-          if (this.shouldSkipText(originalText)) {
-            console.log('Convertili: Skipping text pattern:', originalText.substring(0, 50));
-            skippedCount++;
-            return;
-          }
-          
-          let converted = false;
-          
-          // Check for TL prices
-          if (this.processTLPrices(node, originalText)) {
-            converted = true;
-            processedCount++;
-          }
-          
-          // Check for TND prices
-          if (this.processTNDPrices(node, originalText)) {
-            converted = true;
-            processedCount++;
-          }
-          
-          if (!converted && (/TL|₺|TND/i.test(originalText))) {
-            console.log('Convertili: Currency text not converted:', originalText.substring(0, 100));
-          }
-          
-          this.processedElements.add(node);
-          
-        } catch (error) {
-          console.error('Convertili: Error processing node:', error);
-        }
+      if (hasRelevantChanges) {
+        if (timeoutId) clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => this.performQuickScan(), 800);
+      }
+    });
+    
+    if (document.body) {
+      observer.observe(document.body, { 
+        childList: true, 
+        subtree: true,
+        characterData: false,
+        attributes: false
       });
+    }
+  }
+
+  performScan() {
+    if (!document.body || !this.isEnabled || this.scanCount >= this.maxScans) return;
+    this.scanCount++;
+    
+    try {
+      // Direct element targeting first (fastest)
+      this.scanPriceElements();
       
-      console.log('Convertili: Scan complete - Converted:', processedCount, 'Skipped:', skippedCount);
+      // Then general text scan (limited)
+      this.scanTextNodes();
       
     } catch (error) {
-      console.error('Convertili: Error in scanAndConvert:', error);
+      // Silent error handling
+    }
+  }
+
+  performQuickScan() {
+    if (!document.body || !this.isEnabled || this.scanCount >= this.maxScans) return;
+    this.scanCount++;
+    
+    // Only scan new price elements for dynamic content
+    this.scanPriceElements();
+  }
+
+  scanPriceElements() {
+    const priceSelectors = '.pt_v8, .pb_v8, .up_v8, .price, .fiyat';
+    const elements = document.querySelectorAll(priceSelectors);
+    
+    for (const element of elements) {
+      if (this.processedElements.has(element)) continue;
+      
+      const text = element.textContent;
+      if (!text || this.shouldSkipTextFast(text)) continue;
+      
+      if (this.tlRegex.test(text)) {
+        this.tlRegex.lastIndex = 0; // Reset regex
+        if (this.processElementPrice(element, text)) {
+          this.processedElements.add(element);
+        }
+      }
+    }
+  }
+
+  scanTextNodes() {
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+      {
+        acceptNode: (node) => {
+          const parent = node.parentNode;
+          if (!parent || this.processedElements.has(node)) return NodeFilter.FILTER_REJECT;
+          
+          const tagName = parent.tagName?.toLowerCase();
+          if (['script', 'style', 'noscript'].includes(tagName)) return NodeFilter.FILTER_REJECT;
+          
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      }
+    );
+    
+    let node;
+    let count = 0;
+    const maxNodes = 500; // Reduced from 1000
+    
+    while ((node = walker.nextNode()) && count < maxNodes) {
+      const text = node.textContent?.trim();
+      if (!text || text.length > 500) continue; // Reduced from 1000
+      
+      if (text.includes('TL') || text.includes('₺')) {
+        if (!this.shouldSkipTextFast(text)) {
+          this.processTLPrices(node, text);
+        }
+      } else if (text.includes('TND')) {
+        if (!this.shouldSkipTextFast(text)) {
+          this.processTNDPrices(node, text);
+        }
+      }
+      
+      count++;
     }
   }
 
@@ -236,16 +266,12 @@ class SimpleCurrencyConverter {
           
           // Get the complete text content of the element (includes nested elements)
           const fullText = element.textContent || '';
-          console.log('Convertili: Found price element:', selector, fullText.substring(0, 50));
+          // Price element found
           
           // Check if this looks like a price and should be converted
           if (fullText && !this.shouldSkipText(fullText)) {
             if (/\d+[\.,]\d+.*(?:TL|₺)/i.test(fullText) || /\d+\s*(?:TL|₺)/i.test(fullText)) {
-              console.log('Convertili: Processing price element:', fullText);
-              
-              // Process the price and try to insert conversion
               if (this.processElementPrice(element, fullText)) {
-                console.log('Convertili: Successfully converted price element:', selector);
                 this.processedElements.add(element);
               }
             }
@@ -260,26 +286,17 @@ class SimpleCurrencyConverter {
   processElementPrice(element, priceText) {
     try {
       const price = this.parsePrice(priceText);
-      console.log('Convertili: Parsed element price:', priceText, '→', price);
       
-      // Basic validation
-      if (isNaN(price) || price <= 0 || price < 1) {
-        console.log('Convertili: Skipping invalid element price:', price);
-        return false;
-      }
+      if (isNaN(price) || price <= 0 || price < 1) return false;
       
-      // Check if conversion already exists
       let nextSibling = element.nextSibling;
       if (nextSibling && nextSibling.classList && nextSibling.classList.contains('convertili-conversion')) {
-        console.log('Convertili: Element already has conversion');
         return false;
       }
       
-      // Calculate conversions 
       const conversions = this.targetCurrencies.map(currency => {
         const rate = this.exchangeRates[currency];
         const convertedAmount = price / rate;
-        console.log(`Convertili: Converting ${price} TL to ${currency}: ${price} / ${rate} = ${convertedAmount.toFixed(2)}`);
         return convertedAmount.toFixed(2) + ' ' + currency;
       }).join(' | ');
       
@@ -296,7 +313,6 @@ class SimpleCurrencyConverter {
           parent.appendChild(conversionSpan);
         }
         
-        console.log('Convertili: Successfully added element conversion:', conversions);
         return true;
       }
       
@@ -307,37 +323,9 @@ class SimpleCurrencyConverter {
     }
   }
 
-  shouldSkipText(text) {
-    // Skip installments, insurance, and other non-product prices
-    const skipPatterns = [
-      /taksit/i,           // installment
-      /aylık/i,            // monthly
-      /sigorta/i,          // insurance
-      /garanti/i,          // warranty
-      /kredi/i,            // credit
-      /bonus/i,            // bonus
-      /puan/i,             // points
-      /kargo/i,            // shipping
-      /\d+\s*x\s*\d+/i,   // like "12 x 150 TL" (installments)
-      /peşin/i,            // cash payment info
-      /vade/i,             // due date/term
-      /\d+\s*soru/i,       // X questions
-      /\d+\s*cevap/i,      // X answers
-      /\d+\s*adet/i,       // quantity (like "2 adet")
-      /\d+\s*stok/i,       // stock quantity
-      /\d+\s*gün/i,        // days (like "3 gün")
-      /\d+\s*ay/i,         // months
-      /\d+\s*yıl/i,        // years
-      /\d+\s*kişi/i,       // X people
-      /son\s*\d+/i,        // last X items
-      /\d{2}:\d{2}/i,      // time format like "18:06"
-      /bugün\s*\d+/i,      // "Bugün 18:06" etc
-      /güncelleme/i,       // update text
-      /takip/i,            // follow/tracking
-      /ml/i                // milliliters (unit price context)
-    ];
-    
-    return skipPatterns.some(pattern => pattern.test(text));
+  shouldSkipTextFast(text) {
+    // Pre-compiled patterns for better performance
+    return this.skipPatterns.some(pattern => pattern.test(text));
   }
 
   isValidPriceFormat(priceText) {
@@ -354,52 +342,19 @@ class SimpleCurrencyConverter {
   }
 
   processTLPrices(node, originalText) {
-    // Enhanced regex for all Turkish price formats including Trendyol and Akakce
-    // Handles: 1.999,00 TL, 2.899 TL, 123,45 TL, 1234 TL, etc.
-    // Updated to better match the exact Akakce format
-    const tlRegex = /(\d{1,3}(?:\.\d{3})*(?:,\d{2})?|\d{3,4}(?:,\d{1,2})?|\d+)\s*(?:TL|₺)/gi;
+    this.tlRegex.lastIndex = 0;
+    const match = this.tlRegex.exec(originalText);
+    if (!match) return false;
     
-    const testResult = tlRegex.test(originalText);
-    console.log('Convertili: Testing TL regex on:', originalText.substring(0, 100), '→', testResult);
-    
-    if (!testResult) return false;
-    
-    tlRegex.lastIndex = 0;
-    const matches = [...originalText.matchAll(tlRegex)];
-    if (matches.length === 0) return false;
-    
-    console.log('Convertili: Found', matches.length, 'TL prices in text:', originalText.substring(0, 100));
-    
-    const match = matches[0];
     const priceText = match[0];
     const price = this.parsePrice(priceText);
     
-    console.log('Convertili: Parsing price:', priceText, '→', price);
-    
-    // Basic validation - must be a reasonable price
-    if (isNaN(price) || price <= 0 || price < 1) {
-      console.log('Convertili: Skipping invalid price:', price);
-      return false;
-    }
-    
-    // For Akakce single product pages, be more permissive with price detection
-    // since we know the context is a product page
-    const parent = node.parentNode;
-    const isAkakcePrice = parent && this.isLikelyPriceElement(parent);
-    
-    // Only skip standalone small numbers without proper currency formatting
-    // Allow any price that's properly formatted with TL/₺ or is in a price element
-    if (price > 10 || isAkakcePrice || this.isValidPriceFormat(priceText)) {
-      console.log('Convertili: Valid price detected:', price, isAkakcePrice ? '(Akakce price element)' : '');
-    } else {
-      console.log('Convertili: Skipping small number:', price);
-      return false;
-    }
+    // Quick validation
+    if (isNaN(price) || price <= 10) return false;
     
     const conversions = this.targetCurrencies.map(currency => {
       const rate = this.exchangeRates[currency];
       const convertedAmount = price / rate;
-      console.log(`Convertili: Converting ${price} TL to ${currency}: ${price} / ${rate} = ${convertedAmount.toFixed(2)}`);
       return convertedAmount.toFixed(2) + ' ' + currency;
     }).join(' | ');
     
@@ -407,27 +362,20 @@ class SimpleCurrencyConverter {
   }
 
   processTNDPrices(node, originalText) {
-    // Enhanced regex to catch more TND price formats
-    const tndRegex = /(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?|\d+\.\d{1,2})\s*TND/gi;
+    this.tndRegex.lastIndex = 0;
+    const match = this.tndRegex.exec(originalText);
+    if (!match) return false;
     
-    if (!tndRegex.test(originalText)) return false;
-    
-    tndRegex.lastIndex = 0;
-    const matches = [...originalText.matchAll(tndRegex)];
-    if (matches.length === 0) return false;
-    
-    console.log('Convertili: Found', matches.length, 'TND prices in text:', originalText.substring(0, 50));
-    
-    const match = matches[0];
     const priceText = match[0];
     const price = this.parsePrice(priceText);
-    if (isNaN(price) || price <= 0) return false;
     
-    // Convert TND to EUR and USD
-    const conversions = [
-      (price * this.exchangeRates.TND_TO_EUR).toFixed(2) + ' EUR',
-      (price * this.exchangeRates.TND_TO_USD).toFixed(2) + ' USD'
-    ].join(' | ');
+    if (isNaN(price) || price <= 1) return false;
+    
+    const conversions = this.targetCurrencies.map(currency => {
+      const rate = this.exchangeRates[currency];
+      const convertedAmount = price * rate;
+      return convertedAmount.toFixed(2) + ' ' + currency;
+    }).join(' | ');
     
     return this.insertConversion(node, conversions);
   }
@@ -453,7 +401,7 @@ class SimpleCurrencyConverter {
         parent.appendChild(conversionSpan);
       }
       
-      console.log('Convertili: Successfully added conversion:', conversions);
+      // Conversion added successfully
       return true;
     } catch (insertError) {
       console.error('Convertili: Insert error:', insertError);
@@ -504,7 +452,7 @@ class SimpleCurrencyConverter {
           count++;
         }
       }
-      console.log('Convertili: Found', textNodes.length, 'text nodes to scan');
+      // Scanning text nodes
       return textNodes;
     } catch (error) {
       console.error('Convertili: Error getting text nodes:', error);
@@ -522,7 +470,7 @@ class SimpleCurrencyConverter {
     if (smallDecimalMatch) {
       const num = parseFloat(smallDecimalMatch[0]);
       if (num >= 0 && num <= 5) {
-        console.log('Convertili: Skipping likely rating:', text);
+        // Skip rating
         return true;
       }
     }
@@ -536,7 +484,7 @@ class SimpleCurrencyConverter {
          className.includes('rating') ||
          className.includes('review') ||
          className.includes('count'))) {
-      console.log('Convertili: Skipping likely count:', text);
+      // Skip count
       return true;
     }
     
@@ -560,7 +508,7 @@ class SimpleCurrencyConverter {
     );
     
     if (isPriceClass) {
-      console.log('Convertili: Found likely price element class:', className);
+      // Found price element
       return true;
     }
     
@@ -568,37 +516,22 @@ class SimpleCurrencyConverter {
   }
 
   parsePrice(priceText) {
-    // Remove currency symbols and extra spaces, also handle HTML content
     const cleanText = priceText.replace(/[₺TL\sTND]/gi, '').replace(/<[^>]*>/g, '').trim();
     
-    console.log('Convertili: Parsing cleanText:', cleanText);
-    
-    // Handle Turkish decimal format first: 1.999,00 or 234,56
     if (cleanText.includes(',')) {
       const parts = cleanText.split(',');
       if (parts.length === 2 && parts[1].length <= 2) {
-        // Has decimal part - remove thousand separators from integer part
         const integerPart = parts[0].replace(/\./g, '');
         const decimalPart = parts[1];
-        const result = parseFloat(integerPart + '.' + decimalPart);
-        console.log('Convertili: Decimal format result:', result);
-        return result;
+        return parseFloat(integerPart + '.' + decimalPart);
       }
     }
     
-    // Handle whole numbers with thousand separators: 1.999 (Turkish style)
     if (cleanText.includes('.')) {
-      // In Turkish format, dots are thousand separators if no comma follows
-      // 1.999 = 1999, 1.234.567 = 1234567
-      const result = parseFloat(cleanText.replace(/\./g, ''));
-      console.log('Convertili: Thousand separator format result:', result);
-      return result;
+      return parseFloat(cleanText.replace(/\./g, ''));
     }
     
-    // Simple whole number
-    const result = parseFloat(cleanText);
-    console.log('Convertili: Simple number result:', result);
-    return result;
+    return parseFloat(cleanText);
   }
 
   createConversionDisplay(originalPrice, price) {
