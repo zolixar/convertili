@@ -8,19 +8,17 @@
     "activeTab"
   ],
   "host_permissions": [
-    "*://*.tr/*",
-    "*://*.trendyol.com/*",
-    "*://*.akakce.com/*",
-    "*://*.sahibinden.com/*",
+    "https://*.akakce.com/*",
+    "https://*.trendyol.com/*",
+    "https://*.sahibinden.com/*",
     "https://api.exchangerate-api.com/*"
   ],
   "content_scripts": [
     {
       "matches": [
-        "*://*.tr/*",
-        "*://*.trendyol.com/*",
-        "*://*.akakce.com/*",
-        "*://*.sahibinden.com/*"
+        "https://*.akakce.com/*",
+        "https://*.trendyol.com/*",
+        "https://*.sahibinden.com/*"
       ],
       "js": ["content.js"],
       "css": ["styles.css"],

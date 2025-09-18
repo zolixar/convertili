@@ -38,11 +38,18 @@ class SimpleCurrencyConverter {
       if (this.processedURLs.has(currentURL)) return;
       this.processedURLs.add(currentURL);
       
-      await this.loadSettings();
-      if (this.isEnabled) {
-        // Single optimized scan with intelligent timing
-        this.startConversion();
-      }
+      // Non-blocking settings load
+      this.loadSettings().then(() => {
+        if (this.isEnabled) {
+          // Start conversion with additional delay
+          setTimeout(() => {
+            this.startConversion();
+          }, 500);
+        }
+      }).catch(() => {
+        // Silent error handling
+      });
+      
     } catch (error) {
       // Silent error handling for performance
     }
@@ -114,19 +121,20 @@ class SimpleCurrencyConverter {
 
   startConversion() {
     try {
-      // Smart timing based on page state
+      // Additional safety check - ensure page is stable
       if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => this.performScan());
-      } else {
-        // Use requestIdleCallback for better performance
-        if ('requestIdleCallback' in window) {
-          requestIdleCallback(() => this.performScan(), { timeout: 2000 });
-        } else {
-          setTimeout(() => this.performScan(), 300);
-        }
+        setTimeout(() => this.startConversion(), 1000);
+        return;
       }
       
-      // Lightweight mutation observer for dynamic content
+      // Wait for page stability before starting
+      requestIdleCallback(() => {
+        if (this.scanCount < this.maxScans && document.body) {
+          this.performQuickScan();
+        }
+      }, { timeout: 5000 });
+      
+      // Set up mutation observer for dynamic content
       this.setupMutationObserver();
       
     } catch (error) {
@@ -543,33 +551,46 @@ class SimpleCurrencyConverter {
   }
 }
 
-// Safe initialization with multiple fallbacks
+// Safe initialization with conservative timing
 function initializeConverter() {
   try {
     if (window.convertiliInstance) return; // Prevent multiple instances
+    
+    // Additional safety check - ensure page is fully ready
+    if (document.readyState === 'loading') {
+      setTimeout(initializeConverter, 1000);
+      return;
+    }
+    
     window.convertiliInstance = new SimpleCurrencyConverter();
   } catch (error) {
     console.error('Convertili: Failed to initialize:', error);
   }
 }
 
-// Wait for page to be ready before initializing
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initializeConverter);
-} else if (document.readyState === 'interactive') {
-  setTimeout(initializeConverter, 500);
-} else {
-  setTimeout(initializeConverter, 1000); // Page is already loaded
-}
+// Very conservative initialization to avoid blocking page load
+setTimeout(() => {
+  if (document.readyState !== 'loading') {
+    initializeConverter();
+  } else {
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(initializeConverter, 2000); // Extra delay
+    });
+  }
+}, 1500); // Initial delay to ensure page stability
 
 // Listen for settings changes
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   try {
     if (message.action === 'toggleChanged' || message.type === 'APPLY_SETTINGS') {
-      // Graceful reload with delay
-      setTimeout(() => {
-        window.location.reload();
-      }, 100);
+      // Instead of reloading, reinitialize the converter
+      if (window.convertiliInstance) {
+        window.convertiliInstance.loadSettings().then(() => {
+          if (window.convertiliInstance.isEnabled) {
+            window.convertiliInstance.startConversion();
+          }
+        });
+      }
     }
     sendResponse({ status: 'ok' });
   } catch (error) {
