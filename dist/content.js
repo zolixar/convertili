@@ -183,6 +183,9 @@ class SimpleCurrencyConverter {
       // Direct element targeting first (fastest)
       this.scanPriceElements();
       
+      // Handle special Trendyol discount structures
+      this.processTrendyolDiscounts();
+      
       // Then general text scan (limited)
       this.scanTextNodes();
       
@@ -197,10 +200,12 @@ class SimpleCurrencyConverter {
     
     // Only scan new price elements for dynamic content
     this.scanPriceElements();
+    // Also check for Trendyol discount elements
+    this.processTrendyolDiscounts();
   }
 
   scanPriceElements() {
-    const priceSelectors = '.pt_v8, .pb_v8, .up_v8, .price, .fiyat';
+    const priceSelectors = '.pt_v8, .pb_v8, .up_v8, .price, .fiyat, .discounted, .ty-plus-price-discounted-price, .ty-plus-price-original-price, .lowest-price .price-view, .price-wrapper .price';
     const elements = document.querySelectorAll(priceSelectors);
     
     for (const element of elements) {
@@ -259,11 +264,16 @@ class SimpleCurrencyConverter {
 
   scanSpecificElements() {
     try {
-      // Look for specific Akakce price classes
+      // Look for specific price classes from different sites
       const priceSelectors = [
         '.pt_v8',    // Main price elements in Akakce
         '.pb_v8',    // Price block elements
-        '.up_v8'     // Unit price elements
+        '.up_v8',    // Unit price elements
+        '.discounted',  // Trendyol discounted prices
+        '.ty-plus-price-discounted-price',  // Trendyol Plus discounted price
+        '.ty-plus-price-original-price',    // Trendyol Plus original price
+        '.lowest-price .price-view span',   // Trendyol lowest price
+        '.price-wrapper .price span'        // Generic price wrapper
       ];
       
       priceSelectors.forEach(selector => {
@@ -388,6 +398,60 @@ class SimpleCurrencyConverter {
     return this.insertConversion(node, conversions);
   }
 
+  // Special handler for Trendyol discount price structures
+  processTrendyolDiscounts() {
+    try {
+      // Handle TY Plus price containers (broader approach)
+      const tyPlusContainers = document.querySelectorAll('.ty-plus-price, .price-wrapper');
+      tyPlusContainers.forEach(container => {
+        if (this.processedElements.has(container)) return;
+        
+        // Look for price elements within the container
+        const priceElements = container.querySelectorAll('span, div');
+        priceElements.forEach(element => {
+          if (!this.processedElements.has(element)) {
+            const text = element.textContent || '';
+            if (text && this.tlRegex.test(text)) {
+              this.tlRegex.lastIndex = 0;
+              if (this.processElementPrice(element, text)) {
+                this.processedElements.add(element);
+              }
+            }
+          }
+        });
+        
+        this.processedElements.add(container);
+      });
+      
+      // Handle specific discount price classes
+      const discountSelectors = [
+        '.ty-plus-price-discounted-price',
+        '.ty-plus-price-original-price', 
+        '.discounted',
+        '.lowest-price .price-view span',
+        '.price-view .discounted'
+      ];
+      
+      discountSelectors.forEach(selector => {
+        const elements = document.querySelectorAll(selector);
+        elements.forEach(element => {
+          if (!this.processedElements.has(element)) {
+            const text = element.textContent || '';
+            if (text && this.tlRegex.test(text)) {
+              this.tlRegex.lastIndex = 0;
+              if (this.processElementPrice(element, text)) {
+                this.processedElements.add(element);
+              }
+            }
+          }
+        });
+      });
+      
+    } catch (error) {
+      console.error('Convertili: Error processing Trendyol discounts:', error);
+    }
+  }
+
   insertConversion(node, conversions) {
     try {
       const parent = node.parentNode;
@@ -508,6 +572,8 @@ class SimpleCurrencyConverter {
       'price', 'fiyat', 'amount', 'cost', 'tutar',
       'discounted', 'indirimli', 'normal-price',
       'pt_v8', 'pb_v8', 'pt_v', 'pb_v', // Akakce price classes (both old and new versions)
+      'ty-plus-price', 'lowest-price', 'price-wrapper', // Trendyol discount classes
+      'ty-plus-price-discounted-price', 'ty-plus-price-original-price', // TY Plus specific
       'product-price', 'listing-price', 'up_v8' // unit price class for akakce
     ];
     
