@@ -186,6 +186,9 @@ class SimpleCurrencyConverter {
       // Handle special Trendyol discount structures
       this.processTrendyolDiscounts();
       
+      // Handle Sahibinden price structures
+      this.processSahibindenPrices();
+      
       // Then general text scan (limited)
       this.scanTextNodes();
       
@@ -202,10 +205,12 @@ class SimpleCurrencyConverter {
     this.scanPriceElements();
     // Also check for Trendyol discount elements
     this.processTrendyolDiscounts();
+    // Also check for Sahibinden price elements
+    this.processSahibindenPrices();
   }
 
   scanPriceElements() {
-    const priceSelectors = '.pt_v8, .pb_v8, .up_v8, .price, .fiyat, .discounted, .ty-plus-price-discounted-price, .ty-plus-price-original-price, .lowest-price .price-view, .price-wrapper .price';
+    const priceSelectors = '.pt_v8, .pb_v8, .up_v8, .price, .fiyat, .discounted, .ty-plus-price-discounted-price, .ty-plus-price-original-price, .lowest-price .price-view, .price-wrapper .price, .classified-price-wrapper';
     const elements = document.querySelectorAll(priceSelectors);
     
     for (const element of elements) {
@@ -273,7 +278,9 @@ class SimpleCurrencyConverter {
         '.ty-plus-price-discounted-price',  // Trendyol Plus discounted price
         '.ty-plus-price-original-price',    // Trendyol Plus original price
         '.lowest-price .price-view span',   // Trendyol lowest price
-        '.price-wrapper .price span'        // Generic price wrapper
+        '.price-wrapper .price span',       // Generic price wrapper
+        '.classified-price-wrapper',        // Sahibinden main price
+        '.classifiedInfo .classified-price-wrapper' // Sahibinden price in info section
       ];
       
       priceSelectors.forEach(selector => {
@@ -452,6 +459,50 @@ class SimpleCurrencyConverter {
     }
   }
 
+  // Special handler for Sahibinden price structures
+  processSahibindenPrices() {
+    try {
+      // Handle main classified price wrapper
+      const classifiedPrices = document.querySelectorAll('.classified-price-wrapper');
+      classifiedPrices.forEach(element => {
+        if (!this.processedElements.has(element)) {
+          const text = element.textContent || '';
+          if (text && this.tlRegex.test(text)) {
+            this.tlRegex.lastIndex = 0;
+            if (this.processElementPrice(element, text)) {
+              this.processedElements.add(element);
+            }
+          }
+        }
+      });
+      
+      // Handle classified info containers
+      const classifiedInfos = document.querySelectorAll('.classifiedInfo');
+      classifiedInfos.forEach(container => {
+        if (this.processedElements.has(container)) return;
+        
+        // Look for price elements within the container
+        const priceElements = container.querySelectorAll('.classified-price-wrapper, span, h3');
+        priceElements.forEach(element => {
+          if (!this.processedElements.has(element)) {
+            const text = element.textContent || '';
+            if (text && this.tlRegex.test(text)) {
+              this.tlRegex.lastIndex = 0;
+              if (this.processElementPrice(element, text)) {
+                this.processedElements.add(element);
+              }
+            }
+          }
+        });
+        
+        this.processedElements.add(container);
+      });
+      
+    } catch (error) {
+      console.error('Convertili: Error processing Sahibinden prices:', error);
+    }
+  }
+
   insertConversion(node, conversions) {
     try {
       const parent = node.parentNode;
@@ -574,6 +625,7 @@ class SimpleCurrencyConverter {
       'pt_v8', 'pb_v8', 'pt_v', 'pb_v', // Akakce price classes (both old and new versions)
       'ty-plus-price', 'lowest-price', 'price-wrapper', // Trendyol discount classes
       'ty-plus-price-discounted-price', 'ty-plus-price-original-price', // TY Plus specific
+      'classified-price-wrapper', 'classifiedInfo', // Sahibinden price classes
       'product-price', 'listing-price', 'up_v8' // unit price class for akakce
     ];
     

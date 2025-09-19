@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sahibinden Price Detection Test</title>
+</head>
+<body>
+    <h1>Test Case for Sahibinden Price Detection</h1>
+    
+    <h2>iPhone 16 Pro - Sahibinden Single Product Page</h2>
+    <div class="classifiedInfo">
+        <h3>
+            <span class="classified-price-wrapper">28.000 TL</span>
+            <input type="hidden" id="favoriteClassifiedPrice" value="28.000 TL">
+        </h3>
+        
+        <h2>
+            <a href="#istanbul">İstanbul</a>
+            <span>/</span>
+            <a href="#esenler">Esenler</a>
+            <span>/</span>
+            <a href="#fevzi-cakmak">Fevzi Çakmak Mh.</a>
+        </h2>
+        
+        <ul class="classifiedInfoList">
+            <li><strong>İlan No</strong>&nbsp;<span class="classifiedId">1271854015</span></li>
+            <li><strong>İlan Tarihi</strong>&nbsp;<span>19 Eylül 2025</span></li>
+            <li><strong>Marka</strong>&nbsp;<span>Apple&nbsp;</span></li>
+            <li><strong>Model</strong>&nbsp;<span>iPhone 16 Pro&nbsp;</span></li>
+            <li><strong>Renk</strong>&nbsp;<span>Bej</span></li>
+            <li><strong>Depolama Kapasitesi</strong>&nbsp;<span>128 GB</span></li>
+            <li><strong>Garanti</strong>&nbsp;<span>Garantisi Yok</span></li>
+            <li><strong>Kimden</strong>&nbsp;<span>Mağazadan</span></li>
+            <li><strong>Durumu</strong>&nbsp;<span>İkinci El</span></li>
+        </ul>
+    </div>
+    
+    <h2>Additional Test Cases</h2>
+    <div class="classifiedInfo">
+        <h3>
+            <span class="classified-price-wrapper">125.500 TL</span>
+        </h3>
+    </div>
+    
+    <div class="classifiedInfo">
+        <h3>
+            <span class="classified-price-wrapper">4.850 TL</span>
+        </h3>
+    </div>
+    
+    <h2>Conversion Results Should Appear Next to Prices</h2>
+    <p>Expected: 28.000 TL, 125.500 TL, and 4.850 TL should be detected and converted to EUR, USD, TND</p>
+    
+    <script>
+        // Test our selectors
+        console.log('Testing Sahibinden selectors:');
+        console.log('.classified-price-wrapper elements:', document.querySelectorAll('.classified-price-wrapper').length);
+        console.log('.classifiedInfo elements:', document.querySelectorAll('.classifiedInfo').length);
+        console.log('.classifiedInfo .classified-price-wrapper elements:', document.querySelectorAll('.classifiedInfo .classified-price-wrapper').length);
+        
+        // Check the actual text content
+        document.querySelectorAll('.classified-price-wrapper').forEach((element, index) => {
+            console.log(`Price ${index + 1}:`, element.textContent);
+        });
+    </script>
+</body>
+</html>
