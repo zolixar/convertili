@@ -678,6 +678,20 @@ class SimpleCurrencyConverter {
     const cleanText = priceText.replace(/[₺TL\sTND]/gi, '').replace(/<[^>]*>/g, '').trim();
     
     // Handle Turkish number formats correctly
+    
+    // Case 1: Mixed format with dots and commas (1.044,90)
+    if (cleanText.includes('.') && cleanText.includes(',')) {
+      // In Turkish format: dots are thousands separators, comma is decimal
+      // 1.044,90 -> 1044.90
+      const parts = cleanText.split(',');
+      if (parts.length === 2) {
+        const integerPart = parts[0].replace(/\./g, ''); // Remove dots (thousands separators)
+        const decimalPart = parts[1];
+        return parseFloat(integerPart + '.' + decimalPart);
+      }
+    }
+    
+    // Case 2: Only comma present
     if (cleanText.includes(',')) {
       const parts = cleanText.split(',');
       if (parts.length === 2) {
@@ -697,7 +711,7 @@ class SimpleCurrencyConverter {
       }
     }
     
-    // Handle dots as thousands separators (Turkish style: 1.999.000)
+    // Case 3: Only dots present (Turkish style thousands: 1.999.000)
     if (cleanText.includes('.')) {
       return parseFloat(cleanText.replace(/\./g, ''));
     }
