@@ -235,7 +235,7 @@ class SimpleCurrencyConverter {
   }
 
   scanPriceElements() {
-    const priceSelectors = '.pt_v8, .pb_v8, .up_v8, .price, .fiyat, .discounted, .ty-plus-price-discounted-price, .ty-plus-price-original-price, .lowest-price .price-view, .price-wrapper .price, .classified-price-wrapper';
+    const priceSelectors = '.pt_v8, .pb_v8, .up_v8, .price, .fiyat, .discounted, .ty-plus-price-discounted-price, .ty-plus-price-original-price, .lowest-price .price-view, .price-wrapper .price, .classified-price-wrapper, .classified-price-container span';
     const elements = document.querySelectorAll(priceSelectors);
     
     for (const element of elements) {
@@ -305,7 +305,9 @@ class SimpleCurrencyConverter {
         '.lowest-price .price-view span',   // Trendyol lowest price
         '.price-wrapper .price span',       // Generic price wrapper
         '.classified-price-wrapper',        // Sahibinden main price
-        '.classifiedInfo .classified-price-wrapper' // Sahibinden price in info section
+        '.classifiedInfo .classified-price-wrapper', // Sahibinden price in info section
+        '.classified-price-container span',    // Sahibinden search results prices
+        '.searchResultsPriceValue span'        // Sahibinden search results alternative
       ];
       
       priceSelectors.forEach(selector => {
@@ -488,6 +490,20 @@ class SimpleCurrencyConverter {
         }
       });
       
+      // Handle search results table price containers
+      const searchResultPrices = document.querySelectorAll('.classified-price-container span, .searchResultsPriceValue span');
+      searchResultPrices.forEach(element => {
+        if (!this.processedElements.has(element)) {
+          const text = element.textContent || '';
+          if (text && this.tlRegex.test(text)) {
+            this.tlRegex.lastIndex = 0;
+            if (this.processElementPrice(element, text)) {
+              this.processedElements.add(element);
+            }
+          }
+        }
+      });
+      
     } catch (error) {
       console.error('Convertili: Error processing Sahibinden prices:', error);
     }
@@ -523,14 +539,21 @@ class SimpleCurrencyConverter {
         return false; // Already processed
       }
       
-      const conversionSpan = document.createElement('span');
+      const conversionSpan = document.createElement('div');
       conversionSpan.className = 'convertili-conversion';
-      conversionSpan.textContent = ' (' + conversions + ')';
+      conversionSpan.textContent = '(' + conversions + ')';
       
-      if (node.nextSibling) {
-        parent.insertBefore(conversionSpan, node.nextSibling);
-      } else {
+      // For table cells or search results, append after the price container
+      if (parent.classList && (parent.classList.contains('searchResultsPriceValue') || 
+          parent.classList.contains('classified-price-container'))) {
         parent.appendChild(conversionSpan);
+      } else {
+        // For single product pages, insert right after the price element
+        if (node.nextSibling) {
+          parent.insertBefore(conversionSpan, node.nextSibling);
+        } else {
+          parent.appendChild(conversionSpan);
+        }
       }
       
       // Conversion added successfully
@@ -635,6 +658,7 @@ class SimpleCurrencyConverter {
       'ty-plus-price', 'lowest-price', 'price-wrapper', // Trendyol discount classes
       'ty-plus-price-discounted-price', 'ty-plus-price-original-price', // TY Plus specific
       'classified-price-wrapper', 'classifiedInfo', // Sahibinden price classes
+      'classified-price-container', 'searchResultsPriceValue', // Sahibinden search results
       'product-price', 'listing-price', 'up_v8' // unit price class for akakce
     ];
     
@@ -653,15 +677,27 @@ class SimpleCurrencyConverter {
   parsePrice(priceText) {
     const cleanText = priceText.replace(/[₺TL\sTND]/gi, '').replace(/<[^>]*>/g, '').trim();
     
+    // Handle Turkish number formats correctly
     if (cleanText.includes(',')) {
       const parts = cleanText.split(',');
-      if (parts.length === 2 && parts[1].length <= 2) {
-        const integerPart = parts[0].replace(/\./g, '');
-        const decimalPart = parts[1];
-        return parseFloat(integerPart + '.' + decimalPart);
+      if (parts.length === 2) {
+        // If the part after comma has exactly 2 digits AND the part before has 3 or fewer digits,
+        // it's likely a decimal (like 123,45)
+        // Otherwise, it's likely a thousands separator (like 29,999)
+        if (parts[1].length === 2 && parts[0].length <= 3 && !parts[0].includes('.')) {
+          // This is a decimal: 123,45 -> 123.45
+          return parseFloat(parts[0] + '.' + parts[1]);
+        } else {
+          // This is a thousands separator: 29,999 -> 29999
+          return parseFloat(cleanText.replace(/,/g, ''));
+        }
+      } else {
+        // Multiple commas, treat as thousands separators
+        return parseFloat(cleanText.replace(/,/g, ''));
       }
     }
     
+    // Handle dots as thousands separators (Turkish style: 1.999.000)
     if (cleanText.includes('.')) {
       return parseFloat(cleanText.replace(/\./g, ''));
     }

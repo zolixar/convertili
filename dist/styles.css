@@ -1,16 +1,17 @@
-/* Simple Convertili Styles - Black Text No Shadow */
+/* Simple Convertili Styles - Block Display to Prevent Overlap */
 .convertili-conversion {
   color: #000000 !important;
   background-color: transparent !important;
   font-size: 0.85em !important;
   font-weight: 600 !important;
-  margin-left: 6px !important;
+  margin: 2px 0 0 0 !important;
   padding: 0 !important;
-  display: inline !important;
+  display: block !important;
   font-style: normal !important;
   text-shadow: none !important;
   border: none !important;
   white-space: nowrap !important;
+  line-height: 1.2 !important;
 }
 
 .convertili-conversion:hover {
@@ -24,4 +25,12 @@
   font-size: inherit !important;
   font-weight: inherit !important;
   font-style: inherit !important;
+}
+
+/* Special styling for search results tables */
+.searchResultsPriceValue .convertili-conversion,
+.classified-price-container .convertili-conversion {
+  font-size: 0.8em !important;
+  color: #666666 !important;
+  margin-top: 3px !important;
 }

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sahibinden Search Results Test</title>
+    <style>
+        table { border-collapse: collapse; width: 100%; }
+        td { border: 1px solid #ccc; padding: 8px; vertical-align: top; }
+        .searchResultsPriceValue { text-align: center; }
+        .classified-price-container { font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Sahibinden Search Results Page Test</h1>
+    <p>Testing both layout fix (block display) and search results price detection</p>
+    
+    <table id="searchResultsTable">
+        <thead>
+            <tr>
+                <td>Image</td>
+                <td>Title</td>
+                <td class="searchResultsPriceHeader">Price</td>
+                <td>Date</td>
+                <td>Location</td>
+            </tr>
+        </thead>
+        <tbody class="searchResultsRowClass">
+            <tr data-id="1271708023" class="searchResultsItem">
+                <td class="searchResultsLargeThumbnail">
+                    <img src="#" alt="iPhone 15 Pro" width="124" height="93">
+                </td>
+                <td class="searchResultsTitleValue">
+                    <a class="classifiedTitle" href="#">İPHONE 15 PRO 128GB TERTEMİZ SORUNSUZ YD ZEEOCEP'de</a>
+                </td>
+                <td class="searchResultsPriceValue">
+                    <div class="classified-price-container">
+                        <span>20,950 TL</span>
+                    </div>
+                </td>
+                <td class="searchResultsDateValue">
+                    <span>18 September</span><br><span>2025</span>
+                </td>
+                <td class="searchResultsLocationValue">
+                    Bursa<br>Osmangazi
+                </td>
+            </tr>
+            
+            <tr data-id="1271706391" class="searchResultsItem">
+                <td class="searchResultsLargeThumbnail">
+                    <img src="#" alt="iPhone 15 Pro" width="124" height="93">
+                </td>
+                <td class="searchResultsTitleValue">
+                    <a class="classifiedTitle" href="#">15 pro 128 pil 88 YD KAPALI</a>
+                </td>
+                <td class="searchResultsPriceValue">
+                    <div class="classified-price-container">
+                        <span>21,500 TL</span>
+                    </div>
+                </td>
+                <td class="searchResultsDateValue">
+                    <span>18 September</span><br><span>2025</span>
+                </td>
+                <td class="searchResultsLocationValue">
+                    Kocaeli<br>İzmit
+                </td>
+            </tr>
+            
+            <tr data-id="1271478908" class="searchResultsItem">
+                <td class="searchResultsLargeThumbnail">
+                    <img src="#" alt="iPhone 15 Pro" width="124" height="93">
+                </td>
+                <td class="searchResultsTitleValue">
+                    <a class="classifiedTitle" href="#">APPLE İPHONE 15 PRO 128 GB YD KULLANIMA KAPALI</a>
+                </td>
+                <td class="searchResultsPriceValue">
+                    <div class="classified-price-container">
+                        <span>21,999 TL</span>
+                    </div>
+                </td>
+                <td class="searchResultsDateValue">
+                    <span>17 September</span><br><span>2025</span>
+                </td>
+                <td class="searchResultsLocationValue">
+                    İstanbul<br>Esenler
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <h2>Single Product Page Test (Layout Fix)</h2>
+    <div class="classifiedInfo">
+        <h3>
+            <span class="classified-price-wrapper">25.499 TL</span>
+        </h3>
+        <h2>İstanbul / Fatih / Mesih Paşa Mh.</h2>
+    </div>
+    
+    <h2>Expected Results:</h2>
+    <ul>
+        <li><strong>Search Results:</strong> Each price should have conversion below it in the table cell</li>
+        <li><strong>Single Product:</strong> Conversion should appear on new line below price (not overlapping with location)</li>
+        <li><strong>Layout:</strong> All conversions should be block elements, not inline</li>
+    </ul>
+    
+    <script>
+        // Test our selectors
+        console.log('Testing Sahibinden selectors:');
+        console.log('.classified-price-container span elements:', document.querySelectorAll('.classified-price-container span').length);
+        console.log('.searchResultsPriceValue span elements:', document.querySelectorAll('.searchResultsPriceValue span').length);
+        console.log('.classified-price-wrapper elements:', document.querySelectorAll('.classified-price-wrapper').length);
+        
+        // Log actual prices found
+        document.querySelectorAll('.classified-price-container span, .classified-price-wrapper').forEach((element, index) => {
+            console.log(`Price ${index + 1}:`, element.textContent);
+        });
+    </script>
+</body>
+</html>
