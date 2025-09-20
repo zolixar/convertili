@@ -127,6 +127,9 @@ class SimpleCurrencyConverter {
         return;
       }
       
+      // Clean up any existing duplicate conversions first
+      this.cleanupDuplicateConversions();
+      
       // Wait for page stability before starting
       requestIdleCallback(() => {
         if (this.scanCount < this.maxScans && document.body) {
@@ -139,6 +142,28 @@ class SimpleCurrencyConverter {
       
     } catch (error) {
       console.error('Convertili: Conversion error:', error);
+    }
+  }
+
+  cleanupDuplicateConversions() {
+    try {
+      const conversions = document.querySelectorAll('.convertili-conversion');
+      const seen = new Set();
+      
+      conversions.forEach(conversion => {
+        const parent = conversion.parentNode;
+        if (!parent) return;
+        
+        const parentKey = parent.outerHTML || parent.textContent;
+        if (seen.has(parentKey)) {
+          // This is a duplicate, remove it
+          conversion.remove();
+        } else {
+          seen.add(parentKey);
+        }
+      });
+    } catch (error) {
+      // Silent cleanup
     }
   }
 
@@ -314,36 +339,17 @@ class SimpleCurrencyConverter {
       
       if (isNaN(price) || price <= 0 || price < 1) return false;
       
-      let nextSibling = element.nextSibling;
-      if (nextSibling && nextSibling.classList && nextSibling.classList.contains('convertili-conversion')) {
-        return false;
-      }
-      
       const conversions = this.targetCurrencies.map(currency => {
         const rate = this.exchangeRates[currency];
         const convertedAmount = price / rate;
         return convertedAmount.toFixed(2) + ' ' + currency;
       }).join(' | ');
       
-      // Insert conversion after the element
-      const conversionSpan = document.createElement('span');
-      conversionSpan.className = 'convertili-conversion';
-      conversionSpan.textContent = ' (' + conversions + ')';
+      // Use the enhanced insertConversion method which has better duplicate detection
+      return this.insertConversion(element, conversions);
       
-      const parent = element.parentNode;
-      if (parent && document.contains(parent)) {
-        if (element.nextSibling) {
-          parent.insertBefore(conversionSpan, element.nextSibling);
-        } else {
-          parent.appendChild(conversionSpan);
-        }
-        
-        return true;
-      }
-      
-      return false;
     } catch (error) {
-      console.error('Convertili: Error processing element price:', error);
+      // Silent error handling for performance
       return false;
     }
   }
@@ -462,7 +468,7 @@ class SimpleCurrencyConverter {
   // Special handler for Sahibinden price structures
   processSahibindenPrices() {
     try {
-      // Handle main classified price wrapper
+      // Handle main classified price wrapper (most specific first)
       const classifiedPrices = document.querySelectorAll('.classified-price-wrapper');
       classifiedPrices.forEach(element => {
         if (!this.processedElements.has(element)) {
@@ -471,31 +477,15 @@ class SimpleCurrencyConverter {
             this.tlRegex.lastIndex = 0;
             if (this.processElementPrice(element, text)) {
               this.processedElements.add(element);
-            }
-          }
-        }
-      });
-      
-      // Handle classified info containers
-      const classifiedInfos = document.querySelectorAll('.classifiedInfo');
-      classifiedInfos.forEach(container => {
-        if (this.processedElements.has(container)) return;
-        
-        // Look for price elements within the container
-        const priceElements = container.querySelectorAll('.classified-price-wrapper, span, h3');
-        priceElements.forEach(element => {
-          if (!this.processedElements.has(element)) {
-            const text = element.textContent || '';
-            if (text && this.tlRegex.test(text)) {
-              this.tlRegex.lastIndex = 0;
-              if (this.processElementPrice(element, text)) {
-                this.processedElements.add(element);
+              // Also mark parent elements to prevent double processing
+              let parent = element.parentNode;
+              while (parent && parent !== document && parent.nodeType === Node.ELEMENT_NODE) {
+                this.processedElements.add(parent);
+                parent = parent.parentNode;
               }
             }
           }
-        });
-        
-        this.processedElements.add(container);
+        }
       });
       
     } catch (error) {
@@ -508,9 +498,28 @@ class SimpleCurrencyConverter {
       const parent = node.parentNode;
       if (!parent || !document.contains(parent)) return false;
       
-      // Check if conversion already exists
-      let nextSibling = node.nextSibling;
-      if (nextSibling && nextSibling.classList && nextSibling.classList.contains('convertili-conversion')) {
+      // Enhanced duplicate detection - check surrounding area for existing conversions
+      const checkForExistingConversion = (element) => {
+        // Check next sibling
+        if (element.nextSibling && element.nextSibling.classList && 
+            element.nextSibling.classList.contains('convertili-conversion')) {
+          return true;
+        }
+        // Check parent's next sibling (for nested structures)
+        if (element.parentNode && element.parentNode.nextSibling && 
+            element.parentNode.nextSibling.classList && 
+            element.parentNode.nextSibling.classList.contains('convertili-conversion')) {
+          return true;
+        }
+        // Check if any sibling already has a conversion
+        if (element.parentNode) {
+          const siblings = element.parentNode.querySelectorAll('.convertili-conversion');
+          if (siblings.length > 0) return true;
+        }
+        return false;
+      };
+      
+      if (checkForExistingConversion(node)) {
         return false; // Already processed
       }
       
