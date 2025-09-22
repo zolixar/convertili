@@ -307,7 +307,9 @@ class SimpleCurrencyConverter {
         '.classified-price-wrapper',        // Sahibinden main price
         '.classifiedInfo .classified-price-wrapper', // Sahibinden price in info section
         '.classified-price-container span',    // Sahibinden search results prices
-        '.searchResultsPriceValue span'        // Sahibinden search results alternative
+        '.searchResultsPriceValue span',       // Sahibinden search results alternative
+        '.favorite-feature-price-position',   // Sahibinden favorites price
+        '.has-price-history-mobile-default'   // Sahibinden favorites price (alternative)
       ];
       
       priceSelectors.forEach(selector => {
@@ -504,6 +506,20 @@ class SimpleCurrencyConverter {
         }
       });
       
+      // Handle favorites page prices (new structure)
+      const favoritesPrices = document.querySelectorAll('.favorite-feature-price-position, .has-price-history-mobile-default');
+      favoritesPrices.forEach(element => {
+        if (!this.processedElements.has(element)) {
+          const text = element.textContent || '';
+          if (text && this.tlRegex.test(text)) {
+            this.tlRegex.lastIndex = 0;
+            if (this.processElementPrice(element, text)) {
+              this.processedElements.add(element);
+            }
+          }
+        }
+      });
+      
     } catch (error) {
       console.error('Convertili: Error processing Sahibinden prices:', error);
     }
@@ -543,12 +559,45 @@ class SimpleCurrencyConverter {
       conversionSpan.className = 'convertili-conversion';
       conversionSpan.textContent = '(' + conversions + ')';
       
-      // For table cells or search results, append after the price container
-      if (parent.classList && (parent.classList.contains('searchResultsPriceValue') || 
-          parent.classList.contains('classified-price-container'))) {
-        parent.appendChild(conversionSpan);
+      // Handle different page structures
+      if (parent.classList) {
+        // Sahibinden search results
+        if (parent.classList.contains('searchResultsPriceValue') || 
+            parent.classList.contains('classified-price-container')) {
+          parent.appendChild(conversionSpan);
+        }
+        // Sahibinden favorites - insert after the entire va-container to appear below the price section
+        else if (parent.classList.contains('favorite-feature-price-position') || 
+                 parent.classList.contains('has-price-history-mobile-default')) {
+          // Find the va-container (which contains the entire price section) and insert after it
+          const vaContainer = parent.closest('.va-container');
+          if (vaContainer && vaContainer.parentNode) {
+            // Insert right after the entire va-container div
+            if (vaContainer.nextSibling) {
+              vaContainer.parentNode.insertBefore(conversionSpan, vaContainer.nextSibling);
+            } else {
+              vaContainer.parentNode.appendChild(conversionSpan);
+            }
+          } else {
+            // Fallback: insert at the end of the col-price container
+            const colPrice = parent.closest('.col-price');
+            if (colPrice) {
+              colPrice.appendChild(conversionSpan);
+            } else {
+              parent.appendChild(conversionSpan);
+            }
+          }
+        }
+        else {
+          // For single product pages, insert right after the price element
+          if (node.nextSibling) {
+            parent.insertBefore(conversionSpan, node.nextSibling);
+          } else {
+            parent.appendChild(conversionSpan);
+          }
+        }
       } else {
-        // For single product pages, insert right after the price element
+        // Fallback for elements without classList
         if (node.nextSibling) {
           parent.insertBefore(conversionSpan, node.nextSibling);
         } else {
@@ -659,6 +708,7 @@ class SimpleCurrencyConverter {
       'ty-plus-price-discounted-price', 'ty-plus-price-original-price', // TY Plus specific
       'classified-price-wrapper', 'classifiedInfo', // Sahibinden price classes
       'classified-price-container', 'searchResultsPriceValue', // Sahibinden search results
+      'favorite-feature-price-position', 'has-price-history-mobile-default', // Sahibinden favorites
       'product-price', 'listing-price', 'up_v8' // unit price class for akakce
     ];
     
