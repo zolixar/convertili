@@ -64,6 +64,17 @@
   font-style: inherit !important;
 }
 
+/* Inline conversion styling for Sahibinden favorites */
+.convertili-conversion-inline {
+  display: block !important;
+  font-size: 0.75em !important;
+  color: #2c3e50 !important;
+  font-weight: 500 !important;
+  margin-top: 2px !important;
+  opacity: 0.8 !important;
+  line-height: 1.2 !important;
+}
+
 /* Enhanced styling for search results tables */
 .searchResultsPriceValue .convertili-conversion,
 .classified-price-container .convertili-conversion {

@@ -566,27 +566,13 @@ class SimpleCurrencyConverter {
             parent.classList.contains('classified-price-container')) {
           parent.appendChild(conversionSpan);
         }
-        // Sahibinden favorites - insert after the entire va-container to appear below the price section
+        // Sahibinden favorites - insert conversion text directly inside the price paragraph
         else if (parent.classList.contains('favorite-feature-price-position') || 
                  parent.classList.contains('has-price-history-mobile-default')) {
-          // Find the va-container (which contains the entire price section) and insert after it
-          const vaContainer = parent.closest('.va-container');
-          if (vaContainer && vaContainer.parentNode) {
-            // Insert right after the entire va-container div
-            if (vaContainer.nextSibling) {
-              vaContainer.parentNode.insertBefore(conversionSpan, vaContainer.nextSibling);
-            } else {
-              vaContainer.parentNode.appendChild(conversionSpan);
-            }
-          } else {
-            // Fallback: insert at the end of the col-price container
-            const colPrice = parent.closest('.col-price');
-            if (colPrice) {
-              colPrice.appendChild(conversionSpan);
-            } else {
-              parent.appendChild(conversionSpan);
-            }
-          }
+          // Insert conversion text directly inside the price paragraph with a line break
+          const currentText = parent.textContent.trim();
+          parent.innerHTML = currentText + '<br><span class="convertili-conversion-inline">(' + conversions + ')</span>';
+          return true; // Skip the normal div creation since we're using inline text
         }
         else {
           // For single product pages, insert right after the price element
