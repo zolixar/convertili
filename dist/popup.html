@@ -319,6 +319,45 @@
       font-weight: 700;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
     }
+    
+    .refresh-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    
+    .refresh-button {
+      background: linear-gradient(135deg, 
+        rgba(255, 255, 255, 0.15) 0%, 
+        rgba(255, 255, 255, 0.08) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 6px;
+      padding: 4px 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 12px;
+      color: #ffffff;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    
+    .refresh-button:hover {
+      background: linear-gradient(135deg, 
+        rgba(255, 255, 255, 0.25) 0%, 
+        rgba(255, 255, 255, 0.15) 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+    
+    .refresh-button:active {
+      transform: translateY(0);
+    }
+    
+    .refresh-button.loading {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 <body>
@@ -358,7 +397,10 @@
   </div>
 
   <div class="section">
-    <h3>Exchange Rates</h3>
+    <div class="refresh-header">
+      <h3>Exchange Rates</h3>
+      <button id="refreshRates" class="refresh-button">🔄 Refresh</button>
+    </div>
     <div id="exchangeRates" class="exchange-rates">
       <div class="rate-item">
         <span>1 EUR</span>

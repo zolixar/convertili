@@ -20,6 +20,26 @@ document.addEventListener('DOMContentLoaded', async function() {
   // Load and display real exchange rates
   await loadAndDisplayRates();
   
+  // Handle refresh button
+  const refreshButton = document.getElementById('refreshRates');
+  refreshButton.addEventListener('click', async function() {
+    // Add loading state
+    this.classList.add('loading');
+    this.innerHTML = '🔄 Updating...';
+    this.disabled = true;
+    
+    // Clear cache and force refresh
+    await chrome.storage.local.remove(['convertili_rates', 'convertili_cache_time']);
+    await loadAndDisplayRates();
+    
+    // Reset button state
+    setTimeout(() => {
+      this.classList.remove('loading');
+      this.innerHTML = '🔄 Refresh';
+      this.disabled = false;
+    }, 500);
+  });
+  
   // Handle enable toggle
   enableToggle.addEventListener('change', async function() {
     await chrome.storage.sync.set({ convertili_enabled: this.checked });
