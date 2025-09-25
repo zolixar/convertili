@@ -97,16 +97,19 @@ document.addEventListener('DOMContentLoaded', async function() {
 // Function to load and display real exchange rates
 async function loadAndDisplayRates() {
   const exchangeRatesDiv = document.getElementById('exchangeRates');
+  const lastUpdatedDiv = document.getElementById('lastUpdated');
   
   try {
     // Try to get cached rates first
     const cached = await chrome.storage.local.get(['convertili_rates', 'convertili_cache_time']);
     const now = Date.now();
     let rates = null;
+    let cacheTime = null;
     
     if (cached.convertili_rates && cached.convertili_cache_time && 
         (now - cached.convertili_cache_time) < 3600000) { // 1 hour cache
       rates = cached.convertili_rates;
+      cacheTime = cached.convertili_cache_time;
       console.log('Using cached rates:', rates);
     } else {
       // Fetch new rates from API
@@ -123,10 +126,12 @@ async function loadAndDisplayRates() {
           USD_TO_TND: (data.rates.TND / data.rates.USD).toFixed(2)
         };
         
+        cacheTime = now;
+        
         // Cache the rates
         await chrome.storage.local.set({
           convertili_rates: rates,
-          convertili_cache_time: now
+          convertili_cache_time: cacheTime
         });
         
         console.log('Fresh rates loaded:', rates);
@@ -159,6 +164,12 @@ async function loadAndDisplayRates() {
           <span>${rates.USD_TO_TND || '2.88'} TND</span>
         </div>
       `;
+      
+      // Update the timestamp
+      if (cacheTime) {
+        const timeAgo = getTimeAgo(cacheTime);
+        lastUpdatedDiv.textContent = `Updated ${timeAgo}`;
+      }
     }
     
   } catch (error) {
@@ -185,9 +196,24 @@ async function loadAndDisplayRates() {
         <span>1 USD</span>
         <span>2.88 TND</span>
       </div>
-      <div style="color: #ff6b6b; font-size: 12px; margin-top: 8px;">
-        ⚠️ Using cached rates (API unavailable)
-      </div>
     `;
+    
+    lastUpdatedDiv.innerHTML = '<span style="color: #ff9999;">⚠️ Using cached rates (API unavailable)</span>';
   }
+}
+
+// Helper function to format time ago
+function getTimeAgo(timestamp) {
+  const now = Date.now();
+  const diff = now - timestamp;
+  
+  const minutes = Math.floor(diff / (1000 * 60));
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+  
+  const date = new Date(timestamp);
+  return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
