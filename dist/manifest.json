@@ -29,6 +29,15 @@
     "default_popup": "popup.html",
     "default_title": "Convertili Settings"
   },
+  "commands": {
+    "toggle-conversion": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+C",
+        "mac": "Command+Shift+C"
+      },
+      "description": "Toggle currency conversion on/off"
+    }
+  },
   "icons": {
     "16": "icons/icon16.svg",
     "32": "icons/icon32.svg",

@@ -14,6 +14,42 @@ chrome.runtime.onInstalled.addListener((details) => {
   }
 });
 
+// Handle keyboard shortcut commands
+chrome.commands.onCommand.addListener(async (command) => {
+  if (command === 'toggle-conversion') {
+    try {
+      // Get current settings
+      const settings = await chrome.storage.sync.get(['convertili_enabled']);
+      const currentlyEnabled = settings.convertili_enabled !== false;
+      
+      // Toggle the setting
+      await chrome.storage.sync.set({ 
+        convertili_enabled: !currentlyEnabled 
+      });
+      
+      // Send message to all tabs to refresh conversions
+      const tabs = await chrome.tabs.query({});
+      for (const tab of tabs) {
+        if (tab.url && !tab.url.startsWith('chrome://')) {
+          try {
+            await chrome.tabs.sendMessage(tab.id, {
+              action: 'toggleChanged',
+              enabled: !currentlyEnabled
+            });
+          } catch (e) {
+            // Tab might not have content script loaded
+          }
+        }
+      }
+      
+      console.log('Convertili toggled via keyboard shortcut:', !currentlyEnabled);
+      
+    } catch (error) {
+      console.error('Error handling toggle command:', error);
+    }
+  }
+});
+
 // Handle messages from content scripts (if needed)
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   console.log('Background received message:', request);
