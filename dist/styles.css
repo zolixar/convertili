@@ -24,6 +24,26 @@
   overflow: visible !important;
   max-width: 200px !important;
   word-wrap: break-word !important;
+  
+  /* Smooth entrance animation */
+  animation: convertiliSlideIn 0.5s ease-out !important;
+  opacity: 0 !important;
+  animation-fill-mode: forwards !important;
+}
+
+@keyframes convertiliSlideIn {
+  0% {
+    opacity: 0 !important;
+    transform: translateY(10px) scale(0.95) !important;
+  }
+  60% {
+    opacity: 0.8 !important;
+    transform: translateY(-2px) scale(1.02) !important;
+  }
+  100% {
+    opacity: 1 !important;
+    transform: translateY(0) scale(1) !important;
+  }
 }
 
 .convertili-conversion::before {
