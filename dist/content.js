@@ -559,6 +559,16 @@ class SimpleCurrencyConverter {
       conversionSpan.className = 'convertili-conversion';
       conversionSpan.textContent = '(' + conversions + ')';
       
+      // Add click-to-copy functionality
+      conversionSpan.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.copyToClipboard(conversions, conversionSpan);
+      });
+      
+      // Add tooltip hint
+      conversionSpan.title = 'Click to copy converted prices';
+      
       // Handle different page structures
       if (parent.classList) {
         // Sahibinden search results
@@ -761,6 +771,60 @@ class SimpleCurrencyConverter {
       return convertedAmount.toFixed(2) + ' ' + currency;
     }).join(' | ');
     return originalPrice + ' <span class="convertili-conversion">' + conversions + '</span>';
+  }
+
+  // Quick Copy/Share Feature - Copy converted prices to clipboard
+  async copyToClipboard(conversions, element) {
+    try {
+      // Clean up the conversions text (remove parentheses)
+      const cleanConversions = conversions.replace(/[()]/g, '');
+      
+      // Try modern clipboard API first
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(cleanConversions);
+        this.showCopyFeedback(element, 'Copied!');
+      } else {
+        // Fallback for older browsers
+        const textArea = document.createElement('textarea');
+        textArea.value = cleanConversions;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        textArea.style.top = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        
+        const successful = document.execCommand('copy');
+        document.body.removeChild(textArea);
+        
+        if (successful) {
+          this.showCopyFeedback(element, 'Copied!');
+        } else {
+          this.showCopyFeedback(element, 'Copy failed');
+        }
+      }
+    } catch (error) {
+      console.error('Convertili: Copy failed:', error);
+      this.showCopyFeedback(element, 'Copy failed');
+    }
+  }
+
+  // Show visual feedback when copying
+  showCopyFeedback(element, message) {
+    // Add copied class for animation
+    element.classList.add('copied');
+    
+    // Store original text
+    const originalText = element.textContent;
+    
+    // Show feedback message
+    element.textContent = message;
+    
+    // Reset after animation
+    setTimeout(() => {
+      element.classList.remove('copied');
+      element.textContent = originalText;
+    }, 600);
   }
 }
 
