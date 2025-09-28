@@ -76,6 +76,7 @@ class SimpleCurrencyConverter {
       if (cached.convertili_rates && cached.convertili_cache_time && 
           (now - cached.convertili_cache_time) < 3600000) {
         this.exchangeRates = cached.convertili_rates;
+        this.lastRateUpdate = cached.convertili_cache_time; // Store timestamp for freshness indicator
         return;
       }
 
@@ -349,8 +350,12 @@ class SimpleCurrencyConverter {
         return convertedAmount.toFixed(2) + ' ' + currency;
       }).join(' | ');
       
+      // Add rate freshness indicator
+      const freshness = this.getRateFreshnessIndicator();
+      const conversionsWithFreshness = conversions + freshness;
+      
       // Use the enhanced insertConversion method which has better duplicate detection
-      return this.insertConversion(element, conversions);
+      return this.insertConversion(element, conversionsWithFreshness);
       
     } catch (error) {
       // Silent error handling for performance
@@ -826,7 +831,68 @@ class SimpleCurrencyConverter {
       element.textContent = originalText;
     }, 600);
   }
+
+  // Get rate freshness indicator
+  getRateFreshnessIndicator() {
+    try {
+      // Check if we have cached timestamp
+      if (!this.lastRateUpdate) {
+        return ' 🕐'; // Clock emoji for unknown age
+      }
+      
+      const now = Date.now();
+      const ageMinutes = Math.floor((now - this.lastRateUpdate) / (1000 * 60));
+      
+      if (ageMinutes < 5) return ' 🟢'; // Green dot for very fresh (< 5min)
+      if (ageMinutes < 30) return ' 🟡'; // Yellow dot for fresh (< 30min)  
+      if (ageMinutes < 60) return ' 🟠'; // Orange dot for aging (< 1hr)
+      return ' 🔴'; // Red dot for stale (> 1hr)
+      
+    } catch (error) {
+      return ' 🕐'; // Fallback to clock
+    }
+  }
 }
+
+// Safe initialization with conservative timing  async fetchRatesAsync() {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3000);
+      
+      const response = await fetch('https://api.exchangerate-api.com/v4/latest/TRY', {
+        signal: controller.signal
+      });
+      
+      clearTimeout(timeoutId);
+      
+      if (response.ok) {
+        const data = await response.json();
+        this.exchangeRates = {
+          EUR: (1 / data.rates.EUR).toFixed(2),
+          USD: (1 / data.rates.USD).toFixed(2),
+          TND: (1 / data.rates.TND).toFixed(2),
+          TND_TO_EUR: (data.rates.TND / data.rates.EUR).toFixed(2),
+          TND_TO_USD: (data.rates.TND / data.rates.USD).toFixed(2)
+        };
+        
+        const now = Date.now();
+        this.lastRateUpdate = now; // Store fresh timestamp
+        
+        // Cache the rates
+        await chrome.storage.local.set({
+          convertili_rates: this.exchangeRates,
+          convertili_cache_time: now
+        });
+        
+        this.lastRateUpdate = now; // Store fresh timestamp for freshness indicator
+      }
+    } catch (error) {
+      // Silent error handling for performance
+    }
+  }
+}
+
+// Safe initialization with conservative timing
 
 // Safe initialization with conservative timing
 function initializeConverter() {
