@@ -852,9 +852,8 @@ class SimpleCurrencyConverter {
       return ' 🕐'; // Fallback to clock
     }
   }
-}
 
-// Safe initialization with conservative timing  async fetchRatesAsync() {
+  async fetchRatesAsync() {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 3000);
@@ -876,23 +875,19 @@ class SimpleCurrencyConverter {
         };
         
         const now = Date.now();
-        this.lastRateUpdate = now; // Store fresh timestamp
+        this.lastRateUpdate = now; // Store fresh timestamp for freshness indicator
         
         // Cache the rates
         await chrome.storage.local.set({
           convertili_rates: this.exchangeRates,
           convertili_cache_time: now
         });
-        
-        this.lastRateUpdate = now; // Store fresh timestamp for freshness indicator
       }
     } catch (error) {
       // Silent error handling for performance
     }
   }
 }
-
-// Safe initialization with conservative timing
 
 // Safe initialization with conservative timing
 function initializeConverter() {
