@@ -20,6 +20,9 @@ document.addEventListener('DOMContentLoaded', async function() {
   // Load and display real exchange rates
   await loadAndDisplayRates();
   
+  // Load and display analytics
+  await loadAndDisplayAnalytics();
+  
   // Handle refresh button
   const refreshButton = document.getElementById('refreshRates');
   refreshButton.addEventListener('click', async function() {
@@ -216,4 +219,24 @@ function getTimeAgo(timestamp) {
   
   const date = new Date(timestamp);
   return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+// Function to load and display analytics
+async function loadAndDisplayAnalytics() {
+  try {
+    const analytics = await chrome.storage.local.get(['convertili_analytics']);
+    const stats = analytics.convertili_analytics || {
+      conversions: 0,
+      copies: 0,
+      sitesCount: 0
+    };
+    
+    document.getElementById('conversionsCount').textContent = stats.conversions || 0;
+    document.getElementById('copiesCount').textContent = stats.copies || 0;
+    document.getElementById('sitesCount').textContent = stats.sitesCount || 0;
+    
+  } catch (error) {
+    console.log('Error loading analytics:', error);
+    // Keep default values (0) if error
+  }
 }

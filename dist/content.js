@@ -16,6 +16,14 @@ class SimpleCurrencyConverter {
     this.scanCount = 0;
     this.maxScans = 3; // Limit total scans per page
     
+    // Performance analytics
+    this.analytics = {
+      conversionsCount: 0,
+      copiesCount: 0,
+      sessionStartTime: Date.now(),
+      sitesVisited: new Set()
+    };
+    
     // Pre-compile regex patterns for better performance
     this.tlRegex = /(\d{1,3}(?:\.\d{3})*(?:,\d{2})?|\d{3,4}(?:,\d{1,2})?|\d+)\s*(?:TL|₺)/gi;
     this.tndRegex = /(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?|\d+\.\d{1,2})\s*TND/gi;
@@ -63,8 +71,45 @@ class SimpleCurrencyConverter {
       
       // Load exchange rates
       await this.loadExchangeRates();
+      
+      // Track site visit
+      this.trackSiteVisit();
     } catch (error) {
       console.error('Convertili: Error loading settings:', error);
+    }
+  }
+
+  // Simple usage analytics
+  trackSiteVisit() {
+    const hostname = window.location.hostname;
+    this.analytics.sitesVisited.add(hostname);
+    this.saveAnalytics();
+  }
+
+  trackConversion() {
+    this.analytics.conversionsCount++;
+    this.saveAnalytics();
+  }
+
+  trackCopy() {
+    this.analytics.copiesCount++;
+    this.saveAnalytics();
+  }
+
+  saveAnalytics() {
+    try {
+      // Save analytics to local storage (non-blocking)
+      chrome.storage.local.set({
+        convertili_analytics: {
+          conversions: this.analytics.conversionsCount,
+          copies: this.analytics.copiesCount,
+          sessionTime: Date.now() - this.analytics.sessionStartTime,
+          sitesCount: this.analytics.sitesVisited.size,
+          lastActive: Date.now()
+        }
+      }).catch(() => {}); // Silent fail
+    } catch (error) {
+      // Silent error handling
     }
   }
 
@@ -355,7 +400,14 @@ class SimpleCurrencyConverter {
       const conversionsWithFreshness = conversions + freshness;
       
       // Use the enhanced insertConversion method which has better duplicate detection
-      return this.insertConversion(element, conversionsWithFreshness);
+      const success = this.insertConversion(element, conversionsWithFreshness);
+      
+      // Track successful conversion
+      if (success) {
+        this.trackConversion();
+      }
+      
+      return success;
       
     } catch (error) {
       // Silent error handling for performance
@@ -788,6 +840,7 @@ class SimpleCurrencyConverter {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(cleanConversions);
         this.showCopyFeedback(element, 'Copied!');
+        this.trackCopy(); // Track copy action
       } else {
         // Fallback for older browsers
         const textArea = document.createElement('textarea');
@@ -804,6 +857,7 @@ class SimpleCurrencyConverter {
         
         if (successful) {
           this.showCopyFeedback(element, 'Copied!');
+          this.trackCopy(); // Track copy action
         } else {
           this.showCopyFeedback(element, 'Copy failed');
         }
