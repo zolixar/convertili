@@ -612,9 +612,9 @@ class SimpleCurrencyConverter {
         return false; // Already processed
       }
       
-      const conversionSpan = document.createElement('div');
+      const conversionSpan = document.createElement('span');
       conversionSpan.className = 'convertili-conversion';
-      conversionSpan.textContent = '(' + conversions + ')';
+      conversionSpan.textContent = ' (' + conversions + ')';
       
       // Add click-to-copy functionality
       conversionSpan.addEventListener('click', (e) => {
