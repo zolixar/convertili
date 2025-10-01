@@ -235,6 +235,29 @@ async function loadAndDisplayAnalytics() {
     document.getElementById('copiesCount').textContent = stats.copies || 0;
     document.getElementById('sitesCount').textContent = stats.sitesCount || 0;
     
+    // Show current performance mode based on active tab
+    try {
+      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tabs[0] && tabs[0].url) {
+        const url = new URL(tabs[0].url);
+        let mode = 'Standard';
+        
+        if (url.hostname.includes('trendyol.com')) {
+          mode = 'High Performance';
+        } else if (url.hostname.includes('akakce.com') && url.pathname.includes('/hesabim/')) {
+          mode = 'Optimized';
+        } else if (url.hostname.includes('sahibinden.com') && url.pathname.includes('/arama/')) {
+          mode = 'Optimized';
+        } else if (url.hostname.includes('akakce.com') || url.hostname.includes('sahibinden.com')) {
+          mode = 'Fast';
+        }
+        
+        document.getElementById('performanceMode').textContent = mode;
+      }
+    } catch (error) {
+      document.getElementById('performanceMode').textContent = 'Auto';
+    }
+    
   } catch (error) {
     console.log('Error loading analytics:', error);
     // Keep default values (0) if error

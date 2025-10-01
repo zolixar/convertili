@@ -14,7 +14,7 @@ class SimpleCurrencyConverter {
     this.processedElements = new WeakSet();
     this.processedURLs = new Set();
     this.scanCount = 0;
-    this.maxScans = 3; // Limit total scans per page
+    this.maxScans = 3; // Will be overridden by adaptive settings
     
     // Performance analytics
     this.analytics = {
@@ -23,6 +23,10 @@ class SimpleCurrencyConverter {
       sessionStartTime: Date.now(),
       sitesVisited: new Set()
     };
+    
+    // Smart performance adaptation based on site characteristics
+    this.siteProfile = this.detectSiteProfile();
+    this.adaptedSettings = this.getAdaptedSettings();
     
     // Pre-compile regex patterns for better performance
     this.tlRegex = /(\d{1,3}(?:\.\d{3})*(?:,\d{2})?|\d{3,4}(?:,\d{1,2})?|\d+)\s*(?:TL|₺)/gi;
@@ -49,10 +53,10 @@ class SimpleCurrencyConverter {
       // Non-blocking settings load
       this.loadSettings().then(() => {
         if (this.isEnabled) {
-          // Start conversion with additional delay
+          // Start conversion with adaptive delay
           setTimeout(() => {
             this.startConversion();
-          }, 500);
+          }, this.adaptedSettings.initialDelay);
         }
       }).catch(() => {
         // Silent error handling
@@ -74,6 +78,9 @@ class SimpleCurrencyConverter {
       
       // Track site visit
       this.trackSiteVisit();
+      
+      // Apply adaptive settings
+      this.maxScans = this.adaptedSettings.maxScans;
     } catch (error) {
       console.error('Convertili: Error loading settings:', error);
     }
@@ -110,6 +117,78 @@ class SimpleCurrencyConverter {
       }).catch(() => {}); // Silent fail
     } catch (error) {
       // Silent error handling
+    }
+  }
+
+  // Smart site profiling for adaptive performance
+  detectSiteProfile() {
+    const hostname = window.location.hostname;
+    const currentPage = window.location.pathname;
+    
+    if (hostname.includes('akakce.com')) {
+      return {
+        site: 'akakce',
+        complexity: currentPage.includes('/hesabim/') ? 'medium' : 'low',
+        dynamicContent: currentPage.includes('/arama/') || currentPage.includes('/hesabim/'),
+        priceSelector: '.pt_v8, .pb_v8, .up_v8'
+      };
+    } else if (hostname.includes('trendyol.com')) {
+      return {
+        site: 'trendyol',
+        complexity: 'high', // Always high due to React/dynamic content
+        dynamicContent: true,
+        priceSelector: '.ty-plus-price, .discounted, .price-wrapper'
+      };
+    } else if (hostname.includes('sahibinden.com')) {
+      return {
+        site: 'sahibinden',
+        complexity: currentPage.includes('/arama/') ? 'medium' : 'low',
+        dynamicContent: currentPage.includes('/arama/'),
+        priceSelector: '.classified-price-wrapper, .searchResultsPriceValue'
+      };
+    }
+    
+    return {
+      site: 'unknown',
+      complexity: 'medium',
+      dynamicContent: false,
+      priceSelector: '.price, .fiyat'
+    };
+  }
+
+  // Get adaptive settings based on site profile
+  getAdaptedSettings() {
+    const profile = this.siteProfile;
+    
+    switch (profile.complexity) {
+      case 'low':
+        return {
+          initialDelay: 300,
+          maxScans: 2,
+          mutationDelay: 500,
+          maxNodes: 300
+        };
+      case 'medium':
+        return {
+          initialDelay: 500,
+          maxScans: 3,
+          mutationDelay: 800,
+          maxNodes: 500
+        };
+      case 'high':
+        return {
+          initialDelay: 800,
+          maxScans: 4,
+          mutationDelay: 1200,
+          maxNodes: 800
+        };
+      default:
+        return {
+          initialDelay: 500,
+          maxScans: 3,
+          mutationDelay: 800,
+          maxNodes: 500
+        };
     }
   }
 
@@ -232,7 +311,7 @@ class SimpleCurrencyConverter {
       
       if (hasRelevantChanges) {
         if (timeoutId) clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => this.performQuickScan(), 800);
+        timeoutId = setTimeout(() => this.performQuickScan(), this.adaptedSettings.mutationDelay);
       }
     });
     
@@ -318,7 +397,7 @@ class SimpleCurrencyConverter {
     
     let node;
     let count = 0;
-    const maxNodes = 500; // Reduced from 1000
+    const maxNodes = this.adaptedSettings.maxNodes; // Adaptive limit based on site complexity
     
     while ((node = walker.nextNode()) && count < maxNodes) {
       const text = node.textContent?.trim();
