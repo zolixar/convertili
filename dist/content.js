@@ -474,12 +474,8 @@ class SimpleCurrencyConverter {
         return convertedAmount.toFixed(2) + ' ' + currency;
       }).join(' | ');
       
-      // Add rate freshness indicator
-      const freshness = this.getRateFreshnessIndicator();
-      const conversionsWithFreshness = conversions + freshness;
-      
       // Use the enhanced insertConversion method which has better duplicate detection
-      const success = this.insertConversion(element, conversionsWithFreshness);
+      const success = this.insertConversion(element, conversions);
       
       // Track successful conversion
       if (success) {
@@ -963,27 +959,6 @@ class SimpleCurrencyConverter {
       element.classList.remove('copied');
       element.textContent = originalText;
     }, 600);
-  }
-
-  // Get rate freshness indicator
-  getRateFreshnessIndicator() {
-    try {
-      // Check if we have cached timestamp
-      if (!this.lastRateUpdate) {
-        return ' 🕐'; // Clock emoji for unknown age
-      }
-      
-      const now = Date.now();
-      const ageMinutes = Math.floor((now - this.lastRateUpdate) / (1000 * 60));
-      
-      if (ageMinutes < 5) return ' 🟢'; // Green dot for very fresh (< 5min)
-      if (ageMinutes < 30) return ' 🟡'; // Yellow dot for fresh (< 30min)  
-      if (ageMinutes < 60) return ' 🟠'; // Orange dot for aging (< 1hr)
-      return ' 🔴'; // Red dot for stale (> 1hr)
-      
-    } catch (error) {
-      return ' 🕐'; // Fallback to clock
-    }
   }
 
   async fetchRatesAsync() {
