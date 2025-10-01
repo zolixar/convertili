@@ -20,9 +20,6 @@ document.addEventListener('DOMContentLoaded', async function() {
   // Load and display real exchange rates
   await loadAndDisplayRates();
   
-  // Load and display analytics
-  await loadAndDisplayAnalytics();
-  
   // Handle refresh button
   const refreshButton = document.getElementById('refreshRates');
   refreshButton.addEventListener('click', async function() {
