@@ -28,6 +28,11 @@ class SimpleCurrencyConverter {
     this.siteProfile = this.detectSiteProfile();
     this.adaptedSettings = this.getAdaptedSettings();
     
+    // Cleanup tracking for memory leak prevention
+    this.activeTimers = new Set();
+    this.mutationObserver = null;
+    this.isDestroyed = false;
+    
     // Pre-compile regex patterns for better performance
     this.tlRegex = /(\d{1,3}(?:\.\d{3})*(?:,\d{2})?|\d{3,4}(?:,\d{1,2})?|\d+)\s*(?:TL|₺)/gi;
     this.tndRegex = /(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?|\d+\.\d{1,2})\s*TND/gi;
@@ -41,6 +46,62 @@ class SimpleCurrencyConverter {
     ];
     
     this.init();
+    
+    // Setup cleanup listeners
+    this.setupCleanup();
+  }
+
+  // Setup automatic cleanup to prevent memory leaks
+  setupCleanup() {
+    // Cleanup when page unloads
+    window.addEventListener('beforeunload', () => this.cleanup());
+    window.addEventListener('pagehide', () => this.cleanup());
+    
+    // Cleanup when extension is disabled
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        this.cleanup();
+      }
+    });
+  }
+
+  // Comprehensive cleanup method
+  cleanup() {
+    if (this.isDestroyed) return;
+    
+    this.isDestroyed = true;
+    
+    // Clear all active timers
+    this.activeTimers.forEach(timerId => {
+      clearTimeout(timerId);
+      clearInterval(timerId);
+    });
+    this.activeTimers.clear();
+    
+    // Disconnect mutation observer
+    if (this.mutationObserver) {
+      this.mutationObserver.disconnect();
+      this.mutationObserver = null;
+    }
+    
+    // Clear processed elements WeakSet (helps with garbage collection)
+    this.processedElements = new WeakSet();
+    this.processedURLs.clear();
+  }
+
+  // Enhanced setTimeout with cleanup tracking
+  safeSetTimeout(callback, delay) {
+    if (this.isDestroyed) return null;
+    
+    const timerId = setTimeout(() => {
+      this.activeTimers.delete(timerId);
+      if (!this.isDestroyed) {
+        callback();
+      }
+    }, delay);
+    
+    this.activeTimers.add(timerId);
+    return timerId;
   }
 
   async init() {
@@ -54,7 +115,7 @@ class SimpleCurrencyConverter {
       this.loadSettings().then(() => {
         if (this.isEnabled) {
           // Start conversion with adaptive delay
-          setTimeout(() => {
+          this.safeSetTimeout(() => {
             this.startConversion();
           }, this.adaptedSettings.initialDelay);
         }
@@ -248,7 +309,7 @@ class SimpleCurrencyConverter {
     try {
       // Additional safety check - ensure page is stable
       if (document.readyState === 'loading') {
-        setTimeout(() => this.startConversion(), 1000);
+        this.safeSetTimeout(() => this.startConversion(), 1000);
         return;
       }
       
@@ -293,9 +354,11 @@ class SimpleCurrencyConverter {
   }
 
   setupMutationObserver() {
+    if (this.isDestroyed) return;
+    
     let timeoutId = null;
-    const observer = new MutationObserver((mutations) => {
-      if (this.scanCount >= this.maxScans) return;
+    this.mutationObserver = new MutationObserver((mutations) => {
+      if (this.scanCount >= this.maxScans || this.isDestroyed) return;
       
       // Fast check for relevant changes
       const hasRelevantChanges = mutations.some(mutation => 
@@ -310,13 +373,16 @@ class SimpleCurrencyConverter {
       );
       
       if (hasRelevantChanges) {
-        if (timeoutId) clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => this.performQuickScan(), this.adaptedSettings.mutationDelay);
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+          this.activeTimers.delete(timeoutId);
+        }
+        timeoutId = this.safeSetTimeout(() => this.performQuickScan(), this.adaptedSettings.mutationDelay);
       }
     });
     
-    if (document.body) {
-      observer.observe(document.body, { 
+    if (document.body && !this.isDestroyed) {
+      this.mutationObserver.observe(document.body, { 
         childList: true, 
         subtree: true,
         characterData: false,
@@ -955,7 +1021,7 @@ class SimpleCurrencyConverter {
     element.textContent = message;
     
     // Reset after animation
-    setTimeout(() => {
+    this.safeSetTimeout(() => {
       element.classList.remove('copied');
       element.textContent = originalText;
     }, 600);
@@ -1000,7 +1066,10 @@ class SimpleCurrencyConverter {
 // Safe initialization with conservative timing
 function initializeConverter() {
   try {
-    if (window.convertiliInstance) return; // Prevent multiple instances
+    if (window.convertiliInstance) {
+      // Cleanup existing instance before creating new one
+      window.convertiliInstance.cleanup();
+    }
     
     // Additional safety check - ensure page is fully ready
     if (document.readyState === 'loading') {
@@ -1030,7 +1099,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   try {
     if (message.action === 'toggleChanged' || message.type === 'APPLY_SETTINGS') {
       // Instead of reloading, reinitialize the converter
-      if (window.convertiliInstance) {
+      if (window.convertiliInstance && !window.convertiliInstance.isDestroyed) {
         window.convertiliInstance.loadSettings().then(() => {
           if (window.convertiliInstance.isEnabled) {
             window.convertiliInstance.startConversion();
@@ -1042,5 +1111,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   } catch (error) {
     console.error('Convertili: Error handling message:', error);
     sendResponse({ status: 'error', error: error.message });
+  }
+});
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', () => {
+  if (window.convertiliInstance) {
+    window.convertiliInstance.cleanup();
   }
 });
