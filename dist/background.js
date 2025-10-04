@@ -44,6 +44,19 @@ chrome.commands.onCommand.addListener(async (command) => {
       
       console.log('Convertili toggled via keyboard shortcut:', !currentlyEnabled);
       
+      // Show badge notification for keyboard shortcut
+      chrome.action.setBadgeText({
+        text: !currentlyEnabled ? 'ON' : 'OFF'
+      });
+      chrome.action.setBadgeBackgroundColor({
+        color: !currentlyEnabled ? '#30d158' : '#ff453a'
+      });
+      
+      // Clear badge after 2 seconds
+      setTimeout(() => {
+        chrome.action.setBadgeText({ text: '' });
+      }, 2000);
+      
     } catch (error) {
       console.error('Error handling toggle command:', error);
     }

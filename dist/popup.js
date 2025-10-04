@@ -1,6 +1,20 @@
 // Simple Convertili Popup Script
 console.log('Convertili popup loading...');
 
+// Status notification system
+function showStatus(message, type = 'success', duration = 2000) {
+  const notification = document.getElementById('statusNotification');
+  const messageSpan = document.getElementById('statusMessage');
+  
+  messageSpan.textContent = message;
+  notification.className = `status-notification ${type}`;
+  notification.classList.add('show');
+  
+  setTimeout(() => {
+    notification.classList.remove('show');
+  }, duration);
+}
+
 document.addEventListener('DOMContentLoaded', async function() {
   const enableToggle = document.getElementById('enableToggle');
   const currencyCheckboxes = document.querySelectorAll('.currency-checkbox');
@@ -32,6 +46,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     await chrome.storage.local.remove(['convertili_rates', 'convertili_cache_time']);
     await loadAndDisplayRates();
     
+    // Show success feedback
+    showStatus('Exchange rates updated ✓', 'success');
+    
     // Reset button state
     setTimeout(() => {
       this.classList.remove('loading');
@@ -43,6 +60,11 @@ document.addEventListener('DOMContentLoaded', async function() {
   // Handle enable toggle
   enableToggle.addEventListener('change', async function() {
     await chrome.storage.sync.set({ convertili_enabled: this.checked });
+    
+    // Show status feedback
+    const status = this.checked ? 'Extension enabled ✓' : 'Extension disabled';
+    const type = this.checked ? 'success' : 'warning';
+    showStatus(status, type);
     
     // Notify content scripts
     try {
@@ -72,11 +94,13 @@ document.addEventListener('DOMContentLoaded', async function() {
       // Limit to 3 currencies
       if (selected.length > 3) {
         this.checked = false;
-        document.getElementById('currencyWarning').style.display = 'block';
-        setTimeout(() => {
-          document.getElementById('currencyWarning').style.display = 'none';
-        }, 2000);
+        showStatus('Maximum 3 currencies allowed', 'warning');
         return;
+      }
+      
+      // Show success feedback
+      if (selected.length > 0) {
+        showStatus(`${selected.length} currencies selected`, 'success');
       }
       
       await chrome.storage.sync.set({ convertili_currencies: selected });
@@ -174,6 +198,8 @@ async function loadAndDisplayRates() {
     
   } catch (error) {
     console.error('Error loading exchange rates:', error);
+    showStatus('Failed to load exchange rates', 'error');
+    
     // Keep default rates if API fails
     exchangeRatesDiv.innerHTML = `
       <div class="rate-item">
