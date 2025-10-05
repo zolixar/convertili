@@ -405,63 +405,109 @@
       background: rgba(255, 69, 58, 0.95);
       box-shadow: 0 4px 20px rgba(255, 69, 58, 0.4);
     }
+    
+    /* Screen reader only content */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    
+    /* Enhanced focus indicators for accessibility */
+    .ios-toggle:focus-within .slider {
+      outline: 2px solid #007AFF;
+      outline-offset: 2px;
+    }
+    
+    .currency-option:focus-within {
+      outline: 2px solid #007AFF;
+      outline-offset: 2px;
+      border-radius: 16px;
+    }
+    
+    .refresh-button:focus {
+      outline: 2px solid #007AFF;
+      outline-offset: 2px;
+    }
+    
+    /* Improved keyboard navigation */
+    .currency-checkbox:focus {
+      outline: none; /* Parent handles focus */
+    }
+    
+    #enableToggle:focus {
+      outline: none; /* Parent handles focus */
+    }
   </style>
 </head>
 <body>
   <div class="header">
     <h1>💱 Convertili</h1>
-    <label class="ios-toggle">
-      <input type="checkbox" id="enableToggle" checked>
-      <span class="slider"></span>
+    <label class="ios-toggle" aria-label="Toggle currency conversion">
+      <input type="checkbox" id="enableToggle" checked aria-describedby="toggle-description">
+      <span class="slider" role="switch" aria-hidden="true"></span>
     </label>
+    <span id="toggle-description" class="sr-only">Enable or disable automatic currency conversion on Turkish e-commerce sites</span>
   </div>
 
   <div class="section">
     <h3>Target Currencies</h3>
-    <div class="currency-checkboxes">
+    <div class="currency-checkboxes" role="group" aria-labelledby="currency-section">
       <label class="currency-option">
-        <input type="checkbox" class="currency-checkbox" value="EUR" checked>
+        <input type="checkbox" class="currency-checkbox" value="EUR" checked aria-label="Include Euro in conversions">
         <span>🇪🇺 EUR</span>
       </label>
       <label class="currency-option">
-        <input type="checkbox" class="currency-checkbox" value="USD" checked>
+        <input type="checkbox" class="currency-checkbox" value="USD" checked aria-label="Include US Dollar in conversions">
         <span>🇺🇸 USD</span>
       </label>
       <label class="currency-option">
-        <input type="checkbox" class="currency-checkbox" value="TND" checked>
+        <input type="checkbox" class="currency-checkbox" value="TND" checked aria-label="Include Tunisian Dinar in conversions">
         <span>🇹🇳 TND</span>
       </label>
     </div>
-    <div id="currencyWarning" class="currency-warning">
+    <div id="currencyWarning" class="currency-warning" role="alert" aria-live="polite">
       Maximum 3 currencies allowed
     </div>
   </div>
 
   <div class="section">
     <div class="refresh-header">
-      <h3>Exchange Rates</h3>
-      <button id="refreshRates" class="refresh-button">🔄 Refresh</button>
+      <h3 id="rates-section">Exchange Rates</h3>
+      <button id="refreshRates" class="refresh-button" aria-label="Refresh exchange rates" title="Get latest exchange rates">🔄 Refresh</button>
     </div>
-    <div id="exchangeRates" class="exchange-rates">
-      <div class="rate-item">
-        <span>1 EUR</span>
-        <span>32.50 TRY</span>
+    <div id="exchangeRates" class="exchange-rates" role="table" aria-labelledby="rates-section" aria-live="polite">
+      <div class="rate-item" role="row">
+        <span role="cell">1 EUR</span>
+        <span role="cell">32.50 TRY</span>
       </div>
-      <div class="rate-item">
-        <span>1 USD</span>
-        <span>29.80 TRY</span>
+      <div class="rate-item" role="row">
+        <span role="cell">1 USD</span>
+        <span role="cell">29.80 TRY</span>
       </div>
-      <div class="rate-item">
-        <span>1 TND</span>
-        <span>9.65 TRY</span>
+      <div class="rate-item" role="row">
+        <span role="cell">1 TND</span>
+        <span role="cell">9.65 TRY</span>
       </div>
     </div>
-    <div id="lastUpdated" class="last-updated">Loading rates...</div>
+    <div id="lastUpdated" class="last-updated" aria-live="polite">Loading rates...</div>
   </div>
 
   <!-- Status notification system -->
-  <div id="statusNotification" class="status-notification">
+  <div id="statusNotification" class="status-notification" role="status" aria-live="polite">
     <span id="statusMessage"></span>
+  </div>
+
+  <!-- Screen reader only content -->
+  <div class="sr-only">
+    <p>Convertili automatically converts Turkish Lira prices to your selected currencies on Turkish e-commerce websites including Akakce, Trendyol, and Sahibinden.</p>
+    <p>Use Tab to navigate between controls. Press Ctrl+Shift+C (or Cmd+Shift+C on Mac) to quickly toggle the extension.</p>
   </div>
 
   <script src="popup.js"></script>

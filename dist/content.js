@@ -757,6 +757,11 @@ class SimpleCurrencyConverter {
       conversionSpan.className = 'convertili-conversion';
       conversionSpan.textContent = '(' + conversions + ')';
       
+      // Add accessibility attributes
+      conversionSpan.setAttribute('role', 'complementary');
+      conversionSpan.setAttribute('aria-label', `Converted prices: ${conversions}`);
+      conversionSpan.setAttribute('title', 'Click to copy converted prices');
+      
       // Add click-to-copy functionality
       conversionSpan.addEventListener('click', (e) => {
         e.preventDefault();

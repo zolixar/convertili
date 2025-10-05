@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Convertili - Simple Currency Converter",
-  "version": "1.0.0",
-  "description": "Convert Turkish Lira prices to other currencies",
+  "version": "1.0.1",
+  "description": "Automatically convert Turkish Lira prices to EUR, USD, and TND on Turkish e-commerce sites with accessible interface and keyboard shortcuts",
   "permissions": [
     "storage",
     "activeTab"
@@ -27,7 +27,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Convertili Settings"
+    "default_title": "Convertili Settings - Convert Turkish Lira prices to other currencies"
   },
   "commands": {
     "toggle-conversion": {

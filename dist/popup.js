@@ -19,6 +19,9 @@ document.addEventListener('DOMContentLoaded', async function() {
   const enableToggle = document.getElementById('enableToggle');
   const currencyCheckboxes = document.querySelectorAll('.currency-checkbox');
   
+  // Enhanced keyboard navigation
+  setupKeyboardNavigation();
+  
   // Load current settings
   const settings = await chrome.storage.sync.get(['convertili_enabled', 'convertili_currencies']);
   
@@ -117,6 +120,48 @@ document.addEventListener('DOMContentLoaded', async function() {
     });
   });
 });
+
+// Enhanced keyboard navigation support
+function setupKeyboardNavigation() {
+  // Enable Enter/Space for custom elements
+  document.addEventListener('keydown', (e) => {
+    const target = e.target;
+    
+    // Handle Enter/Space on currency options
+    if (target.classList.contains('currency-option') && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      const checkbox = target.querySelector('input[type="checkbox"]');
+      if (checkbox) {
+        checkbox.click();
+      }
+    }
+    
+    // Handle Enter/Space on refresh button
+    if (target.id === 'refreshRates' && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      target.click();
+    }
+    
+    // ESC to close (if opened as popup)
+    if (e.key === 'Escape') {
+      window.close();
+    }
+  });
+  
+  // Make currency options focusable
+  document.querySelectorAll('.currency-option').forEach(option => {
+    option.setAttribute('tabindex', '0');
+    
+    // Visual feedback for keyboard users
+    option.addEventListener('focus', () => {
+      option.style.transform = 'translateY(-1px)';
+    });
+    
+    option.addEventListener('blur', () => {
+      option.style.transform = '';
+    });
+  });
+}
 
 // Function to load and display real exchange rates
 async function loadAndDisplayRates() {
