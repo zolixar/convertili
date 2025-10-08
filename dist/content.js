@@ -31,6 +31,8 @@ class SimpleCurrencyConverter {
     // Cleanup tracking for memory leak prevention
     this.activeTimers = new Set();
     this.mutationObserver = null;
+    this.intersectionObserver = null;
+    this.pendingElements = new Set();
     this.isDestroyed = false;
     
     // Pre-compile regex patterns for better performance
@@ -49,6 +51,44 @@ class SimpleCurrencyConverter {
     
     // Setup cleanup listeners
     this.setupCleanup();
+    
+    // Initialize intersection observer for performance optimization
+    this.initIntersectionObserver();
+  }
+
+  // Initialize Intersection Observer for visible-only price processing
+  initIntersectionObserver() {
+    if (!('IntersectionObserver' in window)) {
+      // Fallback for older browsers
+      console.log('Convertili: IntersectionObserver not supported, using traditional scanning');
+      return;
+    }
+
+    this.intersectionObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting && this.pendingElements.has(entry.target)) {
+          // Process element when it becomes visible
+          const element = entry.target;
+          const text = element.textContent;
+          
+          if (text && !this.shouldSkipTextFast(text) && !this.processedElements.has(element)) {
+            if (this.tlRegex.test(text)) {
+              this.tlRegex.lastIndex = 0;
+              if (this.processElementPrice(element, text)) {
+                this.processedElements.add(element);
+              }
+            }
+          }
+          
+          // Remove from pending and stop observing
+          this.pendingElements.delete(element);
+          this.intersectionObserver.unobserve(element);
+        }
+      });
+    }, {
+      rootMargin: '50px', // Start processing 50px before element enters viewport
+      threshold: 0.1      // Process when 10% of element is visible
+    });
   }
 
   // Setup automatic cleanup to prevent memory leaks
@@ -84,9 +124,16 @@ class SimpleCurrencyConverter {
       this.mutationObserver = null;
     }
     
+    // Disconnect intersection observer
+    if (this.intersectionObserver) {
+      this.intersectionObserver.disconnect();
+      this.intersectionObserver = null;
+    }
+    
     // Clear processed elements WeakSet (helps with garbage collection)
     this.processedElements = new WeakSet();
     this.processedURLs.clear();
+    this.pendingElements.clear();
   }
 
   // Enhanced setTimeout with cleanup tracking
@@ -435,10 +482,32 @@ class SimpleCurrencyConverter {
       const text = element.textContent;
       if (!text || this.shouldSkipTextFast(text)) continue;
       
-      if (this.tlRegex.test(text)) {
-        this.tlRegex.lastIndex = 0; // Reset regex
-        if (this.processElementPrice(element, text)) {
-          this.processedElements.add(element);
+      // Use Intersection Observer for better performance
+      if (this.intersectionObserver && !this.pendingElements.has(element)) {
+        // Check if element is already visible
+        const rect = element.getBoundingClientRect();
+        const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
+        
+        if (isVisible) {
+          // Process immediately if visible
+          if (this.tlRegex.test(text)) {
+            this.tlRegex.lastIndex = 0;
+            if (this.processElementPrice(element, text)) {
+              this.processedElements.add(element);
+            }
+          }
+        } else {
+          // Add to intersection observer for lazy processing
+          this.pendingElements.add(element);
+          this.intersectionObserver.observe(element);
+        }
+      } else {
+        // Fallback for browsers without IntersectionObserver
+        if (this.tlRegex.test(text)) {
+          this.tlRegex.lastIndex = 0;
+          if (this.processElementPrice(element, text)) {
+            this.processedElements.add(element);
+          }
         }
       }
     }
