@@ -33,6 +33,9 @@ class SimpleCurrencyConverter {
     this.mutationObserver = null;
     this.intersectionObserver = null;
     this.pendingElements = new Set();
+    this.pendingConversions = [];
+    this.batchUpdateScheduled = false;
+    this.priceCache = new WeakMap(); // Cache for parsed prices
     this.isDestroyed = false;
     
     // Pre-compile regex patterns for better performance
@@ -91,6 +94,111 @@ class SimpleCurrencyConverter {
     });
   }
 
+  // Batch DOM updates for better performance
+  scheduleBatchUpdate(node, conversions) {
+    // Add to pending conversions queue
+    this.pendingConversions.push({ node, conversions });
+    
+    // Schedule batch update if not already scheduled
+    if (!this.batchUpdateScheduled) {
+      this.batchUpdateScheduled = true;
+      requestAnimationFrame(() => {
+        this.processBatchUpdates();
+      });
+    }
+  }
+
+  // Process all pending conversions in a single frame
+  processBatchUpdates() {
+    if (this.isDestroyed) return;
+    
+    // Process all pending conversions
+    const conversionsToProcess = [...this.pendingConversions];
+    this.pendingConversions = [];
+    this.batchUpdateScheduled = false;
+    
+    // Filter out duplicates and invalid elements
+    const validConversions = conversionsToProcess.filter(({ node, conversions }) => {
+      const parent = node.parentNode;
+      if (!parent || !document.contains(parent)) return false;
+      
+      // Check for existing conversions (duplicate detection)
+      if (this.hasExistingConversion(node)) return false;
+      
+      return true;
+    });
+    
+    // Group conversions by parent to minimize DOM manipulation
+    const groupedByParent = new Map();
+    
+    validConversions.forEach(({ node, conversions }) => {
+      const parent = node.parentNode;
+      if (!groupedByParent.has(parent)) {
+        groupedByParent.set(parent, []);
+      }
+      groupedByParent.get(parent).push({ node, conversions });
+    });
+    
+    // Process each parent group
+    groupedByParent.forEach((nodeConversions, parent) => {
+      // Create document fragment for efficient DOM insertion
+      const fragment = document.createDocumentFragment();
+      
+      nodeConversions.forEach(({ node, conversions }) => {
+        const conversionElement = this.createConversionElement(conversions);
+        if (conversionElement) {
+          fragment.appendChild(conversionElement);
+        }
+      });
+      
+      // Single DOM insertion per parent
+      if (fragment.hasChildNodes()) {
+        parent.appendChild(fragment);
+      }
+    });
+  }
+
+  // Check for existing conversion to prevent duplicates
+  hasExistingConversion(node) {
+    const parent = node.parentNode;
+    if (!parent) return false;
+    
+    // Check next sibling
+    if (node.nextSibling && node.nextSibling.classList && 
+        node.nextSibling.classList.contains('convertili-conversion')) {
+      return true;
+    }
+    // Check parent's next sibling (for nested structures)
+    if (parent.nextSibling && parent.nextSibling.classList && 
+        parent.nextSibling.classList.contains('convertili-conversion')) {
+      return true;
+    }
+    // Check if any sibling already has a conversion
+    const siblings = parent.querySelectorAll('.convertili-conversion');
+    return siblings.length > 0;
+  }
+
+  // Create conversion element without immediately inserting it
+  createConversionElement(conversions) {
+    const conversionSpan = document.createElement('div');
+    conversionSpan.className = 'convertili-conversion';
+    conversionSpan.textContent = '(' + conversions + ')';
+    
+    // Add accessibility attributes
+    conversionSpan.setAttribute('role', 'complementary');
+    conversionSpan.setAttribute('aria-label', `Converted prices: ${conversions}`);
+    conversionSpan.setAttribute('title', 'Click to copy converted prices');
+    
+    // Add click-to-copy functionality
+    conversionSpan.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.copyToClipboard(conversions, conversionSpan);
+    });
+    
+    return conversionSpan;
+  }
+
   // Setup automatic cleanup to prevent memory leaks
   setupCleanup() {
     // Cleanup when page unloads
@@ -134,6 +242,9 @@ class SimpleCurrencyConverter {
     this.processedElements = new WeakSet();
     this.processedURLs.clear();
     this.pendingElements.clear();
+    this.pendingConversions = [];
+    this.batchUpdateScheduled = false;
+    this.priceCache = new WeakMap();
   }
 
   // Enhanced setTimeout with cleanup tracking
@@ -407,17 +518,40 @@ class SimpleCurrencyConverter {
     this.mutationObserver = new MutationObserver((mutations) => {
       if (this.scanCount >= this.maxScans || this.isDestroyed) return;
       
-      // Fast check for relevant changes
-      const hasRelevantChanges = mutations.some(mutation => 
-        mutation.addedNodes.length > 0 && 
-        Array.from(mutation.addedNodes).some(node => 
-          node.nodeType === Node.ELEMENT_NODE && (
-            node.tagName === 'ASTRO-ISLAND' || 
-            node.classList?.contains('pt_v8') || 
-            node.classList?.contains('pb_v8')
-          )
-        )
-      );
+      // Smart filtering for price-related changes only
+      const hasRelevantChanges = mutations.some(mutation => {
+        // Only care about added nodes
+        if (mutation.addedNodes.length === 0) return false;
+        
+        return Array.from(mutation.addedNodes).some(node => {
+          if (node.nodeType !== Node.ELEMENT_NODE) return false;
+          
+          // Check for price-related class names
+          const className = node.className || '';
+          const priceClassPatterns = [
+            'pt_v8', 'pb_v8', 'up_v8', 'price', 'fiyat', 'discounted',
+            'ty-plus-price', 'lowest-price', 'price-wrapper',
+            'classified-price', 'searchResultsPriceValue', 'favorite-feature-price'
+          ];
+          
+          // Fast string-based check for performance
+          if (priceClassPatterns.some(pattern => className.includes(pattern))) return true;
+          
+          // Check text content for price indicators (TL, ₺, TND)
+          const textContent = node.textContent || '';
+          if (textContent.includes('TL') || textContent.includes('₺') || textContent.includes('TND')) {
+            // Additional check to avoid false positives
+            if (/\d+[\.,]\d+/.test(textContent)) return true;
+          }
+          
+          // Check for React components that might contain prices
+          if (node.tagName === 'ASTRO-ISLAND' || node.tagName === 'DIV') {
+            return node.querySelector('.pt_v8, .pb_v8, .price, .fiyat, .discounted') !== null;
+          }
+          
+          return false;
+        });
+      });
       
       if (hasRelevantChanges) {
         if (timeoutId) {
@@ -432,8 +566,8 @@ class SimpleCurrencyConverter {
       this.mutationObserver.observe(document.body, { 
         childList: true, 
         subtree: true,
-        characterData: false,
-        attributes: false
+        characterData: false, // Don't watch text changes for performance
+        attributes: false     // Don't watch attribute changes for performance
       });
     }
   }
@@ -599,6 +733,16 @@ class SimpleCurrencyConverter {
 
   processElementPrice(element, priceText) {
     try {
+      // Check cache first to avoid re-processing
+      const cacheKey = priceText.trim();
+      if (this.priceCache.has(element) && this.priceCache.get(element).text === cacheKey) {
+        // Use cached conversion
+        const cached = this.priceCache.get(element);
+        this.scheduleBatchUpdate(element, cached.conversions);
+        this.trackConversion();
+        return true;
+      }
+      
       const price = this.parsePrice(priceText);
       
       if (isNaN(price) || price <= 0 || price < 1) return false;
@@ -609,15 +753,20 @@ class SimpleCurrencyConverter {
         return convertedAmount.toFixed(2) + ' ' + currency;
       }).join(' | ');
       
-      // Use the enhanced insertConversion method which has better duplicate detection
-      const success = this.insertConversion(element, conversions);
+      // Cache the result for future use
+      this.priceCache.set(element, {
+        text: cacheKey,
+        conversions: conversions,
+        timestamp: Date.now()
+      });
+      
+      // Use batch update system for better performance
+      this.scheduleBatchUpdate(element, conversions);
       
       // Track successful conversion
-      if (success) {
-        this.trackConversion();
-      }
+      this.trackConversion();
       
-      return success;
+      return true;
       
     } catch (error) {
       // Silent error handling for performance
@@ -626,7 +775,26 @@ class SimpleCurrencyConverter {
   }
 
   shouldSkipTextFast(text) {
-    // Pre-compiled patterns for better performance
+    // Fast string-based checks before regex (more efficient)
+    if (text.length < 3 || text.length > 200) return true;
+    
+    // Quick string contains checks for common skip patterns
+    const lowerText = text.toLowerCase();
+    if (lowerText.includes('taksit') || lowerText.includes('aylık') || 
+        lowerText.includes('sigorta') || lowerText.includes('garanti') ||
+        lowerText.includes('kredi') || lowerText.includes('bonus') ||
+        lowerText.includes('puan') || lowerText.includes('kargo') ||
+        lowerText.includes('peşin') || lowerText.includes('vade')) {
+      return true;
+    }
+    
+    // Check for time patterns quickly
+    if (text.includes(':') && /\d{2}:\d{2}/.test(text)) return true;
+    
+    // Check for quantity patterns
+    if (text.includes('x') && /\d+\s*x\s*\d+/.test(text)) return true;
+    
+    // Only use pre-compiled regex patterns as fallback
     return this.skipPatterns.some(pattern => pattern.test(text));
   }
 
@@ -993,43 +1161,39 @@ class SimpleCurrencyConverter {
   }
 
   parsePrice(priceText) {
-    const cleanText = priceText.replace(/[₺TL\sTND]/gi, '').replace(/<[^>]*>/g, '').trim();
+    // Fast path: remove currency symbols efficiently
+    let cleanText = priceText.replace(/[₺TL\sTND]/gi, '').replace(/<[^>]*>/g, '').trim();
     
-    // Handle Turkish number formats correctly
+    // Optimized Turkish number format parsing
     
     // Case 1: Mixed format with dots and commas (1.044,90)
     if (cleanText.includes('.') && cleanText.includes(',')) {
-      // In Turkish format: dots are thousands separators, comma is decimal
-      // 1.044,90 -> 1044.90
-      const parts = cleanText.split(',');
-      if (parts.length === 2) {
-        const integerPart = parts[0].replace(/\./g, ''); // Remove dots (thousands separators)
-        const decimalPart = parts[1];
-        return parseFloat(integerPart + '.' + decimalPart);
+      const commaIndex = cleanText.lastIndexOf(',');
+      const beforeComma = cleanText.substring(0, commaIndex);
+      const afterComma = cleanText.substring(commaIndex + 1);
+      
+      if (afterComma.length <= 2) {
+        const integerPart = beforeComma.replace(/\./g, '');
+        return parseFloat(integerPart + '.' + afterComma);
       }
     }
     
-    // Case 2: Only comma present
+    // Case 2: Only comma present - optimized logic
     if (cleanText.includes(',')) {
-      const parts = cleanText.split(',');
-      if (parts.length === 2) {
-        // If the part after comma has exactly 2 digits AND the part before has 3 or fewer digits,
-        // it's likely a decimal (like 123,45)
-        // Otherwise, it's likely a thousands separator (like 29,999)
-        if (parts[1].length === 2 && parts[0].length <= 3 && !parts[0].includes('.')) {
-          // This is a decimal: 123,45 -> 123.45
-          return parseFloat(parts[0] + '.' + parts[1]);
-        } else {
-          // This is a thousands separator: 29,999 -> 29999
-          return parseFloat(cleanText.replace(/,/g, ''));
-        }
+      const commaIndex = cleanText.indexOf(',');
+      const beforeComma = cleanText.substring(0, commaIndex);
+      const afterComma = cleanText.substring(commaIndex + 1);
+      
+      // Fast check: if 2 digits after comma and no dots before, it's decimal
+      if (afterComma.length === 2 && beforeComma.length <= 3 && !beforeComma.includes('.')) {
+        return parseFloat(beforeComma + '.' + afterComma);
       } else {
-        // Multiple commas, treat as thousands separators
+        // Thousands separator
         return parseFloat(cleanText.replace(/,/g, ''));
       }
     }
     
-    // Case 3: Only dots present (Turkish style thousands: 1.999.000)
+    // Case 3: Only dots present (Turkish thousands: 1.999.000)
     if (cleanText.includes('.')) {
       return parseFloat(cleanText.replace(/\./g, ''));
     }
