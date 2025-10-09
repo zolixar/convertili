@@ -50,6 +50,14 @@ class SimpleCurrencyConverter {
       /son\s*\d+/i
     ];
     
+    // Cache optimized selectors for better performance
+    this.priceSelectors = [
+      '.pt_v8, .pb_v8, .up_v8', // Akakce selectors
+      '.discounted, .ty-plus-price-discounted-price, .ty-plus-price-original-price', // Trendyol selectors
+      '.classified-price-wrapper, .classified-price-container span', // Sahibinden selectors
+      '.price, .fiyat, .lowest-price .price-view, .price-wrapper .price' // Generic selectors
+    ];
+    
     this.init();
     
     // Setup cleanup listeners
@@ -607,44 +615,46 @@ class SimpleCurrencyConverter {
   }
 
   scanPriceElements() {
-    const priceSelectors = '.pt_v8, .pb_v8, .up_v8, .price, .fiyat, .discounted, .ty-plus-price-discounted-price, .ty-plus-price-original-price, .lowest-price .price-view, .price-wrapper .price, .classified-price-wrapper, .classified-price-container span';
-    const elements = document.querySelectorAll(priceSelectors);
-    
-    for (const element of elements) {
-      if (this.processedElements.has(element)) continue;
+    // Use cached, optimized selectors for better DOM query performance
+    this.priceSelectors.forEach(selectorGroup => {
+      const elements = document.querySelectorAll(selectorGroup);
       
-      const text = element.textContent;
-      if (!text || this.shouldSkipTextFast(text)) continue;
-      
-      // Use Intersection Observer for better performance
-      if (this.intersectionObserver && !this.pendingElements.has(element)) {
-        // Check if element is already visible
-        const rect = element.getBoundingClientRect();
-        const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
+      for (const element of elements) {
+        if (this.processedElements.has(element)) continue;
         
-        if (isVisible) {
-          // Process immediately if visible
+        const text = element.textContent;
+        if (!text || this.shouldSkipTextFast(text)) continue;
+        
+        // Use Intersection Observer for better performance
+        if (this.intersectionObserver && !this.pendingElements.has(element)) {
+          // Check if element is already visible
+          const rect = element.getBoundingClientRect();
+          const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
+          
+          if (isVisible) {
+            // Process immediately if visible
+            if (this.tlRegex.test(text)) {
+              this.tlRegex.lastIndex = 0;
+              if (this.processElementPrice(element, text)) {
+                this.processedElements.add(element);
+              }
+            }
+          } else {
+            // Add to intersection observer for lazy processing
+            this.pendingElements.add(element);
+            this.intersectionObserver.observe(element);
+          }
+        } else {
+          // Fallback for browsers without IntersectionObserver
           if (this.tlRegex.test(text)) {
             this.tlRegex.lastIndex = 0;
             if (this.processElementPrice(element, text)) {
               this.processedElements.add(element);
             }
           }
-        } else {
-          // Add to intersection observer for lazy processing
-          this.pendingElements.add(element);
-          this.intersectionObserver.observe(element);
-        }
-      } else {
-        // Fallback for browsers without IntersectionObserver
-        if (this.tlRegex.test(text)) {
-          this.tlRegex.lastIndex = 0;
-          if (this.processElementPrice(element, text)) {
-            this.processedElements.add(element);
-          }
         }
       }
-    }
+    });
   }
 
   scanTextNodes() {
