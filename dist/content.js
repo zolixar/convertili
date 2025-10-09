@@ -526,8 +526,8 @@ class SimpleCurrencyConverter {
         return Array.from(mutation.addedNodes).some(node => {
           if (node.nodeType !== Node.ELEMENT_NODE) return false;
           
-          // Check for price-related class names
-          const className = node.className || '';
+          // Check for price-related class names - safely handle className
+          const className = (typeof node.className === 'string') ? node.className : (node.className?.baseVal || '');
           const priceClassPatterns = [
             'pt_v8', 'pb_v8', 'up_v8', 'price', 'fiyat', 'discounted',
             'ty-plus-price', 'lowest-price', 'price-wrapper',
@@ -535,7 +535,7 @@ class SimpleCurrencyConverter {
           ];
           
           // Fast string-based check for performance
-          if (priceClassPatterns.some(pattern => className.includes(pattern))) return true;
+          if (className && priceClassPatterns.some(pattern => className.includes(pattern))) return true;
           
           // Check text content for price indicators (TL, ₺, TND)
           const textContent = node.textContent || '';
