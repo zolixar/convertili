@@ -104,39 +104,55 @@
   visibility: visible !important;
 }
 
-/* Inline conversion styling for Sahibinden favorites */
+/* Inline conversion styling for Sahibinden favorites - Glassy */
 .convertili-conversion-inline {
   display: inline !important;
   font-size: 0.7em !important;
-  color: #666666 !important;
-  font-weight: 400 !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+  background: rgba(0, 0, 0, 0.12) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  font-weight: 500 !important;
   margin-left: 8px !important;
-  opacity: 0.8 !important;
+  padding: 2px 6px !important;
+  border-radius: 6px !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  opacity: 0.85 !important;
   visibility: visible !important;
   line-height: 1.2 !important;
-  font-style: italic !important;
+  font-style: normal !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4) !important;
+  transition: all 0.2s ease !important;
 }
 
-/* Enhanced styling for search results tables */
+/* Enhanced styling for search results tables - Glassy */
 .searchResultsPriceValue .convertili-conversion,
 .classified-price-container .convertili-conversion {
   font-size: 0.7em !important;
-  color: #666666 !important;
+  color: rgba(255, 255, 255, 0.95) !important;
+  background: rgba(0, 0, 0, 0.1) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
   margin-left: 8px !important;
-  background: none !important;
-  border: none !important;
-  padding: 0 !important;
-  opacity: 0.8 !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  border-radius: 6px !important;
+  padding: 2px 6px !important;
+  opacity: 0.85 !important;
   visibility: visible !important;
   display: inline !important;
-  font-style: italic !important;
+  font-style: normal !important;
+  font-weight: 500 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4) !important;
+  transition: all 0.2s ease !important;
 }
 
 .searchResultsPriceValue .convertili-conversion:hover,
 .classified-price-container .convertili-conversion:hover {
-  background: none !important;
-  border: none !important;
-  color: #333333 !important;
+  background: rgba(0, 0, 0, 0.2) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+  color: rgba(255, 255, 255, 1) !important;
   opacity: 1 !important;
-  text-decoration: underline !important;
+  transform: scale(1.02) !important;
 }
