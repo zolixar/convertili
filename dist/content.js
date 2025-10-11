@@ -315,25 +315,61 @@ class SimpleCurrencyConverter {
       if (this.processedURLs.has(currentURL)) return;
       this.processedURLs.add(currentURL);
       
-      // Non-blocking settings load
-      this.loadSettings().then(() => {
-        if (this.isEnabled) {
-          // Start conversion with adaptive delay
-          this.safeSetTimeout(() => {
+      // Wait for Chrome APIs to be available with retry logic
+      let apiRetries = 0;
+      const maxApiRetries = 5;
+      
+      const waitForChromeAPI = () => {
+        if (typeof chrome !== 'undefined' && chrome.storage) {
+          // Chrome APIs are available, proceed with settings load
+          this.loadSettings().then(() => {
+            if (this.isEnabled) {
+              // Start conversion with adaptive delay
+              this.safeSetTimeout(() => {
+                this.startConversion();
+              }, this.adaptedSettings.initialDelay);
+            }
+          }).catch((error) => {
+            console.log('Convertili: Settings load failed, continuing with defaults');
+            // Continue with defaults if settings fail
             this.startConversion();
-          }, this.adaptedSettings.initialDelay);
+          });
+        } else {
+          apiRetries++;
+          if (apiRetries < maxApiRetries) {
+            console.log(`Convertili: Chrome APIs not ready, retry ${apiRetries}/${maxApiRetries}`);
+            setTimeout(waitForChromeAPI, 100 * apiRetries); // Increasing delay
+          } else {
+            console.log('Convertili: Chrome APIs not available after retries, using standalone mode');
+            // Continue without Chrome APIs (standalone mode)
+            this.isEnabled = true;
+            this.startConversion();
+          }
         }
-      }).catch(() => {
-        // Silent error handling
-      });
+      };
+      
+      // Start checking for Chrome APIs
+      waitForChromeAPI();
       
     } catch (error) {
-      // Silent error handling for performance
+      console.error('Convertili: Init error:', error);
+      // Fallback: start conversion anyway
+      this.isEnabled = true;
+      this.startConversion();
     }
   }
 
   async loadSettings() {
     try {
+      // Check if Chrome APIs are available
+      if (typeof chrome === 'undefined' || !chrome.storage) {
+        console.log('Convertili: Chrome APIs not available, using defaults');
+        this.isEnabled = true;
+        this.targetCurrencies = ['EUR', 'USD', 'TND'];
+        this.maxScans = this.adaptedSettings.maxScans;
+        return;
+      }
+      
       const settings = await chrome.storage.sync.get(['convertili_enabled', 'convertili_currencies']);
       this.isEnabled = settings.convertili_enabled !== false;
       this.targetCurrencies = settings.convertili_currencies || ['EUR', 'USD', 'TND'];
@@ -348,6 +384,10 @@ class SimpleCurrencyConverter {
       this.maxScans = this.adaptedSettings.maxScans;
     } catch (error) {
       console.error('Convertili: Error loading settings:', error);
+      // Fallback to defaults
+      this.isEnabled = true;
+      this.targetCurrencies = ['EUR', 'USD', 'TND'];
+      this.maxScans = this.adaptedSettings.maxScans;
     }
   }
 
@@ -370,6 +410,11 @@ class SimpleCurrencyConverter {
 
   saveAnalytics() {
     try {
+      // Only save analytics if Chrome APIs are available
+      if (typeof chrome === 'undefined' || !chrome.storage) {
+        return; // Skip analytics if Chrome APIs not available
+      }
+      
       // Save analytics to local storage (non-blocking)
       chrome.storage.local.set({
         convertili_analytics: {
@@ -459,6 +504,12 @@ class SimpleCurrencyConverter {
 
   async loadExchangeRates() {
     try {
+      // Check if Chrome APIs are available
+      if (typeof chrome === 'undefined' || !chrome.storage) {
+        console.log('Convertili: Chrome APIs not available, using default exchange rates');
+        return; // Use default rates from constructor
+      }
+      
       const cached = await chrome.storage.local.get(['convertili_rates', 'convertili_cache_time']);
       const now = Date.now();
       
@@ -473,6 +524,7 @@ class SimpleCurrencyConverter {
       this.fetchRatesAsync();
       
     } catch (error) {
+      console.log('Convertili: Error loading exchange rates, using defaults:', error.message);
       // Silent fallback to default rates
     }
   }
@@ -501,13 +553,17 @@ class SimpleCurrencyConverter {
           TND_TO_USD: parseFloat((data.rates.TND / data.rates.USD).toFixed(4))
         };
         
-        await chrome.storage.local.set({
-          convertili_rates: this.exchangeRates,
-          convertili_cache_time: Date.now()
-        });
+        // Only save if Chrome APIs are available
+        if (typeof chrome !== 'undefined' && chrome.storage) {
+          await chrome.storage.local.set({
+            convertili_rates: this.exchangeRates,
+            convertili_cache_time: Date.now()
+          });
+        }
       }
     } catch (error) {
-      // Silent error handling
+      console.log('Convertili: Error fetching exchange rates:', error.message);
+      // Silent error handling - keep using default rates
     }
   }
 

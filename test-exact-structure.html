@@ -42,6 +42,23 @@
             writable: false
         });
         
+        // Mock Chrome API if not available (for testing without extension)
+        if (typeof chrome === 'undefined') {
+            window.chrome = {
+                storage: {
+                    sync: {
+                        get: () => Promise.resolve({}),
+                        set: () => Promise.resolve()
+                    },
+                    local: {
+                        get: () => Promise.resolve({}),
+                        set: () => Promise.resolve()
+                    }
+                }
+            };
+            console.log('Mock Chrome API created for testing');
+        }
+        
         // Add debug logging
         console.log('Test page loaded with hostname:', window.location.hostname);
     </script>

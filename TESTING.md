@@ -12,6 +12,11 @@
 - **Solution**: Aggressive React content monitoring with forced scanning and comprehensive selectors
 - **Test**: Should now detect prices on Trendyol pages with detailed console logging
 
+### ✅ **Fixed: Chrome API Initialization Error**
+- **Problem**: `Cannot read properties of undefined (reading 'sync')` error when Chrome APIs not ready
+- **Solution**: Added robust Chrome API detection with retry logic and standalone fallback mode
+- **Test**: Extension should work even if Chrome APIs load slowly or are unavailable
+
 ## Testing the Latest Fixes
 
 1. **Load the Extension:**
@@ -89,7 +94,15 @@ Convertili: pt_v8 skipped - pb_v8 parent already has conversion
 2. **Look for "Found price text" messages - if missing, selectors need adjustment**
 3. **Check if processElementPrice is being called with correct data**
 
-### If Akakce Still Shows Double Conversions:
-1. **Look for "pt_v8 skipped" messages in console**
-2. **Check if hasExistingConversion method is being called**
-3. **Verify nested structure detection is working**
+### If Chrome API Errors Occur:
+1. **Check extension is properly loaded** in chrome://extensions/
+2. **Look for "Chrome APIs not ready" messages** - extension will retry automatically
+3. **Check "standalone mode" fallback** - extension should work with default settings
+4. **Reload the page** if APIs fail to initialize
+
+## Expected Console Output with Chrome API Issues:
+```
+Convertili: Chrome APIs not ready, retry 1/5
+Convertili: Chrome APIs not available after retries, using standalone mode
+(Extension should still convert prices using default rates)
+```
