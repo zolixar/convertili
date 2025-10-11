@@ -1,11 +1,11 @@
 // High-Performance Convertili Content Script
 class SimpleCurrencyConverter {
   constructor() {
-    // Default rates - will be replaced by API data
+    // Default rates - will be replaced by API data (these are TRY to other currencies)
     this.exchangeRates = { 
-      EUR: 32.50, 
-      USD: 29.80, 
-      TND: 9.65,
+      EUR: 0.0308, // 1 TRY = 0.0308 EUR (approximately)
+      USD: 0.0336, // 1 TRY = 0.0336 USD (approximately)
+      TND: 0.1036, // 1 TRY = 0.1036 TND (approximately)
       TND_TO_EUR: 0.31,
       TND_TO_USD: 0.34
     };
@@ -490,10 +490,11 @@ class SimpleCurrencyConverter {
       if (response.ok) {
         const data = await response.json();
         
+        // Fix: API gives rates FROM TRY, so we need direct rates (not inverted)
         this.exchangeRates = {
-          EUR: parseFloat((1 / data.rates.EUR).toFixed(2)),
-          USD: parseFloat((1 / data.rates.USD).toFixed(2)),
-          TND: parseFloat((1 / data.rates.TND).toFixed(2)),
+          EUR: parseFloat(data.rates.EUR.toFixed(4)),
+          USD: parseFloat(data.rates.USD.toFixed(4)),
+          TND: parseFloat(data.rates.TND.toFixed(4)),
           TND_TO_EUR: parseFloat((data.rates.TND / data.rates.EUR).toFixed(4)),
           TND_TO_USD: parseFloat((data.rates.TND / data.rates.USD).toFixed(4))
         };
@@ -803,7 +804,7 @@ class SimpleCurrencyConverter {
       
       const conversions = this.targetCurrencies.map(currency => {
         const rate = this.exchangeRates[currency];
-        const convertedAmount = price / rate;
+        const convertedAmount = price * rate; // Fix: multiply instead of divide
         return convertedAmount.toFixed(2) + ' ' + currency;
       }).join(' | ');
       
@@ -890,7 +891,7 @@ class SimpleCurrencyConverter {
     
     const conversions = this.targetCurrencies.map(currency => {
       const rate = this.exchangeRates[currency];
-      const convertedAmount = price / rate;
+      const convertedAmount = price * rate; // Fix: multiply instead of divide
       return convertedAmount.toFixed(2) + ' ' + currency;
     }).join(' | ');
     
@@ -1269,7 +1270,7 @@ class SimpleCurrencyConverter {
 
   createConversionDisplay(originalPrice, price) {
     const conversions = this.targetCurrencies.map(currency => {
-      const convertedAmount = price / this.exchangeRates[currency];
+      const convertedAmount = price * this.exchangeRates[currency]; // Fix: multiply instead of divide
       return convertedAmount.toFixed(2) + ' ' + currency;
     }).join(' | ');
     return originalPrice + ' <span class="convertili-conversion">' + conversions + '</span>';
