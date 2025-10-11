@@ -1,11 +1,11 @@
 // High-Performance Convertili Content Script
 class SimpleCurrencyConverter {
   constructor() {
-    // Default rates - will be replaced by API data (these are TRY to other currencies)
+    // Default rates - these represent TRY per other currency (for division)
     this.exchangeRates = { 
-      EUR: 0.0308, // 1 TRY = 0.0308 EUR (approximately)
-      USD: 0.0336, // 1 TRY = 0.0336 USD (approximately)
-      TND: 0.1036, // 1 TRY = 0.1036 TND (approximately)
+      EUR: 32.50, // 32.50 TRY per 1 EUR
+      USD: 29.80, // 29.80 TRY per 1 USD  
+      TND: 9.65,  // 9.65 TRY per 1 TND
       TND_TO_EUR: 0.31,
       TND_TO_USD: 0.34
     };
@@ -490,11 +490,12 @@ class SimpleCurrencyConverter {
       if (response.ok) {
         const data = await response.json();
         
-        // Fix: API gives rates FROM TRY, so we need direct rates (not inverted)
+        // API returns rates FROM TRY: 1 TRY = X other currency
+        // We want: how many TRY per 1 other currency (for division)
         this.exchangeRates = {
-          EUR: parseFloat(data.rates.EUR.toFixed(4)),
-          USD: parseFloat(data.rates.USD.toFixed(4)),
-          TND: parseFloat(data.rates.TND.toFixed(4)),
+          EUR: parseFloat((1 / data.rates.EUR).toFixed(2)),
+          USD: parseFloat((1 / data.rates.USD).toFixed(2)),
+          TND: parseFloat((1 / data.rates.TND).toFixed(2)),
           TND_TO_EUR: parseFloat((data.rates.TND / data.rates.EUR).toFixed(4)),
           TND_TO_USD: parseFloat((data.rates.TND / data.rates.USD).toFixed(4))
         };
@@ -781,6 +782,24 @@ class SimpleCurrencyConverter {
 
   processElementPrice(element, priceText) {
     try {
+      // Special handling for Trendyol discount structures
+      if (element.closest('.price-view, .lowest-price, .price-wrapper')) {
+        // Look for specific discounted price span first
+        const discountedSpan = element.querySelector('.discounted') || 
+                              element.closest('.price-view')?.querySelector('.discounted');
+        
+        if (discountedSpan && discountedSpan.textContent.trim()) {
+          priceText = discountedSpan.textContent.trim();
+        } else {
+          // If no discounted span, look for the last price in the text
+          const prices = priceText.match(/\d+(?:[.,]\d+)?\s*(?:TL|₺)/gi);
+          if (prices && prices.length > 1) {
+            // Use the last price (usually the discounted/current price)
+            priceText = prices[prices.length - 1];
+          }
+        }
+      }
+      
       // Check cache first to avoid re-processing
       const cacheKey = priceText.trim();
       if (this.priceCache.has(element) && this.priceCache.get(element).text === cacheKey) {
@@ -804,7 +823,7 @@ class SimpleCurrencyConverter {
       
       const conversions = this.targetCurrencies.map(currency => {
         const rate = this.exchangeRates[currency];
-        const convertedAmount = price * rate; // Fix: multiply instead of divide
+        const convertedAmount = price / rate; // Back to division - rate is TRY per currency
         return convertedAmount.toFixed(2) + ' ' + currency;
       }).join(' | ');
       
@@ -891,7 +910,7 @@ class SimpleCurrencyConverter {
     
     const conversions = this.targetCurrencies.map(currency => {
       const rate = this.exchangeRates[currency];
-      const convertedAmount = price * rate; // Fix: multiply instead of divide
+      const convertedAmount = price / rate; // Back to division - rate is TRY per currency
       return convertedAmount.toFixed(2) + ' ' + currency;
     }).join(' | ');
     
@@ -1270,7 +1289,7 @@ class SimpleCurrencyConverter {
 
   createConversionDisplay(originalPrice, price) {
     const conversions = this.targetCurrencies.map(currency => {
-      const convertedAmount = price * this.exchangeRates[currency]; // Fix: multiply instead of divide
+      const convertedAmount = price / this.exchangeRates[currency]; // Back to division
       return convertedAmount.toFixed(2) + ' ' + currency;
     }).join(' | ');
     return originalPrice + ' <span class="convertili-conversion">' + conversions + '</span>';
