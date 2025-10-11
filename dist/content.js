@@ -125,13 +125,29 @@ class SimpleCurrencyConverter {
     this.pendingConversions = [];
     this.batchUpdateScheduled = false;
     
-    // Filter out duplicates and invalid elements
+    // Filter out duplicates and invalid elements with enhanced checking
     const validConversions = conversionsToProcess.filter(({ node, conversions }) => {
       const parent = node.parentNode;
       if (!parent || !document.contains(parent)) return false;
       
-      // Check for existing conversions (duplicate detection)
+      // Enhanced duplicate detection
       if (this.hasExistingConversion(node)) return false;
+      
+      // Additional check: don't process if node's text content is already processed
+      const nodeText = node.textContent?.trim();
+      if (!nodeText) return false;
+      
+      // Check if any ancestor already has this exact conversion
+      let ancestor = parent;
+      for (let i = 0; i < 3 && ancestor; i++) {
+        const existingConversions = ancestor.querySelectorAll('.convertili-conversion');
+        for (const existing of existingConversions) {
+          if (existing.textContent === `(${conversions})`) {
+            return false; // Same conversion already exists
+          }
+        }
+        ancestor = ancestor.parentNode;
+      }
       
       return true;
     });
@@ -141,27 +157,31 @@ class SimpleCurrencyConverter {
     
     validConversions.forEach(({ node, conversions }) => {
       const parent = node.parentNode;
-      if (!groupedByParent.has(parent)) {
-        groupedByParent.set(parent, []);
+      
+      // Use a more specific key to avoid conflicts
+      const parentKey = parent.outerHTML?.substring(0, 100) || parent.textContent?.substring(0, 50) || 'unknown';
+      
+      if (!groupedByParent.has(parentKey)) {
+        groupedByParent.set(parentKey, { parent, conversions: [] });
       }
-      groupedByParent.get(parent).push({ node, conversions });
+      groupedByParent.get(parentKey).conversions.push({ node, conversions });
     });
     
-    // Process each parent group
-    groupedByParent.forEach((nodeConversions, parent) => {
-      // Create document fragment for efficient DOM insertion
-      const fragment = document.createDocumentFragment();
-      
-      nodeConversions.forEach(({ node, conversions }) => {
-        const conversionElement = this.createConversionElement(conversions);
-        if (conversionElement) {
-          fragment.appendChild(conversionElement);
+    // Process each parent group (limit to one conversion per parent)
+    groupedByParent.forEach(({ parent, conversions }) => {
+      if (conversions.length > 0) {
+        // Only use the first conversion to avoid duplicates
+        const { node, conversions: conversionText } = conversions[0];
+        const conversionElement = this.createConversionElement(conversionText);
+        
+        if (conversionElement && parent && document.contains(parent)) {
+          // Smart insertion - find the best place to insert
+          if (node.nextSibling) {
+            parent.insertBefore(conversionElement, node.nextSibling);
+          } else {
+            parent.appendChild(conversionElement);
+          }
         }
-      });
-      
-      // Single DOM insertion per parent
-      if (fragment.hasChildNodes()) {
-        parent.appendChild(fragment);
       }
     });
   }
@@ -171,19 +191,36 @@ class SimpleCurrencyConverter {
     const parent = node.parentNode;
     if (!parent) return false;
     
+    // Check the node itself and its immediate area
+    if (node.querySelector && node.querySelector('.convertili-conversion')) return true;
+    
     // Check next sibling
     if (node.nextSibling && node.nextSibling.classList && 
         node.nextSibling.classList.contains('convertili-conversion')) {
       return true;
     }
+    
+    // Check parent and its children for existing conversions
+    if (parent.querySelector('.convertili-conversion')) {
+      return true;
+    }
+    
     // Check parent's next sibling (for nested structures)
     if (parent.nextSibling && parent.nextSibling.classList && 
         parent.nextSibling.classList.contains('convertili-conversion')) {
       return true;
     }
-    // Check if any sibling already has a conversion
-    const siblings = parent.querySelectorAll('.convertili-conversion');
-    return siblings.length > 0;
+    
+    // Check ancestors up to 3 levels for existing conversions
+    let ancestor = parent;
+    for (let i = 0; i < 3 && ancestor; i++) {
+      if (ancestor.querySelector && ancestor.querySelector('.convertili-conversion')) {
+        return true;
+      }
+      ancestor = ancestor.parentNode;
+    }
+    
+    return false;
   }
 
   // Create conversion element without immediately inserting it
