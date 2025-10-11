@@ -745,6 +745,47 @@ class SimpleCurrencyConverter {
   }
 
   scanPriceElements() {
+    // Special handling for Trendyol's exact nested structure first
+    if (window.location.hostname.includes('trendyol.com')) {
+      console.log('Convertili: Scanning for Trendyol-specific price structures...');
+      
+      // Target the exact structure: .price-wrapper > .price.normal-price > .price-container > span.discounted
+      const exactStructures = document.querySelectorAll('.price-wrapper .price.normal-price .price-container span.discounted');
+      console.log('Convertili: Found exact Trendyol structures:', exactStructures.length);
+      
+      exactStructures.forEach(span => {
+        if (this.processedElements.has(span)) return;
+        
+        const text = span.textContent?.trim();
+        console.log('Convertili: Exact structure span text:', text);
+        
+        if (text && text.includes('TL')) {
+          console.log('Convertili: Processing exact structure price:', text);
+          if (this.processElementPrice(span, text)) {
+            this.processedElements.add(span);
+          }
+        }
+      });
+      
+      // Also target data-testid structure: [data-testid="normal-price"] .price-container span
+      const testIdStructures = document.querySelectorAll('[data-testid="normal-price"] .price-container span');
+      console.log('Convertili: Found test-id structures:', testIdStructures.length);
+      
+      testIdStructures.forEach(span => {
+        if (this.processedElements.has(span)) return;
+        
+        const text = span.textContent?.trim();
+        console.log('Convertili: Test-id structure span text:', text);
+        
+        if (text && text.includes('TL')) {
+          console.log('Convertili: Processing test-id structure price:', text);
+          if (this.processElementPrice(span, text)) {
+            this.processedElements.add(span);
+          }
+        }
+      });
+    }
+    
     // Use cached, optimized selectors for better DOM query performance
     this.priceSelectors.forEach(selectorGroup => {
       const elements = document.querySelectorAll(selectorGroup);
@@ -893,6 +934,16 @@ class SimpleCurrencyConverter {
 
   processElementPrice(element, priceText) {
     try {
+      // Additional debug logging for Trendyol
+      if (window.location.hostname.includes('trendyol.com')) {
+        console.log('Convertili: processElementPrice called with:', {
+          element: element.className,
+          text: priceText.trim(),
+          tagName: element.tagName,
+          innerHTML: element.innerHTML
+        });
+      }
+      
       // Debug log for Trendyol
       if (window.location.hostname.includes('trendyol')) {
         console.log('Convertili: Processing element:', element.className, 'Text:', priceText.trim());
@@ -1080,9 +1131,84 @@ class SimpleCurrencyConverter {
 
   // Special handler for Trendyol discount price structures
   processTrendyolDiscounts() {
+    // Enhanced processing for the exact Trendyol structure provided by user:
+    // <div class="price-wrapper"><div class="price normal-price" data-testid="normal-price"><div class="price-container"><span class="discounted">319 TL</span></div></div></div>
+    
+    if (!window.location.hostname.includes('trendyol.com')) return;
+    
+    console.log('Convertili: Processing Trendyol-specific price structures...');
+    
     try {
-      // Handle TY Plus price containers (broader approach)
-      const tyPlusContainers = document.querySelectorAll('.ty-plus-price, .price-wrapper');
+      // Target the exact nested structure first
+      const priceWrappers = document.querySelectorAll('.price-wrapper');
+      console.log('Convertili: Found price-wrapper elements:', priceWrappers.length);
+      
+      priceWrappers.forEach(wrapper => {
+        if (this.processedElements.has(wrapper)) return;
+        
+        // Look for the nested structure: .price-wrapper > .price.normal-price > .price-container > span.discounted
+        const normalPriceDiv = wrapper.querySelector('.price.normal-price, [data-testid="normal-price"]');
+        if (normalPriceDiv) {
+          console.log('Convertili: Found normal-price div in wrapper');
+          
+          const priceContainer = normalPriceDiv.querySelector('.price-container');
+          if (priceContainer) {
+            console.log('Convertili: Found price-container in normal-price');
+            
+            const discountedSpan = priceContainer.querySelector('span.discounted, span');
+            if (discountedSpan) {
+              const priceText = discountedSpan.textContent?.trim();
+              console.log('Convertili: Found discounted span with text:', priceText);
+              
+              if (priceText && priceText.includes('TL')) {
+                console.log('Convertili: Processing Trendyol nested price:', priceText);
+                
+                if (this.processElementPrice(discountedSpan, priceText)) {
+                  this.processedElements.add(wrapper);
+                  this.processedElements.add(discountedSpan);
+                  console.log('Convertili: Successfully processed Trendyol nested price');
+                }
+              }
+            }
+          }
+        }
+        
+        // Also check for any direct discounted spans in the wrapper
+        const directDiscountedSpans = wrapper.querySelectorAll('span.discounted, .discounted');
+        directDiscountedSpans.forEach(span => {
+          if (this.processedElements.has(span)) return;
+          
+          const priceText = span.textContent?.trim();
+          if (priceText && priceText.includes('TL')) {
+            console.log('Convertili: Processing direct discounted span:', priceText);
+            
+            if (this.processElementPrice(span, priceText)) {
+              this.processedElements.add(span);
+            }
+          }
+        });
+      });
+      
+      // Also process any standalone discounted elements
+      const standaloneDiscounted = document.querySelectorAll('.discounted:not(.convertili-processed)');
+      console.log('Convertili: Found standalone discounted elements:', standaloneDiscounted.length);
+      
+      standaloneDiscounted.forEach(element => {
+        if (this.processedElements.has(element)) return;
+        
+        const priceText = element.textContent?.trim();
+        if (priceText && priceText.includes('TL')) {
+          console.log('Convertili: Processing standalone discounted element:', priceText);
+          
+          if (this.processElementPrice(element, priceText)) {
+            this.processedElements.add(element);
+            element.classList.add('convertili-processed'); // Mark to avoid reprocessing
+          }
+        }
+      });
+
+      // Handle TY Plus price containers (broader approach for other structures)
+      const tyPlusContainers = document.querySelectorAll('.ty-plus-price');
       tyPlusContainers.forEach(container => {
         if (this.processedElements.has(container)) return;
         
@@ -1107,7 +1233,6 @@ class SimpleCurrencyConverter {
       const discountSelectors = [
         '.ty-plus-price-discounted-price',
         '.ty-plus-price-original-price', 
-        '.discounted',
         '.lowest-price .price-view span',
         '.price-view .discounted'
       ];
