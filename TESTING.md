@@ -12,6 +12,11 @@
 - **Solution**: Aggressive React content monitoring with forced scanning and comprehensive selectors
 - **Test**: Should now detect prices on Trendyol pages with detailed console logging
 
+### ✅ **Fixed: Trendyol Multiple Prices Issue**
+- **Problem**: Extension worked on single prices but not when multiple prices in same container (original + discounted)
+- **Solution**: Enhanced selectors for `.price-view span.original` and `.price-view span.discounted`, relaxed duplicate detection for Trendyol
+- **Test**: Both original and discounted prices should now show conversions in same container
+
 ### ✅ **Fixed: Chrome API Initialization Error**
 - **Problem**: `Cannot read properties of undefined (reading 'sync')` error when Chrome APIs not ready
 - **Solution**: Added robust Chrome API detection with retry logic and standalone fallback mode

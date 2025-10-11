@@ -67,15 +67,39 @@
     <h1>Trendyol Exact Structure Test - Extension Debug</h1>
     
     <div class="test-case">
-        <h2>Test Case 1: EXACT user-provided structure</h2>
+        <h2>Test Case 1: Single price (WORKING case)</h2>
         <div class="price-wrapper">
-            <div class="price normal-price" data-testid="normal-price">
-                <div class="price-container">
-                    <span class="discounted">319 TL</span>
+            <div class="tooltip-wrapper" data-testid="tooltip-wrapper">
+                <div class="price lowest-price" data-testid="lowest-price">
+                    <div class="lowest-price-label" data-testid="lowest-price-label">
+                        <span>Son 14 Günün En Düşük Fiyatı!</span>
+                    </div>
+                    <div class="price-view">
+                        <span class="discounted">7.199 TL</span>
+                    </div>
                 </div>
             </div>
         </div>
-        <p>Expected: Should show conversion for "319 TL"</p>
+        <p>Expected: Should show conversion for "7.199 TL" ✅</p>
+    </div>
+    
+    <div class="test-case">
+        <h2>Test Case 2: Multiple prices (PROBLEMATIC case)</h2>
+        <div class="price-wrapper">
+            <div class="tooltip-wrapper" data-testid="tooltip-wrapper">
+                <div class="price lowest-price" data-testid="lowest-price">
+                    <div class="lowest-price-label" data-testid="lowest-price-label">
+                        <i class="_icon_ed56b9e _red_3088cd9 i-decreased-price _icon-sm_88e1034"></i>
+                        <span>Son 30 Günün En Düşük Fiyatı!</span>
+                    </div>
+                    <div class="price-view">
+                        <span class="original">499 TL</span>
+                        <span class="discounted">449 TL</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p>Expected: Should show conversion for BOTH "499 TL" and "449 TL" ✅</p>
     </div>
     
     <div class="test-case">

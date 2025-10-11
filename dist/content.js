@@ -54,6 +54,7 @@ class SimpleCurrencyConverter {
     this.priceSelectors = [
       '.pb_v8, .pt_v8, .up_v8', // Akakce selectors - pb_v8 first (complete prices)
       '.discounted, .price-container, .normal-price', // Trendyol selectors - added price-container
+      '.price-view span.discounted, .price-view span.original, .price-view span', // Trendyol price-view selectors
       '.ty-plus-price-discounted-price, .ty-plus-price-original-price', // Trendyol Plus selectors
       '.classified-price-wrapper, .classified-price-container span', // Sahibinden selectors
       '.price, .fiyat, .lowest-price .price-view, .price-wrapper .price' // Generic selectors
@@ -717,7 +718,7 @@ class SimpleCurrencyConverter {
     const forceTrendyolScan = () => {
       console.log('Convertili: Force scanning Trendyol...');
       
-      // Try all possible Trendyol price selectors
+      // Try all possible Trendyol price selectors with detailed logging
       const trendyolSelectors = [
         '.price-wrapper .discounted',
         '.price-container .discounted', 
@@ -726,37 +727,57 @@ class SimpleCurrencyConverter {
         '.ty-plus-price',
         '.price-wrapper span',
         '.price-container span',
+        '.price-view span.discounted',     // NEW: Specific for price-view discounted
+        '.price-view span.original',       // NEW: For original prices in price-view
+        '.price-view span',                // NEW: All spans in price-view
         '[data-testid*="price"] span',
+        '[data-testid="normal-price"] span',
+        '[data-testid="normal-price"] .discounted',
+        '[data-testid="lowest-price"] span', // NEW: For lowest-price test ID
         '.prc-box-dscntd',
         '.prc-box-nrml'
       ];
       
       let found = 0;
+      let processed = 0;
+      
       trendyolSelectors.forEach(selector => {
         const elements = document.querySelectorAll(selector);
         console.log(`Convertili: Selector "${selector}" found ${elements.length} elements`);
         
-        elements.forEach(element => {
+        elements.forEach((element, index) => {
           const text = element.textContent?.trim();
+          console.log(`  Element ${index + 1}:`, {
+            text: text,
+            className: element.className,
+            tagName: element.tagName,
+            testId: element.getAttribute('data-testid'),
+            processed: this.processedElements.has(element)
+          });
+          
           if (text && (text.includes('TL') || text.includes('₺'))) {
             console.log('Convertili: Found price text:', text, 'in element:', element.className);
             found++;
             
             // Force process this element
             if (!this.processedElements.has(element)) {
+              console.log('Convertili: Attempting to process element...');
               const success = this.processElementPrice(element, text);
               if (success) {
                 this.processedElements.add(element);
-                console.log('Convertili: Successfully processed Trendyol price');
+                processed++;
+                console.log('Convertili: ✅ Successfully processed Trendyol price');
               } else {
-                console.log('Convertili: Failed to process Trendyol price');
+                console.log('Convertili: ❌ Failed to process Trendyol price');
               }
+            } else {
+              console.log('Convertili: Element already processed, skipping');
             }
           }
         });
       });
       
-      console.log('Convertili: Total Trendyol price elements found:', found);
+      console.log(`Convertili: Scan complete - Found: ${found}, Processed: ${processed}`);
       return found > 0;
     };
     
@@ -823,6 +844,22 @@ class SimpleCurrencyConverter {
       return true;
     }
     
+    // Special handling for Trendyol multiple prices in same container
+    if (window.location.hostname.includes('trendyol.com')) {
+      // For Trendyol, be more specific - only skip if THIS exact element already has conversion
+      // Don't block other price spans in the same container
+      if (element.classList.contains('discounted') || element.classList.contains('original')) {
+        // Check if this specific span already has a conversion right after it
+        const nextElement = element.nextElementSibling;
+        if (nextElement && nextElement.classList.contains('convertili-conversion')) {
+          console.log('Convertili: Trendyol span already has immediate conversion');
+          return true;
+        }
+        // Allow processing - don't check parent containers for Trendyol multiple prices
+        return false;
+      }
+    }
+    
     // Special check for Akakce nested structures (pb_v8 containing pt_v8)
     if (window.location.hostname.includes('akakce.com')) {
       // If this is pt_v8 inside pb_v8, check if pb_v8 already has conversion
@@ -845,13 +882,15 @@ class SimpleCurrencyConverter {
       }
     }
     
-    // Check parent elements up to 3 levels
-    let parent = element.parentElement;
-    for (let i = 0; i < 3 && parent; i++) {
-      if (parent.querySelector('.convertili-conversion')) {
-        return true;
+    // For non-Trendyol sites, check parent elements up to 3 levels
+    if (!window.location.hostname.includes('trendyol.com')) {
+      let parent = element.parentElement;
+      for (let i = 0; i < 3 && parent; i++) {
+        if (parent.querySelector('.convertili-conversion')) {
+          return true;
+        }
+        parent = parent.parentElement;
       }
-      parent = parent.parentElement;
     }
     
     return false;
@@ -1083,11 +1122,12 @@ class SimpleCurrencyConverter {
     try {
       // Additional debug logging for Trendyol
       if (window.location.hostname.includes('trendyol.com')) {
-        console.log('Convertili: processElementPrice called with:', {
+        console.log('🔍 Convertili: processElementPrice called with:', {
           element: element.className,
           text: priceText.trim(),
           tagName: element.tagName,
-          innerHTML: element.innerHTML
+          innerHTML: element.innerHTML,
+          testId: element.getAttribute('data-testid')
         });
       }
       
@@ -1146,9 +1186,13 @@ class SimpleCurrencyConverter {
       // Enhanced validation for complete prices
       if (isNaN(price) || price <= 0 || price < 50) {
         if (window.location.hostname.includes('trendyol')) {
-          console.log('Convertili: Price validation failed:', price);
+          console.log('❌ Convertili: Price validation failed:', price, 'isNaN:', isNaN(price), 'price <= 0:', price <= 0, 'price < 50:', price < 50);
         }
         return false; 
+      }
+      
+      if (window.location.hostname.includes('trendyol.com')) {
+        console.log('✅ Convertili: Price validation passed:', price);
       }
       
       // Additional check for Akakce: ensure we have a complete price format
@@ -1162,7 +1206,14 @@ class SimpleCurrencyConverter {
         if (window.location.hostname.includes('akakce.com')) {
           console.log('Convertili: Skipping - element already has conversion');
         }
+        if (window.location.hostname.includes('trendyol.com')) {
+          console.log('⚠️ Convertili: Skipping - element already has conversion');
+        }
         return false;
+      }
+      
+      if (window.location.hostname.includes('trendyol.com')) {
+        console.log('✅ Convertili: No existing conversion found, proceeding...');
       }
       
       const conversions = this.targetCurrencies.map(currency => {
@@ -1170,6 +1221,15 @@ class SimpleCurrencyConverter {
         const convertedAmount = price / rate; // Back to division - rate is TRY per currency
         return convertedAmount.toFixed(2) + ' ' + currency;
       }).join(' | ');
+      
+      if (window.location.hostname.includes('trendyol.com')) {
+        console.log('💰 Convertili: Conversion calculation:', {
+          price: price,
+          targetCurrencies: this.targetCurrencies,
+          exchangeRates: this.exchangeRates,
+          conversions: conversions
+        });
+      }
       
       if (window.location.hostname.includes('trendyol')) {
         console.log('Convertili: Final conversion:', conversions);
@@ -1183,10 +1243,17 @@ class SimpleCurrencyConverter {
       });
       
       // Use batch update system for better performance
+      if (window.location.hostname.includes('trendyol.com')) {
+        console.log('🔄 Convertili: Scheduling batch update...');
+      }
       this.scheduleBatchUpdate(element, conversions);
       
       // Track successful conversion
       this.trackConversion();
+      
+      if (window.location.hostname.includes('trendyol.com')) {
+        console.log('🎉 Convertili: processElementPrice completed successfully!');
+      }
       
       return true;
       
@@ -1492,7 +1559,7 @@ class SimpleCurrencyConverter {
           if (siblings.length > 0) return true;
         }
         
-        // Special check for Akakce nested price structures to prevent double conversions
+        // Special check for Trendyol nested price structures to prevent double conversions
         if (window.location.hostname.includes('akakce.com')) {
           // Check if this is a nested price element (pt_v8 inside pb_v8)
           const isNested = element.closest('.pb_v8') && element.classList.contains('pt_v8');
@@ -1520,6 +1587,18 @@ class SimpleCurrencyConverter {
             }
             parent = parent.parentElement;
           }
+        }
+        
+        // For Trendyol, be less aggressive - allow multiple conversions in same container
+        if (window.location.hostname.includes('trendyol.com')) {
+          // Only check immediate siblings for Trendyol
+          if (element.nextElementSibling && 
+              element.nextElementSibling.classList.contains('convertili-conversion')) {
+            console.log('Convertili: Trendyol - skipping element with immediate conversion');
+            return true;
+          }
+          // Don't check parent containers for Trendyol
+          return false;
         }
         
         return false;
@@ -1700,8 +1779,17 @@ class SimpleCurrencyConverter {
   }
 
   parsePrice(priceText) {
+    // Debug logging for Trendyol
+    if (window.location.hostname.includes('trendyol.com')) {
+      console.log('📊 Convertili: parsePrice input:', priceText);
+    }
+    
     // Fast path: remove currency symbols efficiently
     let cleanText = priceText.replace(/[₺TL\sTND]/gi, '').replace(/<[^>]*>/g, '').trim();
+    
+    if (window.location.hostname.includes('trendyol.com')) {
+      console.log('📊 Convertili: parsePrice cleaned:', cleanText);
+    }
     
     // Optimized Turkish number format parsing
     
@@ -1713,7 +1801,11 @@ class SimpleCurrencyConverter {
       
       if (afterComma.length <= 2) {
         const integerPart = beforeComma.replace(/\./g, '');
-        return parseFloat(integerPart + '.' + afterComma);
+        const result = parseFloat(integerPart + '.' + afterComma);
+        if (window.location.hostname.includes('trendyol.com')) {
+          console.log('📊 Convertili: parsePrice result (case 1):', result);
+        }
+        return result;
       }
     }
     
@@ -1725,19 +1817,35 @@ class SimpleCurrencyConverter {
       
       // Fast check: if 2 digits after comma and no dots before, it's decimal
       if (afterComma.length === 2 && beforeComma.length <= 3 && !beforeComma.includes('.')) {
-        return parseFloat(beforeComma + '.' + afterComma);
+        const result = parseFloat(beforeComma + '.' + afterComma);
+        if (window.location.hostname.includes('trendyol.com')) {
+          console.log('📊 Convertili: parsePrice result (case 2a):', result);
+        }
+        return result;
       } else {
         // Thousands separator
-        return parseFloat(cleanText.replace(/,/g, ''));
+        const result = parseFloat(cleanText.replace(/,/g, ''));
+        if (window.location.hostname.includes('trendyol.com')) {
+          console.log('📊 Convertili: parsePrice result (case 2b):', result);
+        }
+        return result;
       }
     }
     
     // Case 3: Only dots present (Turkish thousands: 1.999.000)
     if (cleanText.includes('.')) {
-      return parseFloat(cleanText.replace(/\./g, ''));
+      const result = parseFloat(cleanText.replace(/\./g, ''));
+      if (window.location.hostname.includes('trendyol.com')) {
+        console.log('📊 Convertili: parsePrice result (case 3):', result);
+      }
+      return result;
     }
     
-    return parseFloat(cleanText);
+    const result = parseFloat(cleanText);
+    if (window.location.hostname.includes('trendyol.com')) {
+      console.log('📊 Convertili: parsePrice result (final):', result);
+    }
+    return result;
   }
 
   createConversionDisplay(originalPrice, price) {
