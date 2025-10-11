@@ -50,9 +50,9 @@ class SimpleCurrencyConverter {
       /son\s*\d+/i
     ];
     
-    // Cache optimized selectors for better performance
+    // Cache optimized selectors for better performance - prioritize complete prices
     this.priceSelectors = [
-      '.pt_v8, .pb_v8, .up_v8', // Akakce selectors
+      '.pb_v8, .pt_v8, .up_v8', // Akakce selectors - pb_v8 first (complete prices)
       '.discounted, .ty-plus-price-discounted-price, .ty-plus-price-original-price', // Trendyol selectors
       '.classified-price-wrapper, .classified-price-container span', // Sahibinden selectors
       '.price, .fiyat, .lowest-price .price-view, .price-wrapper .price' // Generic selectors
@@ -792,7 +792,14 @@ class SimpleCurrencyConverter {
       
       const price = this.parsePrice(priceText);
       
-      if (isNaN(price) || price <= 0 || price < 1) return false;
+      // Enhanced validation for complete prices
+      if (isNaN(price) || price <= 0 || price < 50) return false; // Increased minimum from 1 to 50
+      
+      // Additional check for Akakce: ensure we have a complete price format
+      const cleanText = priceText.replace(/[₺TL\s]/gi, '').trim();
+      if (cleanText.length <= 5 && !cleanText.includes(',') && !cleanText.includes('.')) {
+        return false; // Skip incomplete fragments like "6221"
+      }
       
       const conversions = this.targetCurrencies.map(currency => {
         const rate = this.exchangeRates[currency];
@@ -825,6 +832,12 @@ class SimpleCurrencyConverter {
     // Fast string-based checks before regex (more efficient)
     if (text.length < 3 || text.length > 200) return true;
     
+    // Skip incomplete price fragments (like "6.221" without proper decimal)
+    const cleanText = text.replace(/[₺TL\s]/gi, '').trim();
+    if (cleanText.length <= 5 && !cleanText.includes(',') && parseFloat(cleanText) < 100) {
+      return true; // Skip small incomplete fragments
+    }
+    
     // Quick string contains checks for common skip patterns
     const lowerText = text.toLowerCase();
     if (lowerText.includes('taksit') || lowerText.includes('aylık') || 
@@ -832,6 +845,12 @@ class SimpleCurrencyConverter {
         lowerText.includes('kredi') || lowerText.includes('bonus') ||
         lowerText.includes('puan') || lowerText.includes('kargo') ||
         lowerText.includes('peşin') || lowerText.includes('vade')) {
+      return true;
+    }
+    
+    // Skip Akakce specific patterns
+    if (lowerText.includes('fiyat') || lowerText.includes('alarm') || 
+        lowerText.includes('ürüne git') || lowerText.includes('+')) {
       return true;
     }
     
