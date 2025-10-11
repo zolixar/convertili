@@ -657,46 +657,94 @@ class SimpleCurrencyConverter {
     
     console.log('Convertili: Setting up Trendyol React content monitoring...');
     
-    // Watch for React component mounting indicators
-    const checkForReactMount = () => {
-      // Look for React root elements and price containers
-      const reactContainers = document.querySelectorAll('[data-reactroot], #__next, .react-root, .product-detail, .srp-container');
-      const priceContainers = document.querySelectorAll('.price-container, .normal-price, .discounted, .ty-plus-price');
+    // More aggressive approach for Trendyol
+    const forceTrendyolScan = () => {
+      console.log('Convertili: Force scanning Trendyol...');
       
-      console.log('Convertili: React containers found:', reactContainers.length);
-      console.log('Convertili: Price containers found:', priceContainers.length);
+      // Try all possible Trendyol price selectors
+      const trendyolSelectors = [
+        '.price-wrapper .discounted',
+        '.price-container .discounted', 
+        '.discounted',
+        '.normal-price',
+        '.ty-plus-price',
+        '.price-wrapper span',
+        '.price-container span',
+        '[data-testid*="price"] span',
+        '.prc-box-dscntd',
+        '.prc-box-nrml'
+      ];
       
-      if (reactContainers.length > 0 || priceContainers.length > 0) {
-        console.log('Convertili: React content detected, scanning for prices...');
-        this.performQuickScan();
-        return true;
-      }
-      return false;
+      let found = 0;
+      trendyolSelectors.forEach(selector => {
+        const elements = document.querySelectorAll(selector);
+        console.log(`Convertili: Selector "${selector}" found ${elements.length} elements`);
+        
+        elements.forEach(element => {
+          const text = element.textContent?.trim();
+          if (text && (text.includes('TL') || text.includes('₺'))) {
+            console.log('Convertili: Found price text:', text, 'in element:', element.className);
+            found++;
+            
+            // Force process this element
+            if (!this.processedElements.has(element)) {
+              const success = this.processElementPrice(element, text);
+              if (success) {
+                this.processedElements.add(element);
+                console.log('Convertili: Successfully processed Trendyol price');
+              } else {
+                console.log('Convertili: Failed to process Trendyol price');
+              }
+            }
+          }
+        });
+      });
+      
+      console.log('Convertili: Total Trendyol price elements found:', found);
+      return found > 0;
     };
     
-    // Initial check
-    if (!checkForReactMount()) {
-      // If no React content found yet, wait for it
+    // Initial immediate scan
+    if (!forceTrendyolScan()) {
+      console.log('Convertili: No prices found immediately, setting up monitoring...');
+      
+      // Watch for React component mounting indicators
+      const checkForReactMount = () => {
+        // Look for React root elements and price containers
+        const reactContainers = document.querySelectorAll('[data-reactroot], #__next, .react-root, .product-detail, .srp-container');
+        const priceContainers = document.querySelectorAll('.price-container, .normal-price, .discounted, .ty-plus-price');
+        
+        console.log('Convertili: React containers found:', reactContainers.length);
+        console.log('Convertili: Price containers found:', priceContainers.length);
+        
+        if (reactContainers.length > 0 || priceContainers.length > 0) {
+          console.log('Convertili: React content detected, forcing scan...');
+          return forceTrendyolScan();
+        }
+        return false;
+      };
+      
+      // Setup monitoring with retries
       let attempts = 0;
-      const maxAttempts = 10;
+      const maxAttempts = 15; // Increased attempts
       
       const waitForReact = () => {
         attempts++;
+        console.log('Convertili: Monitoring attempt', attempts);
+        
         if (attempts > maxAttempts) {
-          console.log('Convertili: Max attempts reached, performing final scan');
-          this.performQuickScan();
+          console.log('Convertili: Max attempts reached, final force scan');
+          forceTrendyolScan();
           return;
         }
         
-        if (checkForReactMount()) {
-          console.log('Convertili: React content loaded after', attempts, 'attempts');
-        } else {
-          const timeoutId = this.safeSetTimeout(waitForReact, 500);
+        if (!checkForReactMount()) {
+          const timeoutId = this.safeSetTimeout(waitForReact, 300);
         }
       };
       
-      // Start monitoring
-      const timeoutId = this.safeSetTimeout(waitForReact, 300);
+      // Start monitoring immediately
+      const timeoutId = this.safeSetTimeout(waitForReact, 100);
     }
     
     // Also watch for specific Trendyol navigation events
@@ -704,10 +752,53 @@ class SimpleCurrencyConverter {
       const originalPushState = window.history.pushState;
       window.history.pushState = (...args) => {
         originalPushState.apply(window.history, args);
-        console.log('Convertili: Trendyol navigation detected, delayed scan...');
-        const timeoutId = this.safeSetTimeout(() => this.performQuickScan(), 1000);
+        console.log('Convertili: Trendyol navigation detected, forcing scan...');
+        const timeoutId = this.safeSetTimeout(() => forceTrendyolScan(), 1000);
       };
     }
+  }
+
+  hasExistingConversion(element) {
+    // Check if element itself has conversion
+    if (element.querySelector('.convertili-conversion')) return true;
+    
+    // Check immediate siblings
+    if (element.nextSibling && element.nextSibling.classList?.contains('convertili-conversion')) {
+      return true;
+    }
+    
+    // Special check for Akakce nested structures (pb_v8 containing pt_v8)
+    if (window.location.hostname.includes('akakce.com')) {
+      // If this is pt_v8 inside pb_v8, check if pb_v8 already has conversion
+      if (element.classList.contains('pt_v8')) {
+        const pbParent = element.closest('.pb_v8');
+        if (pbParent && pbParent !== element) {
+          if (pbParent.querySelector('.convertili-conversion')) {
+            console.log('Convertili: pt_v8 skipped - pb_v8 parent already has conversion');
+            return true;
+          }
+        }
+      }
+      
+      // Check parent containers for existing conversions
+      const priceContainer = element.closest('.pb_v8, .pt_v8, .up_v8');
+      if (priceContainer && priceContainer !== element) {
+        if (priceContainer.querySelector('.convertili-conversion')) {
+          return true;
+        }
+      }
+    }
+    
+    // Check parent elements up to 3 levels
+    let parent = element.parentElement;
+    for (let i = 0; i < 3 && parent; i++) {
+      if (parent.querySelector('.convertili-conversion')) {
+        return true;
+      }
+      parent = parent.parentElement;
+    }
+    
+    return false;
   }
 
   performScan() {
@@ -1008,6 +1099,14 @@ class SimpleCurrencyConverter {
       const cleanText = priceText.replace(/[₺TL\s]/gi, '').trim();
       if (cleanText.length <= 5 && !cleanText.includes(',') && !cleanText.includes('.')) {
         return false; // Skip incomplete fragments like "6221"
+      }
+      
+      // Check for existing conversions before processing
+      if (this.hasExistingConversion(element)) {
+        if (window.location.hostname.includes('akakce.com')) {
+          console.log('Convertili: Skipping - element already has conversion');
+        }
+        return false;
       }
       
       const conversions = this.targetCurrencies.map(currency => {
@@ -1336,6 +1435,37 @@ class SimpleCurrencyConverter {
           const siblings = element.parentNode.querySelectorAll('.convertili-conversion');
           if (siblings.length > 0) return true;
         }
+        
+        // Special check for Akakce nested price structures to prevent double conversions
+        if (window.location.hostname.includes('akakce.com')) {
+          // Check if this is a nested price element (pt_v8 inside pb_v8)
+          const isNested = element.closest('.pb_v8') && element.classList.contains('pt_v8');
+          if (isNested) {
+            console.log('Convertili: Skipping nested Akakce pt_v8 inside pb_v8');
+            return true;
+          }
+          
+          // Check if parent container already has conversion
+          const priceContainer = element.closest('.pb_v8, .pt_v8, .up_v8');
+          if (priceContainer && priceContainer !== element) {
+            const hasConversion = priceContainer.querySelector('.convertili-conversion');
+            if (hasConversion) {
+              console.log('Convertili: Skipping - parent price container already has conversion');
+              return true;
+            }
+          }
+          
+          // Check in wider parent scope for Akakce
+          let parent = element.parentElement;
+          for (let i = 0; i < 3 && parent; i++) {
+            if (parent.querySelector('.convertili-conversion')) {
+              console.log('Convertili: Skipping - ancestor has conversion (level', i + 1, ')');
+              return true;
+            }
+            parent = parent.parentElement;
+          }
+        }
+        
         return false;
       };
       

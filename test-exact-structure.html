@@ -85,6 +85,22 @@
         <p>Expected: Should show conversion for "899 TL"</p>
     </div>
     
+    <div class="test-case">
+        <h2>Test Case 5: Akakce Nested Structure (should NOT duplicate)</h2>
+        <div class="bb_w">
+            <span class="pb_v8">
+                <span class="pt_v8">6.221<i>,55 TL</i></span>
+            </span>
+        </div>
+        <p>Expected: Should show conversion ONLY ONCE (not duplicated)</p>
+    </div>
+    
+    <div class="test-case">
+        <h2>Test Case 6: Simple Trendyol Test</h2>
+        <span class="discounted">999 TL</span>
+        <p>Expected: Should work on Trendyol hostname</p>
+    </div>
+    
     <script>
         // Monitor for extension activity
         let conversionCount = 0;

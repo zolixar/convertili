@@ -1,6 +1,18 @@
 # Convertili Extension Testing Instructions
 
-## Testing the Latest Trendyol Fixes
+## Critical Fixes Applied
+
+### ✅ **Fixed: Akakce Double Conversion Issue**
+- **Problem**: Prices in nested structures (pt_v8 inside pb_v8) were being converted twice
+- **Solution**: Enhanced duplicate detection specifically for Akakce nested price containers
+- **Test**: Look for single conversion on nested price structures
+
+### ✅ **Fixed: Trendyol Complete Non-Detection**
+- **Problem**: Extension wasn't detecting any prices on Trendyol
+- **Solution**: Aggressive React content monitoring with forced scanning and comprehensive selectors
+- **Test**: Should now detect prices on Trendyol pages with detailed console logging
+
+## Testing the Latest Fixes
 
 1. **Load the Extension:**
    - Open Chrome
@@ -58,7 +70,26 @@ If prices still don't convert on Trendyol:
 ```
 Convertili: Detected Trendyol, setting up React monitoring...
 Convertili: Setting up Trendyol React content monitoring...
-Convertili: React containers found: X
-Convertili: Price containers found: Y
-Convertili: Found Trendyol price element: [className] [price text]
+Convertili: Force scanning Trendyol...
+Convertili: Selector ".discounted" found X elements
+Convertili: Found price text: 319 TL in element: discounted
+Convertili: Successfully processed Trendyol price
 ```
+
+## Expected Console Output on Akakce:
+```
+Convertili: pt_v8 skipped - pb_v8 parent already has conversion
+(Should see only ONE conversion per nested price structure)
+```
+
+## Troubleshooting Specific Issues:
+
+### If Trendyol Still Doesn't Work:
+1. **Check Console for "Force scanning Trendyol" messages**
+2. **Look for "Found price text" messages - if missing, selectors need adjustment**
+3. **Check if processElementPrice is being called with correct data**
+
+### If Akakce Still Shows Double Conversions:
+1. **Look for "pt_v8 skipped" messages in console**
+2. **Check if hasExistingConversion method is being called**
+3. **Verify nested structure detection is working**
