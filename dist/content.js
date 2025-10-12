@@ -47,7 +47,11 @@ class SimpleCurrencyConverter {
       /taksit|aylık|sigorta|garanti|kredi|bonus|puan|kargo|peşin|vade/i,
       /\d+\s*x\s*\d+|\d+\s*(soru|cevap|adet|stok|gün|ay|yıl|kişi)/i,
       /\d{2}:\d{2}|bugün\s*\d+|güncelleme|takip|ml/i,
-      /son\s*\d+/i
+      /son\s*\d+/i,
+      // Enhanced unit price patterns for Akakce
+      /TL\s*\/\s*(lt|kg|adet|metre|m2|m3|gr|ml|cl|litre|kilogram|gram)/i,
+      /\d+[\.,]\d+\s*TL\s*\/\s*(lt|kg|adet|metre|m2|m3|gr|ml|cl|litre|kilogram|gram)/i,
+      /\/\s*(lt|kg|adet|metre|m2|m3|gr|ml|cl|litre|kilogram|gram)\s*$/i
     ];
     
     // Cache optimized selectors for better performance - prioritize complete prices
@@ -873,6 +877,40 @@ class SimpleCurrencyConverter {
         }
       }
       
+      // If this is up_v8 (unit price), always skip if there's a pb_v8 sibling with conversion
+      if (element.classList.contains('up_v8')) {
+        const pbSibling = element.parentElement?.querySelector('.pb_v8');
+        if (pbSibling && pbSibling.querySelector('.convertili-conversion')) {
+          console.log('Convertili: up_v8 skipped - pb_v8 sibling already has conversion');
+          return true;
+        }
+      }
+      
+      // Enhanced check: if this element is in a container that already has ANY conversion, skip
+      const container = element.closest('.bb_w, .product-item'); // Common Akakce containers
+      if (container && container !== element) {
+        const existingConversions = container.querySelectorAll('.convertili-conversion');
+        if (existingConversions.length > 0) {
+          // Check if this would be a duplicate conversion (same or very close price)
+          const elementText = element.textContent?.trim();
+          const elementPrice = this.parsePrice(elementText);
+          
+          for (const existing of existingConversions) {
+            const existingParent = existing.parentElement;
+            if (existingParent && existingParent !== element.parentElement) {
+              const existingText = existingParent.textContent?.replace(existing.textContent, '').trim();
+              const existingPrice = this.parsePrice(existingText);
+              
+              // If prices are close (within 10%), skip
+              if (Math.abs(elementPrice - existingPrice) / existingPrice < 0.1) {
+                console.log('Convertili: Akakce duplicate price detected, skipping');
+                return true;
+              }
+            }
+          }
+        }
+      }
+      
       // Check parent containers for existing conversions
       const priceContainer = element.closest('.pb_v8, .pt_v8, .up_v8');
       if (priceContainer && priceContainer !== element) {
@@ -985,6 +1023,12 @@ class SimpleCurrencyConverter {
         // Debug log for Trendyol
         if (text.includes('TL') && window.location.hostname.includes('trendyol')) {
           console.log('Convertili: Found Trendyol price element:', element.className, text.trim());
+        }
+        
+        // Skip Akakce unit prices specifically
+        if (window.location.hostname.includes('akakce.com') && element.classList.contains('up_v8')) {
+          console.log('Convertili: Skipping Akakce unit price (up_v8):', text.trim());
+          continue;
         }
         
         // Use Intersection Observer for better performance
@@ -1266,6 +1310,15 @@ class SimpleCurrencyConverter {
   shouldSkipTextFast(text) {
     // Fast string-based checks before regex (more efficient)
     if (text.length < 3 || text.length > 200) return true;
+    
+    // Skip unit prices (like "1.512,79 TL/lt") - Akakce specific
+    if (text.includes('TL/') || text.includes('₺/') || text.includes('/lt') || 
+        text.includes('/kg') || text.includes('/adet') || text.includes('/metre') ||
+        text.includes('/m2') || text.includes('/m3') || text.includes('/gr') ||
+        text.includes('/ml') || text.includes('/cl')) {
+      console.log('Convertili: Skipping unit price:', text.trim());
+      return true;
+    }
     
     // Skip incomplete price fragments (like "6.221" without proper decimal)
     const cleanText = text.replace(/[₺TL\s]/gi, '').trim();
@@ -1559,8 +1612,14 @@ class SimpleCurrencyConverter {
           if (siblings.length > 0) return true;
         }
         
-        // Special check for Trendyol nested price structures to prevent double conversions
+        // Special check for Akakce nested price structures to prevent double conversions
         if (window.location.hostname.includes('akakce.com')) {
+          // Always skip up_v8 (unit prices) for Akakce
+          if (element.classList.contains('up_v8')) {
+            console.log('Convertili: Skipping Akakce unit price (up_v8) in batch');
+            return true;
+          }
+          
           // Check if this is a nested price element (pt_v8 inside pb_v8)
           const isNested = element.closest('.pb_v8') && element.classList.contains('pt_v8');
           if (isNested) {
@@ -1578,14 +1637,14 @@ class SimpleCurrencyConverter {
             }
           }
           
-          // Check in wider parent scope for Akakce
-          let parent = element.parentElement;
-          for (let i = 0; i < 3 && parent; i++) {
-            if (parent.querySelector('.convertili-conversion')) {
-              console.log('Convertili: Skipping - ancestor has conversion (level', i + 1, ')');
+          // Check in wider container scope for Akakce - be more aggressive
+          const container = element.closest('.bb_w');
+          if (container) {
+            const existingConversions = container.querySelectorAll('.convertili-conversion');
+            if (existingConversions.length > 0) {
+              console.log('Convertili: Skipping - Akakce container already has conversion');
               return true;
             }
-            parent = parent.parentElement;
           }
         }
         
