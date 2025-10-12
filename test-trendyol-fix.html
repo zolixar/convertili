@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trendyol Test - Conversion Fixes</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .price-wrapper {
+            border: 2px solid #e74c3c;
+            padding: 15px;
+            margin: 10px 0;
+            background-color: #fff5f5;
+        }
+        .price-container {
+            border: 1px solid #3498db;
+            padding: 10px;
+            margin: 5px 0;
+            background-color: #f0f8ff;
+        }
+        .discounted {
+            font-weight: bold;
+            color: #e74c3c;
+            font-size: 18px;
+        }
+        .convertili-conversion {
+            color: #27ae60;
+            font-size: 14px;
+            margin-left: 10px;
+            cursor: pointer;
+            background-color: #f8f9fa;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <h1>Trendyol Conversion Test - Bug Fixes</h1>
+    
+    <div class="test-section">
+        <h2>Test 1: Duplicate Conversion Fix</h2>
+        <p>This should only get ONE conversion, not two:</p>
+        
+        <!-- Exact structure from user's HTML that was causing duplicates -->
+        <div class="price-wrapper">
+            <div class="price normal-price" data-testid="normal-price">
+                <div class="price-container">
+                    <span class="discounted">1.890 TL</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 2: Low Price Threshold Fix</h2>
+        <p>These smaller prices should now be converted (previously were blocked by 50 TL minimum):</p>
+        
+        <div class="price-wrapper">
+            <div class="price normal-price" data-testid="normal-price">
+                <div class="price-container">
+                    <span class="discounted">15 TL</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="price-wrapper">
+            <div class="price normal-price" data-testid="normal-price">
+                <div class="price-container">
+                    <span class="discounted">29,99 TL</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="price-wrapper">
+            <div class="price normal-price" data-testid="normal-price">
+                <div class="price-container">
+                    <span class="discounted">49,90 TL</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 3: Multiple Price Containers</h2>
+        <p>Each price should get its own conversion without duplication:</p>
+        
+        <div class="price-wrapper">
+            <div class="price normal-price" data-testid="normal-price">
+                <div class="price-container">
+                    <span class="discounted">199 TL</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="price-wrapper">
+            <div class="price normal-price" data-testid="normal-price">
+                <div class="price-container">
+                    <span class="discounted">299 TL</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 4: Edge Cases</h2>
+        <p>Testing various price formats:</p>
+        
+        <div class="price-wrapper">
+            <div class="price normal-price" data-testid="normal-price">
+                <div class="price-container">
+                    <span class="discounted">1.234 TL</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="price-wrapper">
+            <div class="price normal-price" data-testid="normal-price">
+                <div class="price-container">
+                    <span class="discounted">5.678,90 TL</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="price-wrapper">
+            <div class="price normal-price" data-testid="normal-price">
+                <div class="price-container">
+                    <span class="discounted">12,50 TL</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Expected Results</h2>
+        <ul>
+            <li><strong>Test 1</strong>: Should show only ONE conversion for 1.890 TL</li>
+            <li><strong>Test 2</strong>: All three small prices (15 TL, 29,99 TL, 49,90 TL) should be converted</li>
+            <li><strong>Test 3</strong>: Two separate conversions for 199 TL and 299 TL</li>
+            <li><strong>Test 4</strong>: All price formats should be converted properly</li>
+        </ul>
+        <p><strong>Click conversions to copy to clipboard!</strong></p>
+    </div>
+
+    <script>
+        // Add some debugging information
+        console.log('Test page loaded - waiting for Convertili extension...');
+        
+        // Check for conversions after a delay
+        setTimeout(() => {
+            const conversions = document.querySelectorAll('.convertili-conversion');
+            console.log(`Found ${conversions.length} conversions on page`);
+            
+            if (conversions.length === 0) {
+                console.log('No conversions found - check if extension is enabled');
+            } else {
+                conversions.forEach((conv, index) => {
+                    console.log(`Conversion ${index + 1}:`, conv.textContent);
+                });
+            }
+        }, 3000);
+    </script>
+</body>
+</html>

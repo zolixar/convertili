@@ -143,6 +143,22 @@ class SimpleCurrencyConverter {
       const nodeText = node.textContent?.trim();
       if (!nodeText) return false;
       
+      // Enhanced check for Trendyol: prevent processing same price-wrapper twice
+      if (window.location.hostname.includes('trendyol.com')) {
+        const priceWrapper = node.closest('.price-wrapper');
+        if (priceWrapper) {
+          // Check if this price-wrapper was already processed in this batch
+          const alreadyInBatch = conversionsToProcess.some(other => 
+            other.node !== node && 
+            other.node.closest('.price-wrapper') === priceWrapper
+          );
+          if (alreadyInBatch) {
+            console.log('Convertili: Trendyol price-wrapper already in batch, skipping duplicate');
+            return false;
+          }
+        }
+      }
+      
       // Check if any ancestor already has this exact conversion
       let ancestor = parent;
       for (let i = 0; i < 3 && ancestor; i++) {
@@ -724,6 +740,13 @@ class SimpleCurrencyConverter {
       
       // Try all possible Trendyol price selectors with detailed logging
       const trendyolSelectors = [
+        // Specific patterns for your HTML structure
+        '.price-wrapper .price-container .discounted',
+        '.price-wrapper .normal-price .price-container .discounted',
+        '[data-testid="normal-price"] .price-container .discounted',
+        '.price-wrapper .price-container span',
+        '[data-testid="normal-price"] .price-container span',
+        // Existing patterns
         '.price-wrapper .discounted',
         '.price-container .discounted', 
         '.discounted',
@@ -850,8 +873,7 @@ class SimpleCurrencyConverter {
     
     // Special handling for Trendyol multiple prices in same container
     if (window.location.hostname.includes('trendyol.com')) {
-      // For Trendyol, be more specific - only skip if THIS exact element already has conversion
-      // Don't block other price spans in the same container
+      // Enhanced Trendyol duplicate detection
       if (element.classList.contains('discounted') || element.classList.contains('original')) {
         // Check if this specific span already has a conversion right after it
         const nextElement = element.nextElementSibling;
@@ -859,7 +881,25 @@ class SimpleCurrencyConverter {
           console.log('Convertili: Trendyol span already has immediate conversion');
           return true;
         }
-        // Allow processing - don't check parent containers for Trendyol multiple prices
+        
+        // Check if parent price-wrapper already has a conversion
+        const priceWrapper = element.closest('.price-wrapper');
+        if (priceWrapper) {
+          const existingConversion = priceWrapper.querySelector('.convertili-conversion');
+          if (existingConversion) {
+            // Check if existing conversion is for the same price
+            const elementPrice = this.parsePrice(element.textContent);
+            const existingText = existingConversion.parentNode?.textContent || '';
+            const existingPrice = this.parsePrice(existingText.replace(existingConversion.textContent, ''));
+            
+            if (Math.abs(elementPrice - existingPrice) < 1) {
+              console.log('Convertili: Trendyol price-wrapper already has same price conversion');
+              return true;
+            }
+          }
+        }
+        
+        // Allow processing if no duplicate found
         return false;
       }
     }
@@ -973,40 +1013,37 @@ class SimpleCurrencyConverter {
     if (window.location.hostname.includes('trendyol.com')) {
       console.log('Convertili: Scanning for Trendyol-specific price structures...');
       
-      // Target the exact structure: .price-wrapper > .price.normal-price > .price-container > span.discounted
-      const exactStructures = document.querySelectorAll('.price-wrapper .price.normal-price .price-container span.discounted');
-      console.log('Convertili: Found exact Trendyol structures:', exactStructures.length);
+      // Multiple Trendyol price structure patterns
+      const trendyolPatterns = [
+        // Pattern 1: .price-wrapper > .price.normal-price > .price-container > span.discounted
+        '.price-wrapper .price.normal-price .price-container span.discounted',
+        // Pattern 2: .price-wrapper > .normal-price > .price-container > span.discounted  
+        '.price-wrapper .normal-price .price-container span.discounted',
+        // Pattern 3: [data-testid="normal-price"] > .price-container > span
+        '[data-testid="normal-price"] .price-container span',
+        // Pattern 4: .price-wrapper .price-container span (more generic)
+        '.price-wrapper .price-container span',
+        // Pattern 5: .price-wrapper span.discounted (direct)
+        '.price-wrapper span.discounted'
+      ];
       
-      exactStructures.forEach(span => {
-        if (this.processedElements.has(span)) return;
+      trendyolPatterns.forEach((pattern, index) => {
+        const elements = document.querySelectorAll(pattern);
+        console.log(`Convertili: Pattern ${index + 1} (${pattern}) found:`, elements.length);
         
-        const text = span.textContent?.trim();
-        console.log('Convertili: Exact structure span text:', text);
-        
-        if (text && text.includes('TL')) {
-          console.log('Convertili: Processing exact structure price:', text);
-          if (this.processElementPrice(span, text)) {
-            this.processedElements.add(span);
+        elements.forEach(span => {
+          if (this.processedElements.has(span)) return;
+          
+          const text = span.textContent?.trim();
+          console.log(`Convertili: Pattern ${index + 1} span text:`, text);
+          
+          if (text && text.includes('TL')) {
+            console.log(`Convertili: Processing pattern ${index + 1} price:`, text);
+            if (this.processElementPrice(span, text)) {
+              this.processedElements.add(span);
+            }
           }
-        }
-      });
-      
-      // Also target data-testid structure: [data-testid="normal-price"] .price-container span
-      const testIdStructures = document.querySelectorAll('[data-testid="normal-price"] .price-container span');
-      console.log('Convertili: Found test-id structures:', testIdStructures.length);
-      
-      testIdStructures.forEach(span => {
-        if (this.processedElements.has(span)) return;
-        
-        const text = span.textContent?.trim();
-        console.log('Convertili: Test-id structure span text:', text);
-        
-        if (text && text.includes('TL')) {
-          console.log('Convertili: Processing test-id structure price:', text);
-          if (this.processElementPrice(span, text)) {
-            this.processedElements.add(span);
-          }
-        }
+        });
       });
     }
     
@@ -1228,9 +1265,9 @@ class SimpleCurrencyConverter {
       }
       
       // Enhanced validation for complete prices
-      if (isNaN(price) || price <= 0 || price < 50) {
+      if (isNaN(price) || price <= 0 || price < 10) {
         if (window.location.hostname.includes('trendyol')) {
-          console.log('❌ Convertili: Price validation failed:', price, 'isNaN:', isNaN(price), 'price <= 0:', price <= 0, 'price < 50:', price < 50);
+          console.log('❌ Convertili: Price validation failed:', price, 'isNaN:', isNaN(price), 'price <= 0:', price <= 0, 'price < 10:', price < 10);
         }
         return false; 
       }
@@ -1362,7 +1399,7 @@ class SimpleCurrencyConverter {
     
     // Is a reasonably large whole number (likely a price)
     const num = parseInt(cleanPrice);
-    return num >= 50; // 50 TL or more is likely a real price
+    return num >= 10; // 10 TL or more is likely a real price
   }
 
   processTLPrices(node, originalText) {
