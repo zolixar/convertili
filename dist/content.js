@@ -179,11 +179,19 @@ class SimpleCurrencyConverter {
     const groupedByParent = new Map();
     
     validConversions.forEach(({ node, conversions }) => {
-      const parent = node.parentNode;
-      
+      let parent = node.parentNode;
+
+      // For Trendyol prefer the broader .price-wrapper as the insertion parent so
+      // conversions live beside the full price block and avoid being swallowed by
+      // very small inner containers.
+      if (window.location.hostname.includes('trendyol.com')) {
+        const pw = node.closest && node.closest('.price-wrapper');
+        if (pw) parent = pw;
+      }
+
       // Use a more specific key to avoid conflicts
       const parentKey = parent.outerHTML?.substring(0, 100) || parent.textContent?.substring(0, 50) || 'unknown';
-      
+
       if (!groupedByParent.has(parentKey)) {
         groupedByParent.set(parentKey, { parent, conversions: [] });
       }
@@ -616,6 +624,11 @@ class SimpleCurrencyConverter {
             console.log('Convertili: Starting Trendyol delayed scan...');
             this.performQuickScan();
           }, 2000);
+          // Final safety scan in case React mounts later than expected
+          this.safeSetTimeout(() => {
+            console.log('Convertili: Starting Trendyol final safety scan...');
+            this.performQuickScan();
+          }, 5000);
         }, 1500);
       } else {
         // Wait for page stability before starting
