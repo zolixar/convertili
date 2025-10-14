@@ -1892,8 +1892,12 @@ class SimpleCurrencyConverter {
       console.log('📊 Convertili: parsePrice input:', priceText);
     }
     
-    // Fast path: remove currency symbols efficiently
-    let cleanText = priceText.replace(/[₺TL\sTND]/gi, '').replace(/<[^>]*>/g, '').trim();
+  // Fast path: remove currency symbols efficiently and normalize separators
+  let cleanText = priceText.replace(/<[^>]*>/g, '').trim();
+  // Replace non-breaking spaces and narrow no-break spaces with normal space
+  cleanText = cleanText.replace(/[\u00A0\u202F\u2007\u2009]/g, ' ');
+  // Remove currency symbols and stray letters
+  cleanText = cleanText.replace(/[₺TLTND\s]/gi, '').trim();
     
     if (window.location.hostname.includes('trendyol.com')) {
       console.log('📊 Convertili: parsePrice cleaned:', cleanText);
