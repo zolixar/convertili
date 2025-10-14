@@ -1370,8 +1370,12 @@ class SimpleCurrencyConverter {
     }
     
     // Skip incomplete price fragments (like "6.221" without proper decimal)
-    const cleanText = text.replace(/[₺TL\s]/gi, '').trim();
-    if (cleanText.length <= 5 && !cleanText.includes(',') && parseFloat(cleanText) < 100) {
+    // Normalize unicode spaces and thousand separators to avoid misclassification
+    let cleanText = text.replace(/[\u00A0\u202F\u2007\u2009]/g, ' ');
+    cleanText = cleanText.replace(/[₺TL\s]/gi, '').trim();
+    // Build a numeric candidate by removing dots and NBSP-style thousand separators
+    const numericCandidate = cleanText.replace(/[\.\u00A0\u202F\u2007\u2009]/g, '').replace(/,/g, '.');
+    if (numericCandidate.length <= 5 && !cleanText.includes(',') && parseFloat(numericCandidate) < 100) {
       return true; // Skip small incomplete fragments
     }
     
