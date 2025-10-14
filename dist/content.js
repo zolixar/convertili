@@ -62,7 +62,9 @@ class SimpleCurrencyConverter {
       '.price-view span.discounted, .price-view span.original, .price-view span', // Trendyol price-view selectors
       '.ty-plus-price-discounted-price, .ty-plus-price-original-price', // Trendyol Plus selectors
       '.classified-price-wrapper, .classified-price-container span', // Sahibinden selectors
-      '.price, .fiyat, .lowest-price .price-view, .price-wrapper .price' // Generic selectors
+      '.price, .fiyat, .lowest-price .price-view, .price-wrapper .price', // Generic selectors
+      // Trendyol basket-specific selectors
+      '#sd-basket .basket-product-price-text, #sd-basket .basket-product-price, .basket-product-price-text, .basket-product-price, .basket-item-saving-badge-wrapper .savings-price, .savings-price'
     ];
     
     this.init();
@@ -1580,6 +1582,75 @@ class SimpleCurrencyConverter {
         }
       });
 
+      // --- Basket page handling: look for basket item prices and savings ---
+      try {
+        const basketRoot = document.querySelector('#sd-basket');
+        if (basketRoot) {
+          console.log('Convertili: Detected Trendyol basket page, scanning basket prices...');
+
+          // Main product price in basket item
+          const basketPrices = basketRoot.querySelectorAll('.basket-product-price-text, .basket-product-price, .basket-product-price-text.price-decreased-color');
+          basketPrices.forEach(priceEl => {
+            if (this.processedElements.has(priceEl)) return;
+            const text = priceEl.textContent?.trim();
+            if (text && (text.includes('TL') || text.match(/\d+[\.,]\d+|\d+\s*TL/))) {
+              console.log('Convertili: Found basket price element:', text);
+              const parsed = this.parsePrice(text);
+              if (!isNaN(parsed) && parsed >= 1) {
+                const conversions = this.targetCurrencies.map(currency => {
+                  const rate = this.exchangeRates[currency];
+                  const convertedAmount = parsed / rate;
+                  return convertedAmount.toFixed(2) + ' ' + currency;
+                }).join(' | ');
+
+                // Prefer inline insertion for basket items (append after price text)
+                const inserted = this.insertConversion(priceEl, conversions);
+                if (inserted) {
+                  // Mark this exact element as processed to avoid reprocessing
+                  this.processedElements.add(priceEl);
+                  // Only mark this exact element as processed (avoid overbroad container marks)
+                  try { priceEl.classList && priceEl.classList.add('convertili-processed'); } catch(e){}
+                  console.log('Convertili: Inserted conversion for basket price');
+                }
+              }
+            }
+          });
+
+          // Savings badge (e.g., '50 TL') inside basket item
+          const savingPrices = basketRoot.querySelectorAll('.basket-item-saving-badge-wrapper .savings-price, .savings-price');
+          savingPrices.forEach(sv => {
+            if (this.processedElements.has(sv)) return;
+            const text = sv.textContent?.trim();
+            if (text && text.includes('TL')) {
+              console.log('Convertili: Found basket savings price:', text);
+              const parsed = this.parsePrice(text);
+              if (!isNaN(parsed) && parsed >= 1) {
+                const conversions = this.targetCurrencies.map(currency => {
+                  const rate = this.exchangeRates[currency];
+                  const convertedAmount = parsed / rate;
+                  return convertedAmount.toFixed(2) + ' ' + currency;
+                }).join(' | ');
+
+                const inserted = this.insertConversion(sv, conversions);
+                if (inserted) {
+                  // Mark the savings element and its container as processed
+                  this.processedElements.add(sv);
+                  const savingContainer = sv.closest('.basket-item-saving-badge-wrapper, .basket-item-saving-badge, .merchant-item-container');
+                  if (savingContainer) {
+                    this.processedElements.add(savingContainer);
+                    try { savingContainer.classList && savingContainer.classList.add('convertili-processed'); } catch(e){}
+                  }
+                  try { sv.classList && sv.classList.add('convertili-processed'); } catch(e){}
+                  console.log('Convertili: Inserted conversion for basket savings');
+                }
+              }
+            }
+          });
+        }
+      } catch (basketErr) {
+        console.error('Convertili: Error processing basket prices:', basketErr);
+      }
+
       // Handle TY Plus price containers (broader approach for other structures)
       const tyPlusContainers = document.querySelectorAll('.ty-plus-price');
       tyPlusContainers.forEach(container => {
@@ -1690,9 +1761,29 @@ class SimpleCurrencyConverter {
     try {
       const parent = node.parentNode;
       if (!parent || !document.contains(parent)) return false;
-      
+      // Prepare the exact conversion text for comparison
+      const conversionText = '(' + conversions + ')';
+
+      // Quick scan: look up the ancestor chain and nearby siblings for identical conversions
+      let anc = node;
+      for (let depth = 0; depth < 5 && anc; depth++) {
+        try {
+          const existing = anc.querySelectorAll && anc.querySelectorAll('.convertili-conversion');
+          if (existing && existing.length) {
+            for (const ex of existing) {
+              if (ex.textContent && ex.textContent.trim() === conversionText) {
+                // Found identical conversion nearby
+                return false;
+              }
+            }
+          }
+        } catch (e) {}
+        anc = anc.parentNode;
+      }
+
       // Enhanced duplicate detection - check surrounding area for existing conversions
       const checkForExistingConversion = (element) => {
+        // Extra guard: if parent already contains any conversion elements, we will check below
         // Check next sibling
         if (element.nextSibling && element.nextSibling.classList && 
             element.nextSibling.classList.contains('convertili-conversion')) {
@@ -1748,12 +1839,20 @@ class SimpleCurrencyConverter {
         
         // For Trendyol, be less aggressive - allow multiple conversions in same container
         if (window.location.hostname.includes('trendyol.com')) {
-          // Only check immediate siblings for Trendyol
-          if (element.nextElementSibling && 
-              element.nextElementSibling.classList.contains('convertili-conversion')) {
-            console.log('Convertili: Trendyol - skipping element with immediate conversion');
-            return true;
-          }
+          // If any sibling or parent already has a conversion with same text, skip
+          try {
+            const siblings = Array.from(element.parentNode?.children || []);
+            for (const s of siblings) {
+              if (s.classList && s.classList.contains('convertili-conversion')) {
+                const text = s.textContent?.trim();
+                if (text === conversionText) return true;
+              }
+            }
+            const parentMatches = element.parentNode && element.parentNode.querySelectorAll('.convertili-conversion') || [];
+            for (const p of parentMatches) {
+              if (p.textContent?.trim() === conversionText) return true;
+            }
+          } catch (e) {}
           // Don't check parent containers for Trendyol
           return false;
         }
@@ -1762,12 +1861,72 @@ class SimpleCurrencyConverter {
       };
       
       if (checkForExistingConversion(node)) {
-        return false; // Already processed
+        return false; // Already processed or identical conversion found nearby
       }
+
+      // Additional robust nearby check: scan parent, parent's parent, and merchant-item container
+      // for existing conversion elements with the same data-conversions, aria-label, or identical text.
+      try {
+        const nearbyRoots = [];
+        if (parent) nearbyRoots.push(parent);
+        if (parent && parent.parentNode) nearbyRoots.push(parent.parentNode);
+        const merchantAncestor = node.closest && node.closest('.merchant-item, .merchant-item-container, .merchant-group');
+        if (merchantAncestor) nearbyRoots.push(merchantAncestor);
+        // Also include a small neighborhood: the parent's next sibling and previous sibling
+        if (parent && parent.nextElementSibling) nearbyRoots.push(parent.nextElementSibling);
+        if (parent && parent.previousElementSibling) nearbyRoots.push(parent.previousElementSibling);
+
+        const normalize = (s) => (s || '').toString().replace(/\s+/g, ' ').trim();
+
+        for (const root of nearbyRoots) {
+          try {
+            if (!root || !root.querySelectorAll) continue;
+            const found = root.querySelectorAll('.convertili-conversion');
+            for (const ex of found) {
+              if (!ex) continue;
+              const exData = (ex.dataset && ex.dataset.conversions) || null;
+              const exAria = ex.getAttribute && ex.getAttribute('aria-label');
+              const exText = ex.textContent && normalize(ex.textContent);
+              const targetText = normalize('(' + conversions + ')');
+              const targetAria = normalize('Converted prices: ' + conversions);
+
+              // Compare dataset, aria-label, and visible text (all normalized)
+              if ((exData && normalize(exData) === normalize(conversions)) ||
+                  (exAria && normalize(exAria) === targetAria) ||
+                  (exText && exText === targetText) ) {
+                // Found identical conversion nearby — skip insertion
+                return false;
+              }
+            }
+          } catch (e) {}
+        }
+      } catch (e) {}
+
+      // If we have a merchant-like ancestor, do a final conservative check across it
+      try {
+        const merchantRoot = node.closest && node.closest('.merchant-item, .merchant-item-container, .merchant-group, #sd-basket');
+        if (merchantRoot && merchantRoot.querySelectorAll) {
+          const all = merchantRoot.querySelectorAll('.convertili-conversion');
+          for (const ex of all) {
+            try {
+              const exAria = ex.getAttribute && ex.getAttribute('aria-label');
+              const exData = (ex.dataset && ex.dataset.conversions) || null;
+              const exText = (ex.textContent || '').toString().replace(/\s+/g, ' ').trim();
+              if ((exData && exData.toString().replace(/\s+/g, ' ').trim() === conversions.toString().replace(/\s+/g, ' ').trim()) ||
+                  (exAria && exAria.indexOf(conversions) !== -1) ||
+                  (exText && exText === '(' + conversions + ')')) {
+                return false;
+              }
+            } catch (e) {}
+          }
+        }
+      } catch (e) {}
       
-      const conversionSpan = document.createElement('div');
-      conversionSpan.className = 'convertili-conversion';
-      conversionSpan.textContent = '(' + conversions + ')';
+  const conversionSpan = document.createElement('div');
+  conversionSpan.className = 'convertili-conversion';
+  conversionSpan.textContent = conversionText;
+  // store conversions as data attribute to help dedupe/inspection
+  try { conversionSpan.dataset.conversions = conversions; } catch(e) {}
       
       // Add accessibility attributes
       conversionSpan.setAttribute('role', 'complementary');
@@ -1784,27 +1943,66 @@ class SimpleCurrencyConverter {
       // Add tooltip hint
       conversionSpan.title = 'Click to copy converted prices';
       
+      // Prefer inserting inside the basket product price container when present
+      let insertionTarget = parent;
+      try {
+        const basketContainer = node.closest && node.closest('.basket-product-price');
+        if (basketContainer) {
+          insertionTarget = basketContainer;
+        }
+      } catch (e) {}
+
       // Handle different page structures
-      if (parent.classList) {
+      if (insertionTarget && insertionTarget.classList) {
+        // If the chosen insertion target already contains an identical conversion, skip
+        try {
+          const existingInTarget = insertionTarget.querySelectorAll && insertionTarget.querySelectorAll('.convertili-conversion');
+          if (existingInTarget && existingInTarget.length) {
+            for (const ex of existingInTarget) {
+              const exData = (ex.dataset && ex.dataset.conversions) || null;
+              const exText = ex.textContent && ex.textContent.trim();
+              if ((exData && exData.toString().replace(/\s+/g, ' ').trim() === conversions.toString().replace(/\s+/g, ' ').trim()) ||
+                  (exText && exText === conversionText)) {
+                return false;
+              }
+            }
+          }
+        } catch (e) {}
+
         // Sahibinden search results
-        if (parent.classList.contains('searchResultsPriceValue') || 
-            parent.classList.contains('classified-price-container')) {
-          parent.appendChild(conversionSpan);
+        if (insertionTarget.classList.contains('searchResultsPriceValue') || 
+            insertionTarget.classList.contains('classified-price-container')) {
+          insertionTarget.appendChild(conversionSpan);
         }
         // Sahibinden favorites - insert conversion text directly inside the price paragraph
-        else if (parent.classList.contains('favorite-feature-price-position') || 
-                 parent.classList.contains('has-price-history-mobile-default')) {
+        else if (insertionTarget.classList.contains('favorite-feature-price-position') || 
+                 insertionTarget.classList.contains('has-price-history-mobile-default')) {
           // Insert conversion text directly inside the price paragraph with a line break
-          const currentText = parent.textContent.trim();
-          parent.innerHTML = currentText + '<br><span class="convertili-conversion-inline">(' + conversions + ')</span>';
+          const currentText = insertionTarget.textContent.trim();
+          insertionTarget.innerHTML = currentText + '<br><span class="convertili-conversion-inline">(' + conversions + ')</span>';
           return true; // Skip the normal div creation since we're using inline text
         }
         else {
-          // For single product pages, insert right after the price element
-          if (node.nextSibling) {
-            parent.insertBefore(conversionSpan, node.nextSibling);
+          // For general cases, if we selected a basket container, try to insert after its price text
+          if (insertionTarget && insertionTarget.classList && insertionTarget.classList.contains('basket-product-price')) {
+            const anchor = insertionTarget.querySelector('.basket-product-price-text') || insertionTarget.querySelector('.price-decreased-color') || null;
+            if (anchor && anchor.parentNode) {
+              if (anchor.nextSibling) {
+                anchor.parentNode.insertBefore(conversionSpan, anchor.nextSibling);
+              } else {
+                anchor.parentNode.appendChild(conversionSpan);
+              }
+            } else {
+              // Fallback to appending inside the basket container
+              insertionTarget.appendChild(conversionSpan);
+            }
           } else {
-            parent.appendChild(conversionSpan);
+            // For single product pages, insert right after the price element (parent is insertionTarget)
+            if (node.nextSibling) {
+              insertionTarget.insertBefore(conversionSpan, node.nextSibling);
+            } else {
+              insertionTarget.appendChild(conversionSpan);
+            }
           }
         }
       } else {
@@ -1815,8 +2013,55 @@ class SimpleCurrencyConverter {
           parent.appendChild(conversionSpan);
         }
       }
-      
+
       // Conversion added successfully
+      // Tag the inserted node with a unique id so we can keep it while removing duplicates
+      try {
+        const uniqueId = 'convertili-' + Date.now() + '-' + Math.random().toString(36).slice(2,8);
+        try { conversionSpan.dataset.cid = uniqueId; } catch(e) {}
+      } catch (e) {}
+
+      // Cleanup: remove any pending batch updates that would insert the same conversion
+      try {
+        // Only remove pending conversions that are an exact text match (avoid removing other valid pending inserts)
+        this.pendingConversions = this.pendingConversions.filter(item => {
+          try {
+            if (item.conversions === conversions) return false;
+          } catch (e) {}
+          return true;
+        });
+      } catch (cleanupErr) {
+        // Silent cleanup failure
+      }
+
+      // Post-insert dedupe: remove other identical conversion nodes in the same merchant/basket container.
+      const doDedupe = () => {
+        try {
+          const merchantRoot = node.closest && node.closest('.merchant-item, .merchant-item-container, .merchant-group, #sd-basket');
+          const scope = merchantRoot || parent || document.body;
+          if (!scope || !scope.querySelectorAll) return;
+          const all = Array.from(scope.querySelectorAll('.convertili-conversion'));
+          for (const ex of all) {
+            try {
+              if (ex === conversionSpan) continue; // keep the one we just added
+              const exData = (ex.dataset && ex.dataset.conversions) || null;
+              const exAria = ex.getAttribute && ex.getAttribute('aria-label');
+              const exText = (ex.textContent || '').toString().replace(/\s+/g, ' ').trim();
+              const targetText = '(' + conversions + ')';
+              if ((exData && exData.toString().replace(/\s+/g, ' ').trim() === conversions.toString().replace(/\s+/g, ' ').trim()) ||
+                  (exAria && exAria.indexOf(conversions) !== -1) ||
+                  (exText && exText === targetText)) {
+                try { ex.remove(); } catch (e) { try { ex.parentNode && ex.parentNode.removeChild(ex); } catch(e2){} }
+              }
+            } catch (e) {}
+          }
+        } catch (e) {}
+      };
+
+      // Run dedupe immediately and again shortly after to catch React re-renders
+      try { doDedupe(); } catch(e){}
+      try { this.safeSetTimeout(() => { try { doDedupe(); } catch(e){} }, 250); } catch(e) {}
+
       return true;
     } catch (insertError) {
       console.error('Convertili: Insert error:', insertError);
