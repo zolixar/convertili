@@ -1500,14 +1500,30 @@ class SimpleCurrencyConverter {
             if (discountedSpan) {
               const priceText = discountedSpan.textContent?.trim();
               console.log('Convertili: Found discounted span with text:', priceText);
-              
+
               if (priceText && priceText.includes('TL')) {
-                console.log('Convertili: Processing Trendyol nested price:', priceText);
-                
-                if (this.processElementPrice(discountedSpan, priceText)) {
-                  this.processedElements.add(wrapper);
-                  this.processedElements.add(discountedSpan);
-                  console.log('Convertili: Successfully processed Trendyol nested price');
+                console.log('Convertili: Processing Trendyol nested price (immediate insert):', priceText);
+
+                // Parse price and compute conversions directly to avoid batch dedup issues
+                const parsed = this.parsePrice(priceText);
+                if (!isNaN(parsed) && parsed >= 1) {
+                  const conversions = this.targetCurrencies.map(currency => {
+                    const rate = this.exchangeRates[currency];
+                    const convertedAmount = parsed / rate;
+                    return convertedAmount.toFixed(2) + ' ' + currency;
+                  }).join(' | ');
+
+                  // Try direct insertion; insertConversion will still perform duplicate checks
+                  const inserted = this.insertConversion(discountedSpan, conversions);
+                  if (inserted) {
+                    this.processedElements.add(wrapper);
+                    this.processedElements.add(discountedSpan);
+                    console.log('Convertili: ✅ Immediately inserted Trendyol conversion');
+                  } else {
+                    console.log('Convertili: ❌ Immediate insertion failed or was skipped by duplicate checks');
+                  }
+                } else {
+                  console.log('Convertili: Parsed price invalid for immediate insert:', parsed);
                 }
               }
             }
@@ -1518,13 +1534,29 @@ class SimpleCurrencyConverter {
         const directDiscountedSpans = wrapper.querySelectorAll('span.discounted, .discounted');
         directDiscountedSpans.forEach(span => {
           if (this.processedElements.has(span)) return;
-          
+
           const priceText = span.textContent?.trim();
           if (priceText && priceText.includes('TL')) {
-            console.log('Convertili: Processing direct discounted span:', priceText);
-            
-            if (this.processElementPrice(span, priceText)) {
-              this.processedElements.add(span);
+            console.log('Convertili: Processing direct discounted span (immediate insert):', priceText);
+
+            const parsed = this.parsePrice(priceText);
+            if (!isNaN(parsed) && parsed >= 1) {
+              const conversions = this.targetCurrencies.map(currency => {
+                const rate = this.exchangeRates[currency];
+                const convertedAmount = parsed / rate;
+                return convertedAmount.toFixed(2) + ' ' + currency;
+              }).join(' | ');
+
+              const inserted = this.insertConversion(span, conversions);
+              if (inserted) {
+                this.processedElements.add(span);
+                span.classList.add('convertili-processed');
+                console.log('Convertili: ✅ Immediately inserted direct discounted span conversion');
+              } else {
+                console.log('Convertili: ❌ Immediate insertion skipped by duplicate checks for direct span');
+              }
+            } else {
+              console.log('Convertili: Parsed price invalid for direct span immediate insert:', parsed);
             }
           }
         });
