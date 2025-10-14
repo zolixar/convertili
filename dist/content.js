@@ -39,7 +39,8 @@ class SimpleCurrencyConverter {
     this.isDestroyed = false;
     
     // Pre-compile regex patterns for better performance
-    this.tlRegex = /(\d{1,3}(?:\.\d{3})*(?:,\d{2})?|\d{3,4}(?:,\d{1,2})?|\d+)\s*(?:TL|₺)/gi;
+  // Accept normal dot thousands and also non-breaking spaces (\u00A0, \u202F) as separators
+  this.tlRegex = /((?:\d{1,3}(?:[\.\u00A0\u202F]\d{3})*(?:,\d{2})?)|\d{3,4}(?:,\d{1,2})?|\d+)\s*(?:TL|₺)/gi;
     this.tndRegex = /(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?|\d+\.\d{1,2})\s*TND/gi;
     
     // Pre-compile skip patterns
@@ -926,7 +927,8 @@ class SimpleCurrencyConverter {
         }
       }
       
-      // Enhanced check: if this element is in a container that already has ANY conversion, skip
+      // Enhanced Akakce handling: allow multiple distinct prices inside the same container
+      // but still skip near-duplicates. Use a tighter tolerance (2%) to avoid false positives.
       const container = element.closest('.bb_w, .product-item'); // Common Akakce containers
       if (container && container !== element) {
         const existingConversions = container.querySelectorAll('.convertili-conversion');
@@ -934,17 +936,21 @@ class SimpleCurrencyConverter {
           // Check if this would be a duplicate conversion (same or very close price)
           const elementText = element.textContent?.trim();
           const elementPrice = this.parsePrice(elementText);
-          
-          for (const existing of existingConversions) {
-            const existingParent = existing.parentElement;
-            if (existingParent && existingParent !== element.parentElement) {
-              const existingText = existingParent.textContent?.replace(existing.textContent, '').trim();
-              const existingPrice = this.parsePrice(existingText);
-              
-              // If prices are close (within 10%), skip
-              if (Math.abs(elementPrice - existingPrice) / existingPrice < 0.1) {
-                console.log('Convertili: Akakce duplicate price detected, skipping');
-                return true;
+          if (isNaN(elementPrice) || !isFinite(elementPrice)) {
+            // Can't parse price reliably; don't assume duplicate, allow processing
+          } else {
+            for (const existing of existingConversions) {
+              const existingParent = existing.parentElement;
+              if (existingParent && existingParent !== element.parentElement) {
+                const existingText = existingParent.textContent?.replace(existing.textContent, '').trim();
+                const existingPrice = this.parsePrice(existingText);
+                if (isNaN(existingPrice) || !isFinite(existingPrice) || existingPrice === 0) continue;
+
+                // If prices are very close (within 2%), treat as duplicate and skip
+                if (Math.abs(elementPrice - existingPrice) / existingPrice < 0.02) {
+                  console.log('Convertili: Akakce near-duplicate price detected (<=2%), skipping');
+                  return true;
+                }
               }
             }
           }
@@ -1265,9 +1271,10 @@ class SimpleCurrencyConverter {
       }
       
       // Enhanced validation for complete prices
-      if (isNaN(price) || price <= 0 || price < 10) {
+      // Allow lower prices (including 3-digit and small values). Only skip non-numeric or non-positive values.
+      if (isNaN(price) || price <= 0 || price < 1) {
         if (window.location.hostname.includes('trendyol')) {
-          console.log('❌ Convertili: Price validation failed:', price, 'isNaN:', isNaN(price), 'price <= 0:', price <= 0, 'price < 10:', price < 10);
+          console.log('❌ Convertili: Price validation failed:', price, 'isNaN:', isNaN(price), 'price <= 0:', price <= 0, 'price < 1:', price < 1);
         }
         return false; 
       }
@@ -1278,8 +1285,13 @@ class SimpleCurrencyConverter {
       
       // Additional check for Akakce: ensure we have a complete price format
       const cleanText = priceText.replace(/[₺TL\s]/gi, '').trim();
-      if (cleanText.length <= 5 && !cleanText.includes(',') && !cleanText.includes('.')) {
-        return false; // Skip incomplete fragments like "6221"
+      // If there are no explicit decimal or thousand separators, parse the numeric value
+      // and only skip if it's not a valid number or it's a very small fragment (<1 TRY).
+      if (!cleanText.includes(',') && !cleanText.includes('.')) {
+        const numeric = parseFloat(cleanText.replace(/\./g, '').replace(/,/g, '.'));
+        if (isNaN(numeric) || numeric < 1) {
+          return false; // Skip non-numeric or extremely small fragments
+        }
       }
       
       // Check for existing conversions before processing
@@ -1397,9 +1409,9 @@ class SimpleCurrencyConverter {
     // Has thousand separators (dots) and/or decimal (comma)
     if (cleanPrice.includes('.') || cleanPrice.includes(',')) return true;
     
-    // Is a reasonably large whole number (likely a price)
+    // Is a reasonably sized whole number (likely a price)
     const num = parseInt(cleanPrice);
-    return num >= 10; // 10 TL or more is likely a real price
+    return !isNaN(num) && num >= 1; // Accept prices >= 1 TL (include 3-digit prices)
   }
 
   processTLPrices(node, originalText) {
@@ -1410,8 +1422,8 @@ class SimpleCurrencyConverter {
     const priceText = match[0];
     const price = this.parsePrice(priceText);
     
-    // Quick validation
-    if (isNaN(price) || price <= 10) return false;
+    // Quick validation - allow prices >= 1 TRY
+    if (isNaN(price) || price < 1) return false;
     
     const conversions = this.targetCurrencies.map(currency => {
       const rate = this.exchangeRates[currency];
