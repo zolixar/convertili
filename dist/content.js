@@ -42,6 +42,40 @@ class SimpleCurrencyConverter {
   // Accept normal dot thousands and also non-breaking spaces (\u00A0, \u202F) as separators
   this.tlRegex = /((?:\d{1,3}(?:[\.\u00A0\u202F]\d{3})*(?:,\d{2})?)|\d{3,4}(?:,\d{1,2})?|\d+)\s*(?:TL|₺)/gi;
     this.tndRegex = /(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?|\d+\.\d{1,2})\s*TND/gi;
+
+    // Helper: normalize and compare conversion strings (used for dedupe)
+    this._normalizeConversions = (s) => {
+      try {
+        return (s || '').toString().replace(/\s+/g, ' ').trim();
+      } catch (e) {
+        return String(s || '').trim();
+      }
+    };
+
+    this._conversionsEqual = (a, b) => {
+      try {
+        return this._normalizeConversions(a) === this._normalizeConversions(b);
+      } catch (e) {
+        return String(a) === String(b);
+      }
+    };
+
+    // Factory for conversion element creation
+    this._createConversionElement = (conversions) => {
+      const span = document.createElement('div');
+      span.className = 'convertili-conversion';
+      span.textContent = '(' + conversions + ')';
+      try { span.dataset.conversions = conversions; } catch(e) {}
+      span.setAttribute('role', 'complementary');
+      span.setAttribute('aria-label', `Converted prices: ${conversions}`);
+      span.setAttribute('title', 'Click to copy converted prices');
+      span.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.copyToClipboard(conversions, span);
+      });
+      return span;
+    };
     
     // Pre-compile skip patterns
     this.skipPatterns = [
@@ -1224,7 +1258,7 @@ class SimpleCurrencyConverter {
     try {
       // Additional debug logging for Trendyol
       if (window.location.hostname.includes('trendyol.com')) {
-        console.log('🔍 Convertili: processElementPrice called with:', {
+      console.log('🔍 Convertili: processElementPrice called with:', {
           element: element.className,
           text: priceText.trim(),
           tagName: element.tagName,
@@ -1233,41 +1267,35 @@ class SimpleCurrencyConverter {
         });
       }
       
-      // Debug log for Trendyol
-      if (window.location.hostname.includes('trendyol')) {
+    // Special handling for Trendyol discount structures with nested font tags
+    if (element.closest('.price-wrapper, .price-container, .price-view, .lowest-price')) {
+      // Look for specific discounted price span first
+      const discountedSpan = element.querySelector('.discounted') ||
+                            element.closest('.price-container')?.querySelector('.discounted') ||
+                            element.closest('.price-view')?.querySelector('.discounted');
+
+      if (discountedSpan) {
         console.log('Convertili: Processing element:', element.className, 'Text:', priceText.trim());
-      }
-      
-      // Special handling for Trendyol discount structures with nested font tags
-      if (element.closest('.price-wrapper, .price-container, .price-view, .lowest-price')) {
-        // Look for specific discounted price span first
-        const discountedSpan = element.querySelector('.discounted') || 
-                              element.closest('.price-container')?.querySelector('.discounted') ||
-                              element.closest('.price-view')?.querySelector('.discounted');
-        
-        if (discountedSpan && discountedSpan.textContent.trim()) {
-          // Get clean text content, removing any font tag artifacts
-          priceText = discountedSpan.textContent.replace(/[\n\r\t]/g, ' ').trim();
-          console.log('Convertili: Found discounted span, using text:', priceText);
-        } 
+        // Get clean text content, removing any font tag artifacts
+        priceText = discountedSpan.textContent.replace(/[\n\r\t]/g, ' ').trim();
+        console.log('Convertili: Found discounted span, using text:', priceText);
+      } else if (element.classList.contains('discounted') || element.closest('.discounted')) {
         // If this element IS the discounted span, use its text directly
-        else if (element.classList.contains('discounted') || element.closest('.discounted')) {
-          priceText = element.textContent.replace(/[\n\r\t]/g, ' ').trim();
-          console.log('Convertili: Element is discounted span, using text:', priceText);
-        }
+        priceText = element.textContent.replace(/[\n\r\t]/g, ' ').trim();
+        console.log('Convertili: Element is discounted span, using text:', priceText);
+      } else {
         // Fallback: extract the last price from text if multiple prices exist
-        else {
-          const prices = priceText.match(/\d+(?:[.,]\d+)?\s*(?:TL|₺)/gi);
-          if (prices && prices.length > 1) {
-            // Use the last price (usually the discounted/current price)
-            priceText = prices[prices.length - 1];
-            console.log('Convertili: Multiple prices found, using last:', priceText);
-          }
+        const prices = priceText.match(/\d+(?:[.,]\d+)?\s*(?:TL|₺)/gi);
+        if (prices && prices.length > 1) {
+          // Use the last price (usually the discounted/current price)
+          priceText = prices[prices.length - 1];
+          console.log('Convertili: Multiple prices found, using last:', priceText);
         }
       }
+    }
       
-      // Clean up the price text from any remaining artifacts
-      priceText = priceText.replace(/[\n\r\t]/g, ' ').replace(/\s+/g, ' ').trim();
+  // Clean up the price text from any remaining artifacts
+  priceText = priceText.replace(/[\n\r\t]/g, ' ').replace(/\s+/g, ' ').trim();
       
       // Check cache first to avoid re-processing
       const cacheKey = priceText.trim();
@@ -1922,26 +1950,7 @@ class SimpleCurrencyConverter {
         }
       } catch (e) {}
       
-  const conversionSpan = document.createElement('div');
-  conversionSpan.className = 'convertili-conversion';
-  conversionSpan.textContent = conversionText;
-  // store conversions as data attribute to help dedupe/inspection
-  try { conversionSpan.dataset.conversions = conversions; } catch(e) {}
-      
-      // Add accessibility attributes
-      conversionSpan.setAttribute('role', 'complementary');
-      conversionSpan.setAttribute('aria-label', `Converted prices: ${conversions}`);
-      conversionSpan.setAttribute('title', 'Click to copy converted prices');
-      
-      // Add click-to-copy functionality
-      conversionSpan.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        this.copyToClipboard(conversions, conversionSpan);
-      });
-      
-      // Add tooltip hint
-      conversionSpan.title = 'Click to copy converted prices';
+  const conversionSpan = this._createConversionElement(conversions);
       
       // Prefer inserting inside the basket product price container when present
       let insertionTarget = parent;
