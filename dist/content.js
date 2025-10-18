@@ -101,6 +101,15 @@ class SimpleCurrencyConverter {
       '#sd-basket .basket-product-price-text, #sd-basket .basket-product-price, .basket-product-price-text, .basket-product-price, .basket-item-saving-badge-wrapper .savings-price, .savings-price'
     ];
     
+    // Debug flag - set true during development to enable verbose logs
+    this.debug = false;
+    // Lightweight logging wrapper to avoid composing log args in production
+    this._log = (...args) => {
+      try {
+        if (this.debug && console && console.log) console.log(...args);
+      } catch (e) {}
+    };
+
     this.init();
     
     // Setup cleanup listeners
@@ -114,7 +123,7 @@ class SimpleCurrencyConverter {
   initIntersectionObserver() {
     if (!('IntersectionObserver' in window)) {
       // Fallback for older browsers
-      console.log('Convertili: IntersectionObserver not supported, using traditional scanning');
+  this._log('Convertili: IntersectionObserver not supported, using traditional scanning');
       return;
     }
 
@@ -786,7 +795,7 @@ class SimpleCurrencyConverter {
     
     // More aggressive approach for Trendyol
     const forceTrendyolScan = () => {
-      console.log('Convertili: Force scanning Trendyol...');
+  this._log('Convertili: Force scanning Trendyol...');
       
       // Try all possible Trendyol price selectors with detailed logging
       const trendyolSelectors = [
@@ -820,7 +829,7 @@ class SimpleCurrencyConverter {
       
       trendyolSelectors.forEach(selector => {
         const elements = document.querySelectorAll(selector);
-        console.log(`Convertili: Selector "${selector}" found ${elements.length} elements`);
+  this._log(`Convertili: Selector "${selector}" found ${elements.length} elements`);
         
         elements.forEach((element, index) => {
           const text = element.textContent?.trim();
@@ -1066,7 +1075,7 @@ class SimpleCurrencyConverter {
   scanPriceElements() {
     // Special handling for Trendyol's exact nested structure first
     if (window.location.hostname.includes('trendyol.com')) {
-      console.log('Convertili: Scanning for Trendyol-specific price structures...');
+  this._log('Convertili: Scanning for Trendyol-specific price structures...');
       
       // Multiple Trendyol price structure patterns
       const trendyolPatterns = [
@@ -1507,12 +1516,12 @@ class SimpleCurrencyConverter {
     
     if (!window.location.hostname.includes('trendyol.com')) return;
     
-    console.log('Convertili: Processing Trendyol-specific price structures...');
+  this._log('Convertili: Processing Trendyol-specific price structures...');
     
     try {
       // Target the exact nested structure first
       const priceWrappers = document.querySelectorAll('.price-wrapper');
-      console.log('Convertili: Found price-wrapper elements:', priceWrappers.length);
+  this._log('Convertili: Found price-wrapper elements:', priceWrappers.length);
       
       priceWrappers.forEach(wrapper => {
         if (this.processedElements.has(wrapper)) return;
