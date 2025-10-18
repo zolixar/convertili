@@ -2340,25 +2340,63 @@ class SimpleCurrencyConverter {
       
       if (response.ok) {
         const data = await response.json();
+        // Use numeric rates (TRY per currency) for internal consistency
         this.exchangeRates = {
-          EUR: (1 / data.rates.EUR).toFixed(2),
-          USD: (1 / data.rates.USD).toFixed(2),
-          TND: (1 / data.rates.TND).toFixed(2),
-          TND_TO_EUR: (data.rates.TND / data.rates.EUR).toFixed(2),
-          TND_TO_USD: (data.rates.TND / data.rates.USD).toFixed(2)
+          EUR: (1 / data.rates.EUR),
+          USD: (1 / data.rates.USD),
+          TND: (1 / data.rates.TND),
+          TND_TO_EUR: (data.rates.TND / data.rates.EUR),
+          TND_TO_USD: (data.rates.TND / data.rates.USD)
         };
-        
+
         const now = Date.now();
         this.lastRateUpdate = now; // Store fresh timestamp for freshness indicator
-        
-        // Cache the rates
-        await chrome.storage.local.set({
-          convertili_rates: this.exchangeRates,
-          convertili_cache_time: now
-        });
+
+        // Cache the rates if chrome.storage is available (defensive)
+        try {
+          if (chrome && chrome.storage && chrome.storage.local && chrome.storage.local.set) {
+            await chrome.storage.local.set({
+              convertili_rates: this.exchangeRates,
+              convertili_cache_time: now
+            });
+          }
+        } catch (storageErr) {
+          // Non-fatal: continue with in-memory rates
+          console.warn('Convertili: Failed to persist rates to storage:', storageErr);
+        }
+      } else {
+        // Network returned non-OK; keep existing rates or set safe defaults
+        console.warn('Convertili: Rate fetch returned non-OK status:', response && response.status);
+        this._ensureFallbackRates();
       }
     } catch (error) {
-      // Silent error handling for performance
+      // If fetching rates fails, ensure we still have sane defaults and log the error.
+      console.warn('Convertili: fetchRatesAsync failed, using fallback rates:', error && error.message);
+      this._ensureFallbackRates();
+    }
+  }
+
+  // Ensure exchangeRates has sensible defaults to avoid divide-by-undefined errors
+  _ensureFallbackRates() {
+    try {
+      if (!this.exchangeRates || !this.exchangeRates.EUR || !this.exchangeRates.USD || !this.exchangeRates.TND) {
+        // Keep these numbers in TRY per currency (consistent with constructor defaults)
+        this.exchangeRates = this.exchangeRates || {};
+        this.exchangeRates.EUR = this.exchangeRates.EUR || 32.5;
+        this.exchangeRates.USD = this.exchangeRates.USD || 29.8;
+        this.exchangeRates.TND = this.exchangeRates.TND || 9.65;
+        this.exchangeRates.TND_TO_EUR = this.exchangeRates.TND_TO_EUR || (this.exchangeRates.TND / this.exchangeRates.EUR);
+        this.exchangeRates.TND_TO_USD = this.exchangeRates.TND_TO_USD || (this.exchangeRates.TND / this.exchangeRates.USD);
+      }
+    } catch (e) {
+      // Very defensive: set basic defaults
+      this.exchangeRates = {
+        EUR: 32.5,
+        USD: 29.8,
+        TND: 9.65,
+        TND_TO_EUR: 9.65 / 32.5,
+        TND_TO_USD: 9.65 / 29.8
+      };
     }
   }
 }
