@@ -149,7 +149,8 @@ class SimpleCurrencyConverter {
         }
       });
     }, {
-      rootMargin: '50px', // Start processing 50px before element enters viewport
+      // Be more aggressive on Trendyol (large React pages) to prefetch offscreen prices
+      rootMargin: window.location.hostname.includes('trendyol.com') ? '200px' : '50px',
       threshold: 0.1      // Process when 10% of element is visible
     });
   }
@@ -1147,9 +1148,15 @@ class SimpleCurrencyConverter {
               }
             }
           } else {
-            // Add to intersection observer for lazy processing
-            this.pendingElements.add(element);
-            this.intersectionObserver.observe(element);
+            // Add to intersection observer for lazy processing, but cap how many we observe
+            const pendingLimit = Math.max(200, Math.min(1000, Number(this.adaptedSettings?.maxNodes) || 500));
+            if (this.pendingElements.size < pendingLimit) {
+              this.pendingElements.add(element);
+              this.intersectionObserver.observe(element);
+            } else {
+              // Fallback: schedule a lightweight pending conversion object to be picked up by batch
+              try { this.pendingConversions.push({ node: element, conversions: null }); } catch(e) {}
+            }
           }
         } else {
           // Fallback for browsers without IntersectionObserver
@@ -1181,11 +1188,14 @@ class SimpleCurrencyConverter {
       }
     );
     
-    let node;
-    let count = 0;
-    const maxNodes = this.adaptedSettings.maxNodes; // Adaptive limit based on site complexity
-    
-    while ((node = walker.nextNode()) && count < maxNodes) {
+  let node;
+  let count = 0;
+  // Compute an adaptive cap for TreeWalker to avoid long blocking scans.
+  // Use adaptedSettings.maxNodes but enforce a safe minimum and maximum.
+  const configured = Number(this.adaptedSettings?.maxNodes) || 300;
+  const maxNodes = Math.max(150, Math.min( Math.floor(configured), 800 ));
+
+  while ((node = walker.nextNode()) && count < maxNodes) {
       const text = node.textContent?.trim();
       if (!text || text.length > 500) continue; // Reduced from 1000
       
