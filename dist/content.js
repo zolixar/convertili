@@ -119,6 +119,21 @@ class SimpleCurrencyConverter {
     this.initIntersectionObserver();
   }
 
+  // Simple selector cache: Map<selector, { ts, result }>
+  _selectorCache = new Map();
+  _cachedQuery(selector, ttl = 500) {
+    try {
+      const now = Date.now();
+      const entry = this._selectorCache.get(selector);
+      if (entry && (now - entry.ts) < ttl) return entry.result;
+      const nodes = Array.from(document.querySelectorAll(selector));
+      this._selectorCache.set(selector, { ts: now, result: nodes });
+      return nodes;
+    } catch (e) {
+      return Array.from(document.querySelectorAll(selector));
+    }
+  }
+
   // Initialize Intersection Observer for visible-only price processing
   initIntersectionObserver() {
     if (!('IntersectionObserver' in window)) {
@@ -770,10 +785,11 @@ class SimpleCurrencyConverter {
           this.activeTimers.delete(timeoutId);
         }
         
-        // Shorter delay for Trendyol due to React updates
-        const delay = window.location.hostname.includes('trendyol.com') ? 
-          this.adaptedSettings.mutationDelay / 2 : this.adaptedSettings.mutationDelay;
-        
+        // Shorter delay for Trendyol due to React updates, but clamp to a safe range
+        const rawDelay = window.location.hostname.includes('trendyol.com') ?
+          (Number(this.adaptedSettings.mutationDelay) || 800) / 2 : (Number(this.adaptedSettings.mutationDelay) || 800);
+        const delay = Math.max(200, Math.min(rawDelay, 400));
+
         timeoutId = this.safeSetTimeout(() => this.performQuickScan(), delay);
       }
     });
@@ -875,8 +891,8 @@ class SimpleCurrencyConverter {
       // Watch for React component mounting indicators
       const checkForReactMount = () => {
         // Look for React root elements and price containers
-        const reactContainers = document.querySelectorAll('[data-reactroot], #__next, .react-root, .product-detail, .srp-container');
-        const priceContainers = document.querySelectorAll('.price-container, .normal-price, .discounted, .ty-plus-price');
+  const reactContainers = this._cachedQuery('[data-reactroot], #__next, .react-root, .product-detail, .srp-container', 500);
+  const priceContainers = this._cachedQuery('.price-container, .normal-price, .discounted, .ty-plus-price', 500);
         
         console.log('Convertili: React containers found:', reactContainers.length);
         console.log('Convertili: Price containers found:', priceContainers.length);
@@ -1093,7 +1109,7 @@ class SimpleCurrencyConverter {
       ];
       
       trendyolPatterns.forEach((pattern, index) => {
-        const elements = document.querySelectorAll(pattern);
+    const elements = this._cachedQuery(pattern, 500);
         console.log(`Convertili: Pattern ${index + 1} (${pattern}) found:`, elements.length);
         
         elements.forEach(span => {
@@ -1114,7 +1130,7 @@ class SimpleCurrencyConverter {
     
     // Use cached, optimized selectors for better DOM query performance
     this.priceSelectors.forEach(selectorGroup => {
-      const elements = document.querySelectorAll(selectorGroup);
+  const elements = this._cachedQuery(selectorGroup, 500);
       
       for (const element of elements) {
         if (this.processedElements.has(element)) continue;
@@ -1530,7 +1546,7 @@ class SimpleCurrencyConverter {
     
     try {
       // Target the exact nested structure first
-      const priceWrappers = document.querySelectorAll('.price-wrapper');
+  const priceWrappers = this._cachedQuery('.price-wrapper', 500);
   this._log('Convertili: Found price-wrapper elements:', priceWrappers.length);
       
       priceWrappers.forEach(wrapper => {
@@ -1612,7 +1628,7 @@ class SimpleCurrencyConverter {
       });
       
       // Also process any standalone discounted elements
-      const standaloneDiscounted = document.querySelectorAll('.discounted:not(.convertili-processed)');
+  const standaloneDiscounted = this._cachedQuery('.discounted:not(.convertili-processed)', 500);
       console.log('Convertili: Found standalone discounted elements:', standaloneDiscounted.length);
       
       standaloneDiscounted.forEach(element => {
@@ -1699,7 +1715,7 @@ class SimpleCurrencyConverter {
       }
 
       // Handle TY Plus price containers (broader approach for other structures)
-      const tyPlusContainers = document.querySelectorAll('.ty-plus-price');
+  const tyPlusContainers = this._cachedQuery('.ty-plus-price', 500);
       tyPlusContainers.forEach(container => {
         if (this.processedElements.has(container)) return;
         
@@ -1752,7 +1768,7 @@ class SimpleCurrencyConverter {
   processSahibindenPrices() {
     try {
       // Handle main classified price wrapper (most specific first)
-      const classifiedPrices = document.querySelectorAll('.classified-price-wrapper');
+  const classifiedPrices = this._cachedQuery('.classified-price-wrapper', 500);
       classifiedPrices.forEach(element => {
         if (!this.processedElements.has(element)) {
           const text = element.textContent || '';
@@ -1772,7 +1788,7 @@ class SimpleCurrencyConverter {
       });
       
       // Handle search results table price containers
-      const searchResultPrices = document.querySelectorAll('.classified-price-container span, .searchResultsPriceValue span');
+  const searchResultPrices = this._cachedQuery('.classified-price-container span, .searchResultsPriceValue span', 500);
       searchResultPrices.forEach(element => {
         if (!this.processedElements.has(element)) {
           const text = element.textContent || '';
@@ -1786,7 +1802,7 @@ class SimpleCurrencyConverter {
       });
       
       // Handle favorites page prices (new structure)
-      const favoritesPrices = document.querySelectorAll('.favorite-feature-price-position, .has-price-history-mobile-default');
+  const favoritesPrices = this._cachedQuery('.favorite-feature-price-position, .has-price-history-mobile-default', 500);
       favoritesPrices.forEach(element => {
         if (!this.processedElements.has(element)) {
           const text = element.textContent || '';
