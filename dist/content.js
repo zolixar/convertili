@@ -121,6 +121,8 @@ class SimpleCurrencyConverter {
 
   // Simple selector cache: Map<selector, { ts, result }>
   _selectorCache = new Map();
+  _selectorCacheCleanupInterval = null;
+  
   _cachedQuery(selector, ttl = 500) {
     try {
       const now = Date.now();
@@ -132,6 +134,36 @@ class SimpleCurrencyConverter {
     } catch (e) {
       return Array.from(document.querySelectorAll(selector));
     }
+  }
+  
+  _startSelectorCacheCleanup() {
+    // Periodically clean up stale cache entries to prevent memory bloat
+    if (this._selectorCacheCleanupInterval) return;
+    
+    this._selectorCacheCleanupInterval = setInterval(() => {
+      if (this.isDestroyed) {
+        clearInterval(this._selectorCacheCleanupInterval);
+        this._selectorCacheCleanupInterval = null;
+        return;
+      }
+      
+      const now = Date.now();
+      const maxAge = 1000; // Remove entries older than 1 second
+      const toDelete = [];
+      
+      for (const [key, entry] of this._selectorCache.entries()) {
+        if (now - entry.ts > maxAge) {
+          toDelete.push(key);
+        }
+      }
+      
+      toDelete.forEach(key => this._selectorCache.delete(key));
+      
+      // Log cleanup if debug enabled
+      if (toDelete.length > 0) {
+        this._log(`Convertili: Cleaned ${toDelete.length} stale selector cache entries`);
+      }
+    }, 5000); // Run every 5 seconds
   }
 
   // Initialize Intersection Observer for visible-only price processing
@@ -356,6 +388,15 @@ class SimpleCurrencyConverter {
     
     this.isDestroyed = true;
     
+    // Clear selector cache cleanup interval
+    if (this._selectorCacheCleanupInterval) {
+      clearInterval(this._selectorCacheCleanupInterval);
+      this._selectorCacheCleanupInterval = null;
+    }
+    
+    // Clear selector cache
+    this._selectorCache.clear();
+    
     // Clear all active timers
     this.activeTimers.forEach(timerId => {
       clearTimeout(timerId);
@@ -405,6 +446,9 @@ class SimpleCurrencyConverter {
       const currentURL = location.href;
       if (this.processedURLs.has(currentURL)) return;
       this.processedURLs.add(currentURL);
+      
+      // Start periodic selector cache cleanup
+      this._startSelectorCacheCleanup();
       
       // Wait for Chrome APIs to be available with retry logic
       let apiRetries = 0;
