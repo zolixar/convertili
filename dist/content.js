@@ -37,6 +37,7 @@ class SimpleCurrencyConverter {
     this.batchUpdateScheduled = false;
     this.priceCache = new WeakMap(); // Cache for parsed prices
     this.isDestroyed = false;
+    this.lastCleanupTime = 0; // Debounce cleanup calls
     
     // Pre-compile regex patterns for better performance
   // Accept normal dot thousands and also non-breaking spaces (\u00A0, \u202F) as separators
@@ -754,8 +755,17 @@ class SimpleCurrencyConverter {
 
   cleanupDuplicateConversions() {
     try {
+      // Debounce: max once per second to reduce expensive DOM queries
+      const now = Date.now();
+      if (now - this.lastCleanupTime < 1000) {
+        this._log('Convertili: Skipping cleanup (debounced)');
+        return;
+      }
+      this.lastCleanupTime = now;
+      
       const conversions = document.querySelectorAll('.convertili-conversion');
       const seen = new Set();
+      let removedCount = 0;
       
       conversions.forEach(conversion => {
         const parent = conversion.parentNode;
@@ -765,10 +775,15 @@ class SimpleCurrencyConverter {
         if (seen.has(parentKey)) {
           // This is a duplicate, remove it
           conversion.remove();
+          removedCount++;
         } else {
           seen.add(parentKey);
         }
       });
+      
+      if (removedCount > 0) {
+        this._log(`Convertili: Cleaned up ${removedCount} duplicate conversions`);
+      }
     } catch (error) {
       // Silent cleanup
     }
