@@ -187,12 +187,13 @@ async function loadAndDisplayRates() {
       
       if (response.ok) {
         const data = await response.json();
+        // Convert to numbers first, then format to 2 decimal places
         rates = {
-          EUR: (1 / data.rates.EUR).toFixed(2),
-          USD: (1 / data.rates.USD).toFixed(2),
-          TND: (1 / data.rates.TND).toFixed(2),
-          EUR_TO_TND: (data.rates.TND / data.rates.EUR).toFixed(2),
-          USD_TO_TND: (data.rates.TND / data.rates.USD).toFixed(2)
+          EUR: parseFloat((1 / data.rates.EUR).toFixed(2)),
+          USD: parseFloat((1 / data.rates.USD).toFixed(2)),
+          TND: parseFloat((1 / data.rates.TND).toFixed(2)),
+          EUR_TO_TND: parseFloat((data.rates.TND / data.rates.EUR).toFixed(2)),
+          USD_TO_TND: parseFloat((data.rates.TND / data.rates.USD).toFixed(2))
         };
         
         cacheTime = now;
@@ -211,26 +212,32 @@ async function loadAndDisplayRates() {
     
     // Display the rates
     if (rates) {
+      // Ensure rates are properly formatted (handle both string and number types)
+      const formatRate = (rate) => {
+        const num = typeof rate === 'string' ? parseFloat(rate) : rate;
+        return isNaN(num) ? '0.00' : num.toFixed(2);
+      };
+      
       exchangeRatesDiv.innerHTML = `
         <div class="rate-item">
           <span>1 EUR</span>
-          <span>${rates.EUR} TRY</span>
+          <span>${formatRate(rates.EUR)} TRY</span>
         </div>
         <div class="rate-item">
           <span>1 USD</span>
-          <span>${rates.USD} TRY</span>
+          <span>${formatRate(rates.USD)} TRY</span>
         </div>
         <div class="rate-item">
           <span>1 TND</span>
-          <span>${rates.TND} TRY</span>
+          <span>${formatRate(rates.TND)} TRY</span>
         </div>
         <div class="rate-item">
           <span>1 EUR</span>
-          <span>${rates.EUR_TO_TND || '3.37'} TND</span>
+          <span>${formatRate(rates.EUR_TO_TND || 3.37)} TND</span>
         </div>
         <div class="rate-item">
           <span>1 USD</span>
-          <span>${rates.USD_TO_TND || '2.88'} TND</span>
+          <span>${formatRate(rates.USD_TO_TND || 2.88)} TND</span>
         </div>
       `;
       
