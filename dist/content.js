@@ -1238,6 +1238,19 @@ class SimpleCurrencyConverter {
       for (const element of elements) {
         if (this.processedElements.has(element)) continue;
         
+        // Skip elements inside already-processed containers (prevents duplicates in basket summary, etc.)
+        let parent = element.parentElement;
+        let insideProcessedContainer = false;
+        for (let i = 0; i < 5 && parent; i++) {
+          if (this.processedElements.has(parent)) {
+            insideProcessedContainer = true;
+            this._log(`Convertili: Skipping element inside processed container:`, element.className);
+            break;
+          }
+          parent = parent.parentElement;
+        }
+        if (insideProcessedContainer) continue;
+        
         const text = element.textContent;
         if (!text || this.shouldSkipTextFast(text)) continue;
         
@@ -1754,6 +1767,97 @@ class SimpleCurrencyConverter {
         if (basketRoot) {
           console.log('Convertili: Detected Trendyol basket page, scanning basket prices...');
 
+          // Handle basket summary section specifically to prevent duplicates
+          const basketSummary = document.querySelector('.summary, [data-testid="basket-summary"]');
+          if (basketSummary) {
+            console.log('Convertili: Found basket summary section');
+            
+            // Process ALL summary items - be more specific with selector
+            const summaryItems = basketSummary.querySelectorAll('.summary-item');
+            console.log('Convertili: Found summary items:', summaryItems.length);
+            
+            summaryItems.forEach((item, index) => {
+              if (this.processedElements.has(item)) {
+                console.log(`Convertili: Summary item ${index} already processed, skipping`);
+                return;
+              }
+              
+              // Look for .price elements within .price-container only
+              const priceContainer = item.querySelector('.price-container');
+              if (priceContainer) {
+                if (this.processedElements.has(priceContainer)) {
+                  console.log(`Convertili: Summary item ${index} price-container already processed, skipping`);
+                  return;
+                }
+                
+                const priceEl = priceContainer.querySelector('.price');
+                if (priceEl && !this.processedElements.has(priceEl)) {
+                  const text = priceEl.textContent?.trim();
+                  console.log(`Convertili: Processing summary item ${index} price:`, text);
+                  
+                  if (text && text.includes('TL')) {
+                    const parsed = this.parsePrice(text);
+                    console.log(`Convertili: Parsed summary item ${index}:`, parsed);
+                    
+                    if (!isNaN(parsed) && parsed >= 1) {
+                      const conversions = this.targetCurrencies.map(currency => {
+                        const rate = this.exchangeRates[currency];
+                        const convertedAmount = parsed / rate;
+                        return convertedAmount.toFixed(2) + ' ' + currency;
+                      }).join(' | ');
+                      
+                      console.log(`Convertili: Inserting conversion for summary item ${index}:`, conversions);
+                      const inserted = this.insertConversion(priceEl, conversions);
+                      if (inserted) {
+                        this.processedElements.add(priceEl);
+                        this.processedElements.add(priceContainer);
+                        this.processedElements.add(item);
+                        console.log(`Convertili: ✅ Inserted conversion for basket summary item ${index}`);
+                      } else {
+                        console.log(`Convertili: ❌ Failed to insert conversion for summary item ${index}`);
+                      }
+                    } else {
+                      console.log(`Convertili: Invalid parsed price for summary item ${index}:`, parsed);
+                    }
+                  }
+                } else {
+                  console.log(`Convertili: No price element or already processed in summary item ${index}`);
+                }
+              } else {
+                console.log(`Convertili: No price-container in summary item ${index}`);
+              }
+            });
+            
+            // Handle order total separately
+            const orderTotal = basketSummary.querySelector('.order-total');
+            if (orderTotal && !this.processedElements.has(orderTotal)) {
+              const totalPrice = orderTotal.querySelector('.price');
+              if (totalPrice && !this.processedElements.has(totalPrice)) {
+                const text = totalPrice.textContent?.trim();
+                if (text && text.includes('TL')) {
+                  const parsed = this.parsePrice(text);
+                  if (!isNaN(parsed) && parsed >= 1) {
+                    const conversions = this.targetCurrencies.map(currency => {
+                      const rate = this.exchangeRates[currency];
+                      const convertedAmount = parsed / rate;
+                      return convertedAmount.toFixed(2) + ' ' + currency;
+                    }).join(' | ');
+                    
+                    const inserted = this.insertConversion(totalPrice, conversions);
+                    if (inserted) {
+                      this.processedElements.add(totalPrice);
+                      this.processedElements.add(orderTotal);
+                      console.log('Convertili: Inserted conversion for basket order total');
+                    }
+                  }
+                }
+              }
+            }
+            
+            // Mark entire basket summary as processed to prevent generic selectors from reprocessing
+            this.processedElements.add(basketSummary);
+          }
+
           // Main product price in basket item
           const basketPrices = basketRoot.querySelectorAll('.basket-product-price-text, .basket-product-price, .basket-product-price-text.price-decreased-color');
           basketPrices.forEach(priceEl => {
@@ -1961,10 +2065,17 @@ class SimpleCurrencyConverter {
             element.parentNode.nextSibling.classList.contains('convertili-conversion')) {
           return true;
         }
-        // Check if any sibling already has a conversion
+        // Check if any DIRECT SIBLING already has a conversion (not descendants)
+        // This prevents blocking insertions when conversions exist elsewhere in parent
         if (element.parentNode) {
-          const siblings = element.parentNode.querySelectorAll('.convertili-conversion');
-          if (siblings.length > 0) return true;
+          const directSiblings = Array.from(element.parentNode.children);
+          const hasConversionSibling = directSiblings.some(sibling => 
+            sibling !== element && sibling.classList && sibling.classList.contains('convertili-conversion')
+          );
+          if (hasConversionSibling) {
+            console.log('Convertili: Found conversion as direct sibling, skipping');
+            return true;
+          }
         }
         
         // Special check for Akakce nested price structures to prevent double conversions
