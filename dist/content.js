@@ -38,6 +38,7 @@ class SimpleCurrencyConverter {
     this.priceCache = new WeakMap(); // Cache for parsed prices
     this.isDestroyed = false;
     this.lastCleanupTime = 0; // Debounce cleanup calls
+    this.conversionCheckCache = new WeakMap(); // Cache hasExistingConversion results
     
     // Pre-compile regex patterns for better performance
   // Accept normal dot thousands and also non-breaking spaces (\u00A0, \u202F) as separators
@@ -313,38 +314,55 @@ class SimpleCurrencyConverter {
 
   // Check for existing conversion to prevent duplicates
   hasExistingConversion(node) {
+    if (!node) return false;
+    
+    // Check cache first
+    const cached = this.conversionCheckCache.get(node);
+    if (cached !== undefined) return cached;
+    
     const parent = node.parentNode;
-    if (!parent) return false;
+    if (!parent) {
+      this.conversionCheckCache.set(node, false);
+      return false;
+    }
     
     // Check the node itself and its immediate area
-    if (node.querySelector && node.querySelector('.convertili-conversion')) return true;
+    if (node.querySelector && node.querySelector('.convertili-conversion')) {
+      this.conversionCheckCache.set(node, true);
+      return true;
+    }
     
     // Check next sibling
     if (node.nextSibling && node.nextSibling.classList && 
         node.nextSibling.classList.contains('convertili-conversion')) {
+      this.conversionCheckCache.set(node, true);
       return true;
     }
     
     // Check parent and its children for existing conversions
     if (parent.querySelector('.convertili-conversion')) {
+      this.conversionCheckCache.set(node, true);
       return true;
     }
     
     // Check parent's next sibling (for nested structures)
     if (parent.nextSibling && parent.nextSibling.classList && 
         parent.nextSibling.classList.contains('convertili-conversion')) {
+      this.conversionCheckCache.set(node, true);
       return true;
     }
     
-    // Check ancestors up to 3 levels for existing conversions
+    // Check ancestors up to 3 levels for existing conversions (with short-circuit)
     let ancestor = parent;
     for (let i = 0; i < 3 && ancestor; i++) {
       if (ancestor.querySelector && ancestor.querySelector('.convertili-conversion')) {
+        this.conversionCheckCache.set(node, true);
         return true;
       }
       ancestor = ancestor.parentNode;
     }
     
+    this.conversionCheckCache.set(node, false);
     return false;
   }
 
