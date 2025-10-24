@@ -307,6 +307,12 @@ class SimpleCurrencyConverter {
           } else {
             parent.appendChild(conversionElement);
           }
+          
+          // Invalidate cache for affected nodes after insertion
+          this.conversionCheckCache.delete(node);
+          if (parent !== node.parentNode) {
+            this.conversionCheckCache.delete(node.parentNode);
+          }
         }
       }
     });
@@ -442,6 +448,7 @@ class SimpleCurrencyConverter {
     this.pendingConversions = [];
     this.batchUpdateScheduled = false;
     this.priceCache = new WeakMap();
+    this.conversionCheckCache = new WeakMap();
   }
 
   // Enhanced setTimeout with cleanup tracking
@@ -1016,11 +1023,21 @@ class SimpleCurrencyConverter {
   }
 
   hasExistingConversion(element) {
+    if (!element) return false;
+    
+    // Check cache first for quick return
+    const cached = this.conversionCheckCache.get(element);
+    if (cached !== undefined) return cached;
+    
     // Check if element itself has conversion
-    if (element.querySelector('.convertili-conversion')) return true;
+    if (element.querySelector('.convertili-conversion')) {
+      this.conversionCheckCache.set(element, true);
+      return true;
+    }
     
     // Check immediate siblings
     if (element.nextSibling && element.nextSibling.classList?.contains('convertili-conversion')) {
+      this.conversionCheckCache.set(element, true);
       return true;
     }
     
@@ -1032,6 +1049,7 @@ class SimpleCurrencyConverter {
         const nextElement = element.nextElementSibling;
         if (nextElement && nextElement.classList.contains('convertili-conversion')) {
           console.log('Convertili: Trendyol span already has immediate conversion');
+          this.conversionCheckCache.set(element, true);
           return true;
         }
         
@@ -1047,12 +1065,14 @@ class SimpleCurrencyConverter {
             
             if (Math.abs(elementPrice - existingPrice) < 1) {
               console.log('Convertili: Trendyol price-wrapper already has same price conversion');
+              this.conversionCheckCache.set(element, true);
               return true;
             }
           }
         }
         
         // Allow processing if no duplicate found
+        this.conversionCheckCache.set(element, false);
         return false;
       }
     }
@@ -1065,6 +1085,7 @@ class SimpleCurrencyConverter {
         if (pbParent && pbParent !== element) {
           if (pbParent.querySelector('.convertili-conversion')) {
             console.log('Convertili: pt_v8 skipped - pb_v8 parent already has conversion');
+            this.conversionCheckCache.set(element, true);
             return true;
           }
         }
@@ -1075,6 +1096,7 @@ class SimpleCurrencyConverter {
         const pbSibling = element.parentElement?.querySelector('.pb_v8');
         if (pbSibling && pbSibling.querySelector('.convertili-conversion')) {
           console.log('Convertili: up_v8 skipped - pb_v8 sibling already has conversion');
+          this.conversionCheckCache.set(element, true);
           return true;
         }
       }
@@ -1101,6 +1123,7 @@ class SimpleCurrencyConverter {
                 // If prices are very close (within 2%), treat as duplicate and skip
                 if (Math.abs(elementPrice - existingPrice) / existingPrice < 0.02) {
                   console.log('Convertili: Akakce near-duplicate price detected (<=2%), skipping');
+                  this.conversionCheckCache.set(element, true);
                   return true;
                 }
               }
@@ -1113,22 +1136,25 @@ class SimpleCurrencyConverter {
       const priceContainer = element.closest('.pb_v8, .pt_v8, .up_v8');
       if (priceContainer && priceContainer !== element) {
         if (priceContainer.querySelector('.convertili-conversion')) {
+          this.conversionCheckCache.set(element, true);
           return true;
         }
       }
     }
     
-    // For non-Trendyol sites, check parent elements up to 3 levels
+    // For non-Trendyol sites, check parent elements up to 3 levels (with short-circuit)
     if (!window.location.hostname.includes('trendyol.com')) {
       let parent = element.parentElement;
       for (let i = 0; i < 3 && parent; i++) {
         if (parent.querySelector('.convertili-conversion')) {
+          this.conversionCheckCache.set(element, true);
           return true;
         }
         parent = parent.parentElement;
       }
     }
     
+    this.conversionCheckCache.set(element, false);
     return false;
   }
 
