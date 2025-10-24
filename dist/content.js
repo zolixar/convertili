@@ -1772,6 +1772,9 @@ class SimpleCurrencyConverter {
           if (basketSummary) {
             console.log('Convertili: Found basket summary section');
             
+            // Mark entire basket summary as processed FIRST to prevent generic selectors from processing it
+            this.processedElements.add(basketSummary);
+            
             // Process ALL summary items - be more specific with selector
             const summaryItems = basketSummary.querySelectorAll('.summary-item');
             console.log('Convertili: Found summary items:', summaryItems.length);
@@ -1806,15 +1809,30 @@ class SimpleCurrencyConverter {
                         return convertedAmount.toFixed(2) + ' ' + currency;
                       }).join(' | ');
                       
-                      console.log(`Convertili: Inserting conversion for summary item ${index}:`, conversions);
-                      const inserted = this.insertConversion(priceEl, conversions);
-                      if (inserted) {
+                      console.log(`Convertili: Creating conversion for summary item ${index}:`, conversions);
+                      
+                      // Check if conversion already exists in this container
+                      const existingConversion = priceContainer.querySelector('.convertili-conversion');
+                      if (existingConversion) {
+                        console.log(`Convertili: Conversion already exists in summary item ${index}, skipping`);
+                        this.processedElements.add(priceEl);
+                        this.processedElements.add(priceContainer);
+                        this.processedElements.add(item);
+                        return;
+                      }
+                      
+                      // Create conversion element directly and insert it in the price-container
+                      const conversionSpan = this._createConversionElement(conversions);
+                      
+                      // Insert after the price element, inside the price-container
+                      try {
+                        priceContainer.appendChild(conversionSpan);
                         this.processedElements.add(priceEl);
                         this.processedElements.add(priceContainer);
                         this.processedElements.add(item);
                         console.log(`Convertili: ✅ Inserted conversion for basket summary item ${index}`);
-                      } else {
-                        console.log(`Convertili: ❌ Failed to insert conversion for summary item ${index}`);
+                      } catch (err) {
+                        console.log(`Convertili: ❌ Failed to insert conversion for summary item ${index}:`, err);
                       }
                     } else {
                       console.log(`Convertili: Invalid parsed price for summary item ${index}:`, parsed);
@@ -1834,6 +1852,8 @@ class SimpleCurrencyConverter {
               const totalPrice = orderTotal.querySelector('.price');
               if (totalPrice && !this.processedElements.has(totalPrice)) {
                 const text = totalPrice.textContent?.trim();
+                console.log('Convertili: Processing order total:', text);
+                
                 if (text && text.includes('TL')) {
                   const parsed = this.parsePrice(text);
                   if (!isNaN(parsed) && parsed >= 1) {
@@ -1843,19 +1863,31 @@ class SimpleCurrencyConverter {
                       return convertedAmount.toFixed(2) + ' ' + currency;
                     }).join(' | ');
                     
-                    const inserted = this.insertConversion(totalPrice, conversions);
-                    if (inserted) {
+                    console.log('Convertili: Creating conversion for order total:', conversions);
+                    
+                    // Check if conversion already exists
+                    const existingConversion = orderTotal.querySelector('.convertili-conversion');
+                    if (existingConversion) {
+                      console.log('Convertili: Conversion already exists in order total, skipping');
                       this.processedElements.add(totalPrice);
                       this.processedElements.add(orderTotal);
-                      console.log('Convertili: Inserted conversion for basket order total');
+                      return;
+                    }
+                    
+                    // Create and insert conversion element directly
+                    const conversionSpan = this._createConversionElement(conversions);
+                    try {
+                      orderTotal.appendChild(conversionSpan);
+                      this.processedElements.add(totalPrice);
+                      this.processedElements.add(orderTotal);
+                      console.log('Convertili: ✅ Inserted conversion for basket order total');
+                    } catch (err) {
+                      console.log('Convertili: ❌ Failed to insert order total conversion:', err);
                     }
                   }
                 }
               }
             }
-            
-            // Mark entire basket summary as processed to prevent generic selectors from reprocessing
-            this.processedElements.add(basketSummary);
           }
 
           // Main product price in basket item
@@ -2010,13 +2042,57 @@ class SimpleCurrencyConverter {
       
       // Handle favorites page prices (new structure)
   const favoritesPrices = this._cachedQuery('.favorite-feature-price-position, .has-price-history-mobile-default', 500);
-      favoritesPrices.forEach(element => {
-        if (!this.processedElements.has(element)) {
-          const text = element.textContent || '';
-          if (text && this.tlRegex.test(text)) {
-            this.tlRegex.lastIndex = 0;
-            if (this.processElementPrice(element, text)) {
+      this._log('Convertili: Found Sahibinden favorites prices:', favoritesPrices.length);
+      
+      favoritesPrices.forEach((element, index) => {
+        if (this.processedElements.has(element)) {
+          this._log(`Convertili: Favorite ${index} already processed`);
+          return;
+        }
+        
+        // Check if this element already has a conversion
+        const existingConversion = element.querySelector('.convertili-conversion') || 
+                                    element.parentNode?.querySelector('.convertili-conversion');
+        if (existingConversion) {
+          this._log(`Convertili: Favorite ${index} already has conversion, marking as processed`);
+          this.processedElements.add(element);
+          return;
+        }
+        
+        const text = element.textContent?.trim();
+        this._log(`Convertili: Processing favorite ${index}:`, text);
+        
+        if (text && text.includes('TL')) {
+          const parsed = this.parsePrice(text);
+          if (!isNaN(parsed) && parsed >= 1) {
+            const conversions = this.targetCurrencies.map(currency => {
+              const rate = this.exchangeRates[currency];
+              const convertedAmount = parsed / rate;
+              return convertedAmount.toFixed(2) + ' ' + currency;
+            }).join(' | ');
+            
+            this._log(`Convertili: Creating conversion for favorite ${index}:`, conversions);
+            
+            // Create conversion element and insert it inside .va-container, after .va-price
+            const conversionSpan = this._createConversionElement(conversions);
+            
+            // Find the .va-price parent container
+            const vaPriceContainer = element.closest('.va-price');
+            const vaContainer = element.closest('.va-container');
+            
+            if (vaPriceContainer && vaContainer) {
+              // Insert after .va-price, inside .va-container
+              if (vaPriceContainer.nextSibling) {
+                vaContainer.insertBefore(conversionSpan, vaPriceContainer.nextSibling);
+              } else {
+                vaContainer.appendChild(conversionSpan);
+              }
               this.processedElements.add(element);
+              this.processedElements.add(vaPriceContainer);
+              this.processedElements.add(vaContainer);
+              this._log(`Convertili: ✅ Inserted conversion for favorite ${index}`);
+            } else {
+              this._log(`Convertili: ❌ Could not find va-price or va-container for favorite ${index}`);
             }
           }
         }
