@@ -134,7 +134,9 @@ class SimpleCurrencyConverter {
       this._selectorCache.set(selector, { ts: now, result: nodes });
       return nodes;
     } catch (e) {
-      return Array.from(document.querySelectorAll(selector));
+      // Document being destroyed or selector invalid - return empty array
+      this._log('Convertili: _cachedQuery error:', e.message);
+      return [];
     }
   }
   
