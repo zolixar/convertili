@@ -2478,13 +2478,13 @@ class SimpleCurrencyConverter {
       
       if (response.ok) {
         const data = await response.json();
-        // Use numeric rates (TRY per currency) for internal consistency
+        // Round to 2 decimal places to prevent excessive precision in storage/display
         this.exchangeRates = {
-          EUR: (1 / data.rates.EUR),
-          USD: (1 / data.rates.USD),
-          TND: (1 / data.rates.TND),
-          TND_TO_EUR: (data.rates.TND / data.rates.EUR),
-          TND_TO_USD: (data.rates.TND / data.rates.USD)
+          EUR: parseFloat((1 / data.rates.EUR).toFixed(2)),
+          USD: parseFloat((1 / data.rates.USD).toFixed(2)),
+          TND: parseFloat((1 / data.rates.TND).toFixed(2)),
+          TND_TO_EUR: parseFloat((data.rates.TND / data.rates.EUR).toFixed(4)),
+          TND_TO_USD: parseFloat((data.rates.TND / data.rates.USD).toFixed(4))
         };
 
         const now = Date.now();
