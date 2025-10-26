@@ -140,6 +140,11 @@ class SimpleCurrencyConverter {
     }
   }
   
+  // Validate exchange rate to prevent divide-by-zero and NaN errors
+  _isValidRate(rate) {
+    return rate && typeof rate === 'number' && rate > 0 && !isNaN(rate) && isFinite(rate);
+  }
+  
   _startSelectorCacheCleanup() {
     // Periodically clean up stale cache entries to prevent memory bloat
     if (this._selectorCacheCleanupInterval) return;
@@ -1507,9 +1512,13 @@ class SimpleCurrencyConverter {
       
       const conversions = this.targetCurrencies.map(currency => {
         const rate = this.exchangeRates[currency];
+        if (!this._isValidRate(rate)) {
+          this._log(`Convertili: Invalid rate for ${currency}:`, rate);
+          return null; // Skip invalid rates
+        }
         const convertedAmount = price / rate; // Back to division - rate is TRY per currency
         return convertedAmount.toFixed(2) + ' ' + currency;
-      }).join(' | ');
+      }).filter(Boolean).join(' | '); // Filter out null values
       
       if (window.location.hostname.includes('trendyol.com')) {
         console.log('💰 Convertili: Conversion calculation:', {
