@@ -1743,9 +1743,13 @@ class SimpleCurrencyConverter {
             if (!isNaN(parsed) && parsed >= 1) {
               const conversions = this.targetCurrencies.map(currency => {
                 const rate = this.exchangeRates[currency];
+                if (!this._isValidRate(rate)) {
+                  this._log(`Convertili: Invalid rate for ${currency}:`, rate);
+                  return null;
+                }
                 const convertedAmount = parsed / rate;
                 return convertedAmount.toFixed(2) + ' ' + currency;
-              }).join(' | ');
+              }).filter(Boolean).join(' | ');
 
               const inserted = this.insertConversion(span, conversions);
               if (inserted) {
@@ -1824,9 +1828,13 @@ class SimpleCurrencyConverter {
                     if (!isNaN(parsed) && parsed >= 1) {
                       const conversions = this.targetCurrencies.map(currency => {
                         const rate = this.exchangeRates[currency];
+                        if (!this._isValidRate(rate)) {
+                          this._log(`Convertili: Invalid rate for ${currency}:`, rate);
+                          return null;
+                        }
                         const convertedAmount = parsed / rate;
                         return convertedAmount.toFixed(2) + ' ' + currency;
-                      }).join(' | ');
+                      }).filter(Boolean).join(' | ');
                       
                       console.log(`Convertili: Creating conversion for summary item ${index}:`, conversions);
                       
@@ -1878,9 +1886,13 @@ class SimpleCurrencyConverter {
                   if (!isNaN(parsed) && parsed >= 1) {
                     const conversions = this.targetCurrencies.map(currency => {
                       const rate = this.exchangeRates[currency];
+                      if (!this._isValidRate(rate)) {
+                        this._log(`Convertili: Invalid rate for ${currency}:`, rate);
+                        return null;
+                      }
                       const convertedAmount = parsed / rate;
                       return convertedAmount.toFixed(2) + ' ' + currency;
-                    }).join(' | ');
+                    }).filter(Boolean).join(' | ');
                     
                     console.log('Convertili: Creating conversion for order total:', conversions);
                     
@@ -1920,9 +1932,13 @@ class SimpleCurrencyConverter {
               if (!isNaN(parsed) && parsed >= 1) {
                 const conversions = this.targetCurrencies.map(currency => {
                   const rate = this.exchangeRates[currency];
+                  if (!this._isValidRate(rate)) {
+                    this._log(`Convertili: Invalid rate for ${currency}:`, rate);
+                    return null;
+                  }
                   const convertedAmount = parsed / rate;
                   return convertedAmount.toFixed(2) + ' ' + currency;
-                }).join(' | ');
+                }).filter(Boolean).join(' | ');
 
                 // Prefer inline insertion for basket items (append after price text)
                 const inserted = this.insertConversion(priceEl, conversions);
@@ -2086,9 +2102,13 @@ class SimpleCurrencyConverter {
           if (!isNaN(parsed) && parsed >= 1) {
             const conversions = this.targetCurrencies.map(currency => {
               const rate = this.exchangeRates[currency];
+              if (!this._isValidRate(rate)) {
+                this._log(`Convertili: Invalid rate for ${currency}:`, rate);
+                return null;
+              }
               const convertedAmount = parsed / rate;
               return convertedAmount.toFixed(2) + ' ' + currency;
-            }).join(' | ');
+            }).filter(Boolean).join(' | ');
             
             this._log(`Convertili: Creating conversion for favorite ${index}:`, conversions);
             
