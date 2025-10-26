@@ -1705,9 +1705,13 @@ class SimpleCurrencyConverter {
                 if (!isNaN(parsed) && parsed >= 1) {
                   const conversions = this.targetCurrencies.map(currency => {
                     const rate = this.exchangeRates[currency];
+                    if (!this._isValidRate(rate)) {
+                      this._log(`Convertili: Invalid rate for ${currency}:`, rate);
+                      return null;
+                    }
                     const convertedAmount = parsed / rate;
                     return convertedAmount.toFixed(2) + ' ' + currency;
-                  }).join(' | ');
+                  }).filter(Boolean).join(' | ');
 
                   // Try direct insertion; insertConversion will still perform duplicate checks
                   const inserted = this.insertConversion(discountedSpan, conversions);
