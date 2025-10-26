@@ -1636,9 +1636,13 @@ class SimpleCurrencyConverter {
     
     const conversions = this.targetCurrencies.map(currency => {
       const rate = this.exchangeRates[currency];
+      if (!this._isValidRate(rate)) {
+        this._log(`Convertili: Invalid rate for ${currency}:`, rate);
+        return null;
+      }
       const convertedAmount = price / rate; // Back to division - rate is TRY per currency
       return convertedAmount.toFixed(2) + ' ' + currency;
-    }).join(' | ');
+    }).filter(Boolean).join(' | ');
     
     return this.insertConversion(node, conversions);
   }
@@ -2601,9 +2605,14 @@ class SimpleCurrencyConverter {
 
   createConversionDisplay(originalPrice, price) {
     const conversions = this.targetCurrencies.map(currency => {
-      const convertedAmount = price / this.exchangeRates[currency]; // Back to division
+      const rate = this.exchangeRates[currency];
+      if (!this._isValidRate(rate)) {
+        this._log(`Convertili: Invalid rate for ${currency}:`, rate);
+        return null;
+      }
+      const convertedAmount = price / rate; // Back to division
       return convertedAmount.toFixed(2) + ' ' + currency;
-    }).join(' | ');
+    }).filter(Boolean).join(' | ');
     return originalPrice + ' <span class="convertili-conversion">' + conversions + '</span>';
   }
 
