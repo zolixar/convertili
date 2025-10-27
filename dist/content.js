@@ -2697,17 +2697,19 @@ class SimpleCurrencyConverter {
   }
 
   async fetchRatesAsync() {
+    // Attempt to fetch live rates; on failure try cached rates, then fall back to safe defaults
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3000);
-      
+      const timeoutMs = 4000;
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
       const response = await fetch('https://api.exchangerate-api.com/v4/latest/TRY', {
         signal: controller.signal
       });
-      
+
       clearTimeout(timeoutId);
-      
-      if (response.ok) {
+
+      if (response && response.ok) {
         const data = await response.json();
         // Round to 2 decimal places to prevent excessive precision in storage/display
         this.exchangeRates = {
@@ -2733,14 +2735,49 @@ class SimpleCurrencyConverter {
           // Non-fatal: continue with in-memory rates
           console.warn('Convertili: Failed to persist rates to storage:', storageErr);
         }
-      } else {
-        // Network returned non-OK; keep existing rates or set safe defaults
-        console.warn('Convertili: Rate fetch returned non-OK status:', response && response.status);
-        this._ensureFallbackRates();
+        return;
       }
+
+      // Non-OK response - try to use cached rates before falling back
+      console.warn('Convertili: Rate fetch returned non-OK status:', response && response.status);
+      try {
+        if (chrome && chrome.storage && chrome.storage.local && chrome.storage.local.get) {
+          const stored = await chrome.storage.local.get(['convertili_rates', 'convertili_cache_time']);
+          const cachedRates = stored && stored.convertili_rates;
+          const cacheTime = stored && stored.convertili_cache_time;
+          if (cachedRates && this._isValidRate(cachedRates.EUR) && this._isValidRate(cachedRates.USD) && this._isValidRate(cachedRates.TND)) {
+            this.exchangeRates = cachedRates;
+            this.lastRateUpdate = cacheTime || Date.now();
+            this._log('Convertili: Using cached exchange rates from storage');
+            return;
+          }
+        }
+      } catch (storageReadErr) {
+        console.warn('Convertili: Failed to read cached rates from storage:', storageReadErr);
+      }
+
+      // As a final resort set sensible defaults
+      this._ensureFallbackRates();
     } catch (error) {
-      // If fetching rates fails, ensure we still have sane defaults and log the error.
-      console.warn('Convertili: fetchRatesAsync failed, using fallback rates:', error && error.message);
+      // Fetch failed (network, timeout, abort). Try cached rates first, then fallback.
+      console.warn('Convertili: fetchRatesAsync failed:', error && (error.message || error));
+      try {
+        if (chrome && chrome.storage && chrome.storage.local && chrome.storage.local.get) {
+          const stored = await chrome.storage.local.get(['convertili_rates', 'convertili_cache_time']);
+          const cachedRates = stored && stored.convertili_rates;
+          const cacheTime = stored && stored.convertili_cache_time;
+          if (cachedRates && this._isValidRate(cachedRates.EUR) && this._isValidRate(cachedRates.USD) && this._isValidRate(cachedRates.TND)) {
+            this.exchangeRates = cachedRates;
+            this.lastRateUpdate = cacheTime || Date.now();
+            this._log('Convertili: Using cached exchange rates from storage after fetch failure');
+            return;
+          }
+        }
+      } catch (storageErr) {
+        console.warn('Convertili: Failed to read cached rates from storage after fetch failure:', storageErr);
+      }
+
+      // No cached rates available or invalid - use hardcoded safe defaults
       this._ensureFallbackRates();
     }
   }
