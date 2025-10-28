@@ -145,6 +145,20 @@ class SimpleCurrencyConverter {
     return rate && typeof rate === 'number' && rate > 0 && !isNaN(rate) && isFinite(rate);
   }
   
+  // Add pending conversion with size limit to prevent unbounded memory growth
+  _addPendingConversion(node, conversions) {
+    const MAX_PENDING = 1000;
+    
+    // If at capacity, remove oldest entries (FIFO)
+    if (this.pendingConversions.length >= MAX_PENDING) {
+      const toRemove = this.pendingConversions.length - MAX_PENDING + 1;
+      this.pendingConversions.splice(0, toRemove);
+      this._log(`Convertili: Trimmed ${toRemove} oldest pending conversions (max: ${MAX_PENDING})`);
+    }
+    
+    this.pendingConversions.push({ node, conversions });
+  }
+  
   _startSelectorCacheCleanup() {
     // Periodically clean up stale cache entries to prevent memory bloat
     if (this._selectorCacheCleanupInterval) return;
@@ -213,8 +227,8 @@ class SimpleCurrencyConverter {
 
   // Batch DOM updates for better performance
   scheduleBatchUpdate(node, conversions) {
-    // Add to pending conversions queue
-    this.pendingConversions.push({ node, conversions });
+    // Add to pending conversions queue with size limit
+    this._addPendingConversion(node, conversions);
     
     // Schedule batch update if not already scheduled
     if (!this.batchUpdateScheduled) {
@@ -1294,7 +1308,7 @@ class SimpleCurrencyConverter {
               this.intersectionObserver.observe(element);
             } else {
               // Fallback: schedule a lightweight pending conversion object to be picked up by batch
-              try { this.pendingConversions.push({ node: element, conversions: null }); } catch(e) {}
+              try { this._addPendingConversion(element, null); } catch(e) {}
             }
           }
         } else {
