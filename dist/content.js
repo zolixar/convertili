@@ -517,9 +517,10 @@ class SimpleCurrencyConverter {
           this.loadSettings().then(() => {
             if (this.isEnabled) {
               // Start conversion with adaptive delay
+              const settings = this._getSettings();
               this.safeSetTimeout(() => {
                 this.startConversion();
-              }, this.adaptedSettings.initialDelay);
+              }, settings.initialDelay);
             }
           }).catch((error) => {
             console.log('Convertili: Settings load failed, continuing with defaults');
