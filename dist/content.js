@@ -582,7 +582,8 @@ class SimpleCurrencyConverter {
       // Fallback to defaults
       this.isEnabled = true;
       this.targetCurrencies = ['EUR', 'USD', 'TND'];
-      this.maxScans = this.adaptedSettings.maxScans;
+      const settings = this._getSettings();
+      this.maxScans = settings.maxScans;
     }
   }
 
