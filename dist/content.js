@@ -905,8 +905,9 @@ class SimpleCurrencyConverter {
         }
         
         // Shorter delay for Trendyol due to React updates, but clamp to a safe range
+        const settings = this._getSettings();
         const rawDelay = window.location.hostname.includes('trendyol.com') ?
-          (Number(this.adaptedSettings.mutationDelay) || 800) / 2 : (Number(this.adaptedSettings.mutationDelay) || 800);
+          (Number(settings.mutationDelay) || 800) / 2 : (Number(settings.mutationDelay) || 800);
         const delay = Math.max(200, Math.min(rawDelay, 400));
 
         timeoutId = this.safeSetTimeout(() => this.performQuickScan(), delay);
