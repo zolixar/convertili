@@ -559,7 +559,8 @@ class SimpleCurrencyConverter {
         console.log('Convertili: Chrome APIs not available, using defaults');
         this.isEnabled = true;
         this.targetCurrencies = ['EUR', 'USD', 'TND'];
-        this.maxScans = this.adaptedSettings.maxScans;
+        const settings = this._getSettings();
+        this.maxScans = settings.maxScans;
         return;
       }
       
@@ -574,7 +575,8 @@ class SimpleCurrencyConverter {
       this.trackSiteVisit();
       
       // Apply adaptive settings
-      this.maxScans = this.adaptedSettings.maxScans;
+      const adaptedSettings = this._getSettings();
+      this.maxScans = adaptedSettings.maxScans;
     } catch (error) {
       console.error('Convertili: Error loading settings:', error);
       // Fallback to defaults
