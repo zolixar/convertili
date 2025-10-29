@@ -159,6 +159,16 @@ class SimpleCurrencyConverter {
     this.pendingConversions.push({ node, conversions });
   }
   
+  // Safely get adapted settings with fallback to prevent crashes if detection fails
+  _getSettings() {
+    return this.adaptedSettings || {
+      initialDelay: 500,
+      maxScans: 3,
+      mutationDelay: 800,
+      maxNodes: 500
+    };
+  }
+  
   _startSelectorCacheCleanup() {
     // Periodically clean up stale cache entries to prevent memory bloat
     if (this._selectorCacheCleanupInterval) return;
