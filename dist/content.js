@@ -1,5 +1,22 @@
 // High-Performance Convertili Content Script
 class SimpleCurrencyConverter {
+  // Performance and configuration constants
+  static CACHE_TTL_MS = 500; // Selector cache TTL
+  static CACHE_MAX_AGE_MS = 1000; // Selector cache cleanup threshold
+  static MUTATION_DELAY_MIN = 200; // Minimum mutation observer delay
+  static MUTATION_DELAY_MAX = 400; // Maximum mutation observer delay
+  static RATE_CACHE_DURATION_MS = 3600000; // 1 hour in milliseconds
+  static MAX_PENDING_CONVERSIONS = 1000; // Cap for pendingConversions array
+  static MAX_PENDING_ELEMENTS_MIN = 200; // Minimum pending elements limit
+  static MAX_PENDING_ELEMENTS_MAX = 1000; // Maximum pending elements limit
+  static DEBOUNCE_CLEANUP_MS = 1000; // Cleanup debounce interval
+  static MAX_TEXT_NODES = 1000; // TreeWalker node limit
+  static FETCH_TIMEOUT_MS = 4000; // Exchange rate API timeout
+  static FETCH_RETRY_ATTEMPTS = 2; // Number of retry attempts
+  static FETCH_RETRY_BASE_DELAY_MS = 700; // Base delay for exponential backoff
+  static COPY_FEEDBACK_DURATION_MS = 600; // Copy feedback animation duration
+  static SELECTOR_CLEANUP_INTERVAL_MS = 5000; // Periodic selector cache cleanup interval
+  
   constructor() {
     // Default rates - these represent TRY per other currency (for division)
     this.exchangeRates = { 
