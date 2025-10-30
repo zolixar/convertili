@@ -142,7 +142,7 @@ class SimpleCurrencyConverter {
   _selectorCache = new Map();
   _selectorCacheCleanupInterval = null;
   
-  _cachedQuery(selector, ttl = 500) {
+  _cachedQuery(selector, ttl = SimpleCurrencyConverter.CACHE_TTL_MS) {
     try {
       const now = Date.now();
       const entry = this._selectorCache.get(selector);
@@ -198,7 +198,7 @@ class SimpleCurrencyConverter {
       }
       
       const now = Date.now();
-      const maxAge = 1000; // Remove entries older than 1 second
+      const maxAge = SimpleCurrencyConverter.CACHE_MAX_AGE_MS; // Remove entries older than 1 second
       const toDelete = [];
       
       for (const [key, entry] of this._selectorCache.entries()) {
@@ -213,7 +213,7 @@ class SimpleCurrencyConverter {
       if (toDelete.length > 0) {
         this._log(`Convertili: Cleaned ${toDelete.length} stale selector cache entries`);
       }
-    }, 5000); // Run every 5 seconds
+    }, SimpleCurrencyConverter.SELECTOR_CLEANUP_INTERVAL_MS); // Run every 5 seconds
   }
 
   // Initialize Intersection Observer for visible-only price processing
@@ -727,7 +727,7 @@ class SimpleCurrencyConverter {
       const now = Date.now();
       
       if (cached.convertili_rates && cached.convertili_cache_time && 
-          (now - cached.convertili_cache_time) < 3600000) {
+          (now - cached.convertili_cache_time) < SimpleCurrencyConverter.RATE_CACHE_DURATION_MS) {
         this.exchangeRates = cached.convertili_rates;
         this.lastRateUpdate = cached.convertili_cache_time; // Store timestamp for freshness indicator
         return;
@@ -834,7 +834,7 @@ class SimpleCurrencyConverter {
     try {
       // Debounce: max once per second to reduce expensive DOM queries
       const now = Date.now();
-      if (now - this.lastCleanupTime < 1000) {
+      if (now - this.lastCleanupTime < SimpleCurrencyConverter.DEBOUNCE_CLEANUP_MS) {
         this._log('Convertili: Skipping cleanup (debounced)');
         return;
       }
@@ -925,7 +925,10 @@ class SimpleCurrencyConverter {
         const settings = this._getSettings();
         const rawDelay = window.location.hostname.includes('trendyol.com') ?
           (Number(settings.mutationDelay) || 800) / 2 : (Number(settings.mutationDelay) || 800);
-        const delay = Math.max(200, Math.min(rawDelay, 400));
+        const delay = Math.max(
+          SimpleCurrencyConverter.MUTATION_DELAY_MIN, 
+          Math.min(rawDelay, SimpleCurrencyConverter.MUTATION_DELAY_MAX)
+        );
 
         timeoutId = this.safeSetTimeout(() => this.performQuickScan(), delay);
       }
@@ -1334,7 +1337,10 @@ class SimpleCurrencyConverter {
             }
           } else {
             // Add to intersection observer for lazy processing, but cap how many we observe
-            const pendingLimit = Math.max(200, Math.min(1000, Number(this.adaptedSettings?.maxNodes) || 500));
+            const pendingLimit = Math.max(
+              SimpleCurrencyConverter.MAX_PENDING_ELEMENTS_MIN, 
+              Math.min(SimpleCurrencyConverter.MAX_PENDING_ELEMENTS_MAX, Number(this.adaptedSettings?.maxNodes) || 500)
+            );
             if (this.pendingElements.size < pendingLimit) {
               this.pendingElements.add(element);
               this.intersectionObserver.observe(element);
@@ -2525,7 +2531,8 @@ class SimpleCurrencyConverter {
       const textNodes = [];
       let node;
       let count = 0;
-      while ((node = walker.nextNode()) && count < 1000) { // Fixed the condition
+      const maxNodes = SimpleCurrencyConverter.MAX_TEXT_NODES;
+      while ((node = walker.nextNode()) && count < maxNodes) {
         if (node.textContent && node.textContent.trim()) {
           textNodes.push(node);
           count++;
@@ -2739,7 +2746,7 @@ class SimpleCurrencyConverter {
     this.safeSetTimeout(() => {
       element.classList.remove('copied');
       element.textContent = originalText;
-    }, 600);
+    }, SimpleCurrencyConverter.COPY_FEEDBACK_DURATION_MS);
   }
 
   async fetchRatesAsync() {
@@ -2748,12 +2755,12 @@ class SimpleCurrencyConverter {
       // Try a couple of times with exponential backoff before giving up
       let response = null;
       let lastFetchError = null;
-      const attempts = 2;
-      const baseDelay = 700; // ms
+      const attempts = SimpleCurrencyConverter.FETCH_RETRY_ATTEMPTS;
+      const baseDelay = SimpleCurrencyConverter.FETCH_RETRY_BASE_DELAY_MS;
 
       for (let attempt = 0; attempt < attempts; attempt++) {
         const controller = new AbortController();
-        const timeoutMs = 4000;
+        const timeoutMs = SimpleCurrencyConverter.FETCH_TIMEOUT_MS;
         const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
         try {
           response = await fetch('https://api.exchangerate-api.com/v4/latest/TRY', { signal: controller.signal });
