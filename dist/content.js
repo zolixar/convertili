@@ -164,7 +164,7 @@ class SimpleCurrencyConverter {
   
   // Add pending conversion with size limit to prevent unbounded memory growth
   _addPendingConversion(node, conversions) {
-    const MAX_PENDING = 1000;
+    const MAX_PENDING = SimpleCurrencyConverter.MAX_PENDING_CONVERSIONS;
     
     // If at capacity, remove oldest entries (FIFO)
     if (this.pendingConversions.length >= MAX_PENDING) {
