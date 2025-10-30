@@ -2728,47 +2728,61 @@ class SimpleCurrencyConverter {
   async fetchRatesAsync() {
     // Attempt to fetch live rates; on failure try cached rates, then fall back to safe defaults
     try {
-      const controller = new AbortController();
-      const timeoutMs = 4000;
-      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      // Try a couple of times with exponential backoff before giving up
+      let response = null;
+      let lastFetchError = null;
+      const attempts = 2;
+      const baseDelay = 700; // ms
 
-      const response = await fetch('https://api.exchangerate-api.com/v4/latest/TRY', {
-        signal: controller.signal
-      });
-
-      clearTimeout(timeoutId);
-
-      if (response && response.ok) {
-        const data = await response.json();
-        // Round to 2 decimal places to prevent excessive precision in storage/display
-        this.exchangeRates = {
-          EUR: parseFloat((1 / data.rates.EUR).toFixed(2)),
-          USD: parseFloat((1 / data.rates.USD).toFixed(2)),
-          TND: parseFloat((1 / data.rates.TND).toFixed(2)),
-          TND_TO_EUR: parseFloat((data.rates.TND / data.rates.EUR).toFixed(4)),
-          TND_TO_USD: parseFloat((data.rates.TND / data.rates.USD).toFixed(4))
-        };
-
-        const now = Date.now();
-        this.lastRateUpdate = now; // Store fresh timestamp for freshness indicator
-
-        // Cache the rates if chrome.storage is available (defensive)
+      for (let attempt = 0; attempt < attempts; attempt++) {
+        const controller = new AbortController();
+        const timeoutMs = 4000;
+        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
         try {
-          if (chrome && chrome.storage && chrome.storage.local && chrome.storage.local.set) {
-            await chrome.storage.local.set({
-              convertili_rates: this.exchangeRates,
-              convertili_cache_time: now
-            });
+          response = await fetch('https://api.exchangerate-api.com/v4/latest/TRY', { signal: controller.signal });
+          clearTimeout(timeoutId);
+          if (response && response.ok) {
+            const data = await response.json();
+            // Round to 2 decimal places to prevent excessive precision in storage/display
+            this.exchangeRates = {
+              EUR: parseFloat((1 / data.rates.EUR).toFixed(2)),
+              USD: parseFloat((1 / data.rates.USD).toFixed(2)),
+              TND: parseFloat((1 / data.rates.TND).toFixed(2)),
+              TND_TO_EUR: parseFloat((data.rates.TND / data.rates.EUR).toFixed(4)),
+              TND_TO_USD: parseFloat((data.rates.TND / data.rates.USD).toFixed(4))
+            };
+
+            const now = Date.now();
+            this.lastRateUpdate = now; // Store fresh timestamp for freshness indicator
+
+            // Cache the rates if chrome.storage is available (defensive)
+            try {
+              if (chrome && chrome.storage && chrome.storage.local && chrome.storage.local.set) {
+                await chrome.storage.local.set({
+                  convertili_rates: this.exchangeRates,
+                  convertili_cache_time: now
+                });
+              }
+            } catch (storageErr) {
+              // Non-fatal: continue with in-memory rates
+              console.warn('Convertili: Failed to persist rates to storage:', storageErr);
+            }
+            return;
           }
-        } catch (storageErr) {
-          // Non-fatal: continue with in-memory rates
-          console.warn('Convertili: Failed to persist rates to storage:', storageErr);
+          // non-ok -> record and try again
+          lastFetchError = new Error('Non-OK response: ' + (response && response.status));
+        } catch (err) {
+          lastFetchError = err;
+          try { clearTimeout(timeoutId); } catch(e){}
         }
-        return;
+        // if not last attempt, wait a bit
+        if (attempt < attempts - 1) {
+          await new Promise(r => setTimeout(r, baseDelay * Math.pow(2, attempt)));
+        }
       }
 
-      // Non-OK response - try to use cached rates before falling back
-      console.warn('Convertili: Rate fetch returned non-OK status:', response && response.status);
+      // After retries, if we didn't return with live rates, try cached storage before fallback
+      console.warn('Convertili: Rate fetch failed after retries:', lastFetchError && (lastFetchError.message || lastFetchError));
       try {
         if (chrome && chrome.storage && chrome.storage.local && chrome.storage.local.get) {
           const stored = await chrome.storage.local.get(['convertili_rates', 'convertili_cache_time']);
@@ -2783,6 +2797,28 @@ class SimpleCurrencyConverter {
         }
       } catch (storageReadErr) {
         console.warn('Convertili: Failed to read cached rates from storage:', storageReadErr);
+      }
+
+      // Try asking the background script to fetch rates (may bypass page CORS restrictions)
+      try {
+        if (chrome && chrome.runtime && chrome.runtime.sendMessage) {
+          const bgResp = await new Promise((resolve) => {
+            try {
+              chrome.runtime.sendMessage({ action: 'convertili_fetch_rates' }, (resp) => resolve(resp));
+            } catch (e) { resolve(null); }
+          });
+          if (bgResp && bgResp.rates) {
+            const r = bgResp.rates;
+            if (this._isValidRate(r.EUR) && this._isValidRate(r.USD) && this._isValidRate(r.TND)) {
+              this.exchangeRates = r;
+              this.lastRateUpdate = bgResp.cacheTime || Date.now();
+              this._log('Convertili: Using rates fetched by background script');
+              return;
+            }
+          }
+        }
+      } catch (bgErr) {
+        console.warn('Convertili: Background fetch attempt failed:', bgErr);
       }
 
       // As a final resort set sensible defaults
