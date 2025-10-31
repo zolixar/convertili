@@ -128,6 +128,20 @@ class SimpleCurrencyConverter {
         if (this.debug && console && console.log) console.log(...args);
       } catch (e) {}
     };
+    
+    // Warning wrapper - always logs warnings
+    this._warn = (...args) => {
+      try {
+        if (console && console.warn) console.warn(...args);
+      } catch (e) {}
+    };
+    
+    // Error wrapper - always logs errors
+    this._error = (...args) => {
+      try {
+        if (console && console.error) console.error(...args);
+      } catch (e) {}
+    };
 
     this.init();
     
@@ -297,7 +311,7 @@ class SimpleCurrencyConverter {
             other.node.closest('.price-wrapper') === priceWrapper
           );
           if (alreadyInBatch) {
-            console.log('Convertili: Trendyol price-wrapper already in batch, skipping duplicate');
+            this._log('Convertili: Trendyol price-wrapper already in batch, skipping duplicate');
             return false;
           }
         }
@@ -540,17 +554,17 @@ class SimpleCurrencyConverter {
               }, settings.initialDelay);
             }
           }).catch((error) => {
-            console.log('Convertili: Settings load failed, continuing with defaults');
+            this._log('Convertili: Settings load failed, continuing with defaults');
             // Continue with defaults if settings fail
             this.startConversion();
           });
         } else {
           apiRetries++;
           if (apiRetries < maxApiRetries) {
-            console.log(`Convertili: Chrome APIs not ready, retry ${apiRetries}/${maxApiRetries}`);
+            this._log(`Convertili: Chrome APIs not ready, retry ${apiRetries}/${maxApiRetries}`);
             setTimeout(waitForChromeAPI, 100 * apiRetries); // Increasing delay
           } else {
-            console.log('Convertili: Chrome APIs not available after retries, using standalone mode');
+            this._log('Convertili: Chrome APIs not available after retries, using standalone mode');
             // Continue without Chrome APIs (standalone mode)
             this.isEnabled = true;
             this.startConversion();
@@ -562,7 +576,7 @@ class SimpleCurrencyConverter {
       waitForChromeAPI();
       
     } catch (error) {
-      console.error('Convertili: Init error:', error);
+      this._error('Convertili: Init error:', error);
       // Fallback: start conversion anyway
       this.isEnabled = true;
       this.startConversion();
@@ -573,7 +587,7 @@ class SimpleCurrencyConverter {
     try {
       // Check if Chrome APIs are available
       if (typeof chrome === 'undefined' || !chrome.storage) {
-        console.log('Convertili: Chrome APIs not available, using defaults');
+        this._log('Convertili: Chrome APIs not available, using defaults');
         this.isEnabled = true;
         this.targetCurrencies = ['EUR', 'USD', 'TND'];
         const settings = this._getSettings();
@@ -595,7 +609,7 @@ class SimpleCurrencyConverter {
       const adaptedSettings = this._getSettings();
       this.maxScans = adaptedSettings.maxScans;
     } catch (error) {
-      console.error('Convertili: Error loading settings:', error);
+      this._error('Convertili: Error loading settings:', error);
       // Fallback to defaults
       this.isEnabled = true;
       this.targetCurrencies = ['EUR', 'USD', 'TND'];
@@ -719,7 +733,7 @@ class SimpleCurrencyConverter {
     try {
       // Check if Chrome APIs are available
       if (typeof chrome === 'undefined' || !chrome.storage) {
-        console.log('Convertili: Chrome APIs not available, using default exchange rates');
+        this._log('Convertili: Chrome APIs not available, using default exchange rates');
         return; // Use default rates from constructor
       }
       
@@ -737,7 +751,7 @@ class SimpleCurrencyConverter {
       this.fetchRatesAsync();
       
     } catch (error) {
-      console.log('Convertili: Error loading exchange rates, using defaults:', error.message);
+      this._log('Convertili: Error loading exchange rates, using defaults:', error.message);
       // Silent fallback to default rates
     }
   }
@@ -775,7 +789,7 @@ class SimpleCurrencyConverter {
         }
       }
     } catch (error) {
-      console.log('Convertili: Error fetching exchange rates:', error.message);
+      this._log('Convertili: Error fetching exchange rates:', error.message);
       // Silent error handling - keep using default rates
     }
   }
@@ -793,23 +807,23 @@ class SimpleCurrencyConverter {
       
       // Special handling for Trendyol's React app
       if (window.location.hostname.includes('trendyol.com')) {
-        console.log('Convertili: Detected Trendyol, setting up React monitoring...');
+        this._log('Convertili: Detected Trendyol, setting up React monitoring...');
         
         // Set up React content monitoring first
         this.handleTrendyolReactContent();
         
         // Trendyol needs extra time for React components to render
         this.safeSetTimeout(() => {
-          console.log('Convertili: Starting Trendyol initial scan...');
+          this._log('Convertili: Starting Trendyol initial scan...');
           this.performQuickScan();
           // Additional delayed scan for Trendyol
           this.safeSetTimeout(() => {
-            console.log('Convertili: Starting Trendyol delayed scan...');
+            this._log('Convertili: Starting Trendyol delayed scan...');
             this.performQuickScan();
           }, 2000);
           // Final safety scan in case React mounts later than expected
           this.safeSetTimeout(() => {
-            console.log('Convertili: Starting Trendyol final safety scan...');
+            this._log('Convertili: Starting Trendyol final safety scan...');
             this.performQuickScan();
           }, 5000);
         }, 1500);
@@ -826,7 +840,7 @@ class SimpleCurrencyConverter {
       this.setupMutationObserver();
       
     } catch (error) {
-      console.error('Convertili: Conversion error:', error);
+      this._error('Convertili: Conversion error:', error);
     }
   }
 
@@ -948,7 +962,7 @@ class SimpleCurrencyConverter {
   handleTrendyolReactContent() {
     if (!window.location.hostname.includes('trendyol.com')) return;
     
-    console.log('Convertili: Setting up Trendyol React content monitoring...');
+    this._log('Convertili: Setting up Trendyol React content monitoring...');
     
     // More aggressive approach for Trendyol
     const forceTrendyolScan = () => {
@@ -990,7 +1004,7 @@ class SimpleCurrencyConverter {
         
         elements.forEach((element, index) => {
           const text = element.textContent?.trim();
-          console.log(`  Element ${index + 1}:`, {
+          this._log(`  Element ${index + 1}:`, {
             text: text,
             className: element.className,
             tagName: element.tagName,
@@ -999,34 +1013,34 @@ class SimpleCurrencyConverter {
           });
           
           if (text && (text.includes('TL') || text.includes('₺'))) {
-            console.log('Convertili: Found price text:', text, 'in element:', element.className);
+            this._log('Convertili: Found price text:', text, 'in element:', element.className);
             found++;
             
             // Force process this element
             if (!this.processedElements.has(element)) {
-              console.log('Convertili: Attempting to process element...');
+              this._log('Convertili: Attempting to process element...');
               const success = this.processElementPrice(element, text);
               if (success) {
                 this.processedElements.add(element);
                 processed++;
-                console.log('Convertili: ✅ Successfully processed Trendyol price');
+                this._log('Convertili: ✅ Successfully processed Trendyol price');
               } else {
-                console.log('Convertili: ❌ Failed to process Trendyol price');
+                this._log('Convertili: ❌ Failed to process Trendyol price');
               }
             } else {
-              console.log('Convertili: Element already processed, skipping');
+              this._log('Convertili: Element already processed, skipping');
             }
           }
         });
       });
       
-      console.log(`Convertili: Scan complete - Found: ${found}, Processed: ${processed}`);
+      this._log(`Convertili: Scan complete - Found: ${found}, Processed: ${processed}`);
       return found > 0;
     };
     
     // Initial immediate scan
     if (!forceTrendyolScan()) {
-      console.log('Convertili: No prices found immediately, setting up monitoring...');
+      this._log('Convertili: No prices found immediately, setting up monitoring...');
       
       // Watch for React component mounting indicators
       const checkForReactMount = () => {
@@ -1034,11 +1048,11 @@ class SimpleCurrencyConverter {
   const reactContainers = this._cachedQuery('[data-reactroot], #__next, .react-root, .product-detail, .srp-container', 500);
   const priceContainers = this._cachedQuery('.price-container, .normal-price, .discounted, .ty-plus-price', 500);
         
-        console.log('Convertili: React containers found:', reactContainers.length);
-        console.log('Convertili: Price containers found:', priceContainers.length);
+        this._log('Convertili: React containers found:', reactContainers.length);
+        this._log('Convertili: Price containers found:', priceContainers.length);
         
         if (reactContainers.length > 0 || priceContainers.length > 0) {
-          console.log('Convertili: React content detected, forcing scan...');
+          this._log('Convertili: React content detected, forcing scan...');
           return forceTrendyolScan();
         }
         return false;
@@ -1050,10 +1064,10 @@ class SimpleCurrencyConverter {
       
       const waitForReact = () => {
         attempts++;
-        console.log('Convertili: Monitoring attempt', attempts);
+        this._log('Convertili: Monitoring attempt', attempts);
         
         if (attempts > maxAttempts) {
-          console.log('Convertili: Max attempts reached, final force scan');
+          this._log('Convertili: Max attempts reached, final force scan');
           forceTrendyolScan();
           return;
         }
@@ -1072,7 +1086,7 @@ class SimpleCurrencyConverter {
       const originalPushState = window.history.pushState;
       window.history.pushState = (...args) => {
         originalPushState.apply(window.history, args);
-        console.log('Convertili: Trendyol navigation detected, forcing scan...');
+        this._log('Convertili: Trendyol navigation detected, forcing scan...');
         const timeoutId = this.safeSetTimeout(() => forceTrendyolScan(), 1000);
       };
     }
@@ -1104,7 +1118,7 @@ class SimpleCurrencyConverter {
         // Check if this specific span already has a conversion right after it
         const nextElement = element.nextElementSibling;
         if (nextElement && nextElement.classList.contains('convertili-conversion')) {
-          console.log('Convertili: Trendyol span already has immediate conversion');
+          this._log('Convertili: Trendyol span already has immediate conversion');
           this.conversionCheckCache.set(element, true);
           return true;
         }
@@ -1120,7 +1134,7 @@ class SimpleCurrencyConverter {
             const existingPrice = this.parsePrice(existingText.replace(existingConversion.textContent, ''));
             
             if (Math.abs(elementPrice - existingPrice) < 1) {
-              console.log('Convertili: Trendyol price-wrapper already has same price conversion');
+              this._log('Convertili: Trendyol price-wrapper already has same price conversion');
               this.conversionCheckCache.set(element, true);
               return true;
             }
@@ -1140,7 +1154,7 @@ class SimpleCurrencyConverter {
         const pbParent = element.closest('.pb_v8');
         if (pbParent && pbParent !== element) {
           if (pbParent.querySelector('.convertili-conversion')) {
-            console.log('Convertili: pt_v8 skipped - pb_v8 parent already has conversion');
+            this._log('Convertili: pt_v8 skipped - pb_v8 parent already has conversion');
             this.conversionCheckCache.set(element, true);
             return true;
           }
@@ -1151,7 +1165,7 @@ class SimpleCurrencyConverter {
       if (element.classList.contains('up_v8')) {
         const pbSibling = element.parentElement?.querySelector('.pb_v8');
         if (pbSibling && pbSibling.querySelector('.convertili-conversion')) {
-          console.log('Convertili: up_v8 skipped - pb_v8 sibling already has conversion');
+          this._log('Convertili: up_v8 skipped - pb_v8 sibling already has conversion');
           this.conversionCheckCache.set(element, true);
           return true;
         }
@@ -1178,7 +1192,7 @@ class SimpleCurrencyConverter {
 
                 // If prices are very close (within 2%), treat as duplicate and skip
                 if (Math.abs(elementPrice - existingPrice) / existingPrice < 0.02) {
-                  console.log('Convertili: Akakce near-duplicate price detected (<=2%), skipping');
+                  this._log('Convertili: Akakce near-duplicate price detected (<=2%), skipping');
                   this.conversionCheckCache.set(element, true);
                   return true;
                 }
@@ -1269,16 +1283,16 @@ class SimpleCurrencyConverter {
       
       trendyolPatterns.forEach((pattern, index) => {
     const elements = this._cachedQuery(pattern, 500);
-        console.log(`Convertili: Pattern ${index + 1} (${pattern}) found:`, elements.length);
+        this._log(`Convertili: Pattern ${index + 1} (${pattern}) found:`, elements.length);
         
         elements.forEach(span => {
           if (this.processedElements.has(span)) return;
           
           const text = span.textContent?.trim();
-          console.log(`Convertili: Pattern ${index + 1} span text:`, text);
+          this._log(`Convertili: Pattern ${index + 1} span text:`, text);
           
           if (text && text.includes('TL')) {
-            console.log(`Convertili: Processing pattern ${index + 1} price:`, text);
+            this._log(`Convertili: Processing pattern ${index + 1} price:`, text);
             if (this.processElementPrice(span, text)) {
               this.processedElements.add(span);
             }
@@ -1312,12 +1326,12 @@ class SimpleCurrencyConverter {
         
         // Debug log for Trendyol
         if (text.includes('TL') && window.location.hostname.includes('trendyol')) {
-          console.log('Convertili: Found Trendyol price element:', element.className, text.trim());
+          this._log('Convertili: Found Trendyol price element:', element.className, text.trim());
         }
         
         // Skip Akakce unit prices specifically
         if (window.location.hostname.includes('akakce.com') && element.classList.contains('up_v8')) {
-          console.log('Convertili: Skipping Akakce unit price (up_v8):', text.trim());
+          this._log('Convertili: Skipping Akakce unit price (up_v8):', text.trim());
           continue;
         }
         
@@ -1460,7 +1474,7 @@ class SimpleCurrencyConverter {
         });
       });
     } catch (error) {
-      console.error('Convertili: Error in scanSpecificElements:', error);
+      this._error('Convertili: Error in scanSpecificElements:', error);
     }
   }
 
@@ -1468,7 +1482,7 @@ class SimpleCurrencyConverter {
     try {
       // Additional debug logging for Trendyol
       if (window.location.hostname.includes('trendyol.com')) {
-      console.log('🔍 Convertili: processElementPrice called with:', {
+      this._log('🔍 Convertili: processElementPrice called with:', {
           element: element.className,
           text: priceText.trim(),
           tagName: element.tagName,
@@ -1485,21 +1499,21 @@ class SimpleCurrencyConverter {
                             element.closest('.price-view')?.querySelector('.discounted');
 
       if (discountedSpan) {
-        console.log('Convertili: Processing element:', element.className, 'Text:', priceText.trim());
+        this._log('Convertili: Processing element:', element.className, 'Text:', priceText.trim());
         // Get clean text content, removing any font tag artifacts
         priceText = discountedSpan.textContent.replace(/[\n\r\t]/g, ' ').trim();
-        console.log('Convertili: Found discounted span, using text:', priceText);
+        this._log('Convertili: Found discounted span, using text:', priceText);
       } else if (element.classList.contains('discounted') || element.closest('.discounted')) {
         // If this element IS the discounted span, use its text directly
         priceText = element.textContent.replace(/[\n\r\t]/g, ' ').trim();
-        console.log('Convertili: Element is discounted span, using text:', priceText);
+        this._log('Convertili: Element is discounted span, using text:', priceText);
       } else {
         // Fallback: extract the last price from text if multiple prices exist
         const prices = priceText.match(/\d+(?:[.,]\d+)?\s*(?:TL|₺)/gi);
         if (prices && prices.length > 1) {
           // Use the last price (usually the discounted/current price)
           priceText = prices[prices.length - 1];
-          console.log('Convertili: Multiple prices found, using last:', priceText);
+          this._log('Convertili: Multiple prices found, using last:', priceText);
         }
       }
     }
@@ -1520,20 +1534,20 @@ class SimpleCurrencyConverter {
       const price = this.parsePrice(priceText);
       
       if (window.location.hostname.includes('trendyol')) {
-        console.log('Convertili: Parsed price:', price, 'from text:', priceText);
+        this._log('Convertili: Parsed price:', price, 'from text:', priceText);
       }
       
       // Enhanced validation for complete prices
       // Allow lower prices (including 3-digit and small values). Only skip non-numeric or non-positive values.
       if (isNaN(price) || price <= 0 || price < 1) {
         if (window.location.hostname.includes('trendyol')) {
-          console.log('❌ Convertili: Price validation failed:', price, 'isNaN:', isNaN(price), 'price <= 0:', price <= 0, 'price < 1:', price < 1);
+          this._log('❌ Convertili: Price validation failed:', price, 'isNaN:', isNaN(price), 'price <= 0:', price <= 0, 'price < 1:', price < 1);
         }
         return false; 
       }
       
       if (window.location.hostname.includes('trendyol.com')) {
-        console.log('✅ Convertili: Price validation passed:', price);
+        this._log('✅ Convertili: Price validation passed:', price);
       }
       
       // Additional check for Akakce: ensure we have a complete price format
@@ -1550,16 +1564,16 @@ class SimpleCurrencyConverter {
       // Check for existing conversions before processing
       if (this.hasExistingConversion(element)) {
         if (window.location.hostname.includes('akakce.com')) {
-          console.log('Convertili: Skipping - element already has conversion');
+          this._log('Convertili: Skipping - element already has conversion');
         }
         if (window.location.hostname.includes('trendyol.com')) {
-          console.log('⚠️ Convertili: Skipping - element already has conversion');
+          this._log('⚠️ Convertili: Skipping - element already has conversion');
         }
         return false;
       }
       
       if (window.location.hostname.includes('trendyol.com')) {
-        console.log('✅ Convertili: No existing conversion found, proceeding...');
+        this._log('✅ Convertili: No existing conversion found, proceeding...');
       }
       
       const conversions = this.targetCurrencies.map(currency => {
@@ -1573,7 +1587,7 @@ class SimpleCurrencyConverter {
       }).filter(Boolean).join(' | '); // Filter out null values
       
       if (window.location.hostname.includes('trendyol.com')) {
-        console.log('💰 Convertili: Conversion calculation:', {
+        this._log('💰 Convertili: Conversion calculation:', {
           price: price,
           targetCurrencies: this.targetCurrencies,
           exchangeRates: this.exchangeRates,
@@ -1582,7 +1596,7 @@ class SimpleCurrencyConverter {
       }
       
       if (window.location.hostname.includes('trendyol')) {
-        console.log('Convertili: Final conversion:', conversions);
+        this._log('Convertili: Final conversion:', conversions);
       }
       
       // Cache the result for future use
@@ -1594,7 +1608,7 @@ class SimpleCurrencyConverter {
       
       // Use batch update system for better performance
       if (window.location.hostname.includes('trendyol.com')) {
-        console.log('🔄 Convertili: Scheduling batch update...');
+        this._log('🔄 Convertili: Scheduling batch update...');
       }
       this.scheduleBatchUpdate(element, conversions);
       
@@ -1602,13 +1616,13 @@ class SimpleCurrencyConverter {
       this.trackConversion();
       
       if (window.location.hostname.includes('trendyol.com')) {
-        console.log('🎉 Convertili: processElementPrice completed successfully!');
+        this._log('🎉 Convertili: processElementPrice completed successfully!');
       }
       
       return true;
       
     } catch (error) {
-      console.error('Convertili: Error in processElementPrice:', error);
+      this._error('Convertili: Error in processElementPrice:', error);
       return false;
     }
   }
@@ -1622,7 +1636,7 @@ class SimpleCurrencyConverter {
         text.includes('/kg') || text.includes('/adet') || text.includes('/metre') ||
         text.includes('/m2') || text.includes('/m3') || text.includes('/gr') ||
         text.includes('/ml') || text.includes('/cl')) {
-      console.log('Convertili: Skipping unit price:', text.trim());
+      this._log('Convertili: Skipping unit price:', text.trim());
       return true;
     }
     
@@ -1738,19 +1752,19 @@ class SimpleCurrencyConverter {
         // Look for the nested structure: .price-wrapper > .price.normal-price > .price-container > span.discounted
         const normalPriceDiv = wrapper.querySelector('.price.normal-price, [data-testid="normal-price"]');
         if (normalPriceDiv) {
-          console.log('Convertili: Found normal-price div in wrapper');
+          this._log('Convertili: Found normal-price div in wrapper');
           
           const priceContainer = normalPriceDiv.querySelector('.price-container');
           if (priceContainer) {
-            console.log('Convertili: Found price-container in normal-price');
+            this._log('Convertili: Found price-container in normal-price');
             
             const discountedSpan = priceContainer.querySelector('span.discounted, span');
             if (discountedSpan) {
               const priceText = discountedSpan.textContent?.trim();
-              console.log('Convertili: Found discounted span with text:', priceText);
+              this._log('Convertili: Found discounted span with text:', priceText);
 
               if (priceText && priceText.includes('TL')) {
-                console.log('Convertili: Processing Trendyol nested price (immediate insert):', priceText);
+                this._log('Convertili: Processing Trendyol nested price (immediate insert):', priceText);
 
                 // Parse price and compute conversions directly to avoid batch dedup issues
                 const parsed = this.parsePrice(priceText);
@@ -1770,12 +1784,12 @@ class SimpleCurrencyConverter {
                   if (inserted) {
                     this.processedElements.add(wrapper);
                     this.processedElements.add(discountedSpan);
-                    console.log('Convertili: ✅ Immediately inserted Trendyol conversion');
+                    this._log('Convertili: ✅ Immediately inserted Trendyol conversion');
                   } else {
-                    console.log('Convertili: ❌ Immediate insertion failed or was skipped by duplicate checks');
+                    this._log('Convertili: ❌ Immediate insertion failed or was skipped by duplicate checks');
                   }
                 } else {
-                  console.log('Convertili: Parsed price invalid for immediate insert:', parsed);
+                  this._log('Convertili: Parsed price invalid for immediate insert:', parsed);
                 }
               }
             }
@@ -1789,7 +1803,7 @@ class SimpleCurrencyConverter {
 
           const priceText = span.textContent?.trim();
           if (priceText && priceText.includes('TL')) {
-            console.log('Convertili: Processing direct discounted span (immediate insert):', priceText);
+            this._log('Convertili: Processing direct discounted span (immediate insert):', priceText);
 
             const parsed = this.parsePrice(priceText);
             if (!isNaN(parsed) && parsed >= 1) {
@@ -1807,12 +1821,12 @@ class SimpleCurrencyConverter {
               if (inserted) {
                 this.processedElements.add(span);
                 span.classList.add('convertili-processed');
-                console.log('Convertili: ✅ Immediately inserted direct discounted span conversion');
+                this._log('Convertili: ✅ Immediately inserted direct discounted span conversion');
               } else {
-                console.log('Convertili: ❌ Immediate insertion skipped by duplicate checks for direct span');
+                this._log('Convertili: ❌ Immediate insertion skipped by duplicate checks for direct span');
               }
             } else {
-              console.log('Convertili: Parsed price invalid for direct span immediate insert:', parsed);
+              this._log('Convertili: Parsed price invalid for direct span immediate insert:', parsed);
             }
           }
         });
@@ -1820,14 +1834,14 @@ class SimpleCurrencyConverter {
       
       // Also process any standalone discounted elements
   const standaloneDiscounted = this._cachedQuery('.discounted:not(.convertili-processed)', 500);
-      console.log('Convertili: Found standalone discounted elements:', standaloneDiscounted.length);
+      this._log('Convertili: Found standalone discounted elements:', standaloneDiscounted.length);
       
       standaloneDiscounted.forEach(element => {
         if (this.processedElements.has(element)) return;
         
         const priceText = element.textContent?.trim();
         if (priceText && priceText.includes('TL')) {
-          console.log('Convertili: Processing standalone discounted element:', priceText);
+          this._log('Convertili: Processing standalone discounted element:', priceText);
           
           if (this.processElementPrice(element, priceText)) {
             this.processedElements.add(element);
@@ -1840,23 +1854,23 @@ class SimpleCurrencyConverter {
       try {
         const basketRoot = document.querySelector('#sd-basket');
         if (basketRoot) {
-          console.log('Convertili: Detected Trendyol basket page, scanning basket prices...');
+          this._log('Convertili: Detected Trendyol basket page, scanning basket prices...');
 
           // Handle basket summary section specifically to prevent duplicates
           const basketSummary = document.querySelector('.summary, [data-testid="basket-summary"]');
           if (basketSummary) {
-            console.log('Convertili: Found basket summary section');
+            this._log('Convertili: Found basket summary section');
             
             // Mark entire basket summary as processed FIRST to prevent generic selectors from processing it
             this.processedElements.add(basketSummary);
             
             // Process ALL summary items - be more specific with selector
             const summaryItems = basketSummary.querySelectorAll('.summary-item');
-            console.log('Convertili: Found summary items:', summaryItems.length);
+            this._log('Convertili: Found summary items:', summaryItems.length);
             
             summaryItems.forEach((item, index) => {
               if (this.processedElements.has(item)) {
-                console.log(`Convertili: Summary item ${index} already processed, skipping`);
+                this._log(`Convertili: Summary item ${index} already processed, skipping`);
                 return;
               }
               
@@ -1864,18 +1878,18 @@ class SimpleCurrencyConverter {
               const priceContainer = item.querySelector('.price-container');
               if (priceContainer) {
                 if (this.processedElements.has(priceContainer)) {
-                  console.log(`Convertili: Summary item ${index} price-container already processed, skipping`);
+                  this._log(`Convertili: Summary item ${index} price-container already processed, skipping`);
                   return;
                 }
                 
                 const priceEl = priceContainer.querySelector('.price');
                 if (priceEl && !this.processedElements.has(priceEl)) {
                   const text = priceEl.textContent?.trim();
-                  console.log(`Convertili: Processing summary item ${index} price:`, text);
+                  this._log(`Convertili: Processing summary item ${index} price:`, text);
                   
                   if (text && text.includes('TL')) {
                     const parsed = this.parsePrice(text);
-                    console.log(`Convertili: Parsed summary item ${index}:`, parsed);
+                    this._log(`Convertili: Parsed summary item ${index}:`, parsed);
                     
                     if (!isNaN(parsed) && parsed >= 1) {
                       const conversions = this.targetCurrencies.map(currency => {
@@ -1888,12 +1902,12 @@ class SimpleCurrencyConverter {
                         return convertedAmount.toFixed(2) + ' ' + currency;
                       }).filter(Boolean).join(' | ');
                       
-                      console.log(`Convertili: Creating conversion for summary item ${index}:`, conversions);
+                      this._log(`Convertili: Creating conversion for summary item ${index}:`, conversions);
                       
                       // Check if conversion already exists in this container
                       const existingConversion = priceContainer.querySelector('.convertili-conversion');
                       if (existingConversion) {
-                        console.log(`Convertili: Conversion already exists in summary item ${index}, skipping`);
+                        this._log(`Convertili: Conversion already exists in summary item ${index}, skipping`);
                         this.processedElements.add(priceEl);
                         this.processedElements.add(priceContainer);
                         this.processedElements.add(item);
@@ -1909,19 +1923,19 @@ class SimpleCurrencyConverter {
                         this.processedElements.add(priceEl);
                         this.processedElements.add(priceContainer);
                         this.processedElements.add(item);
-                        console.log(`Convertili: ✅ Inserted conversion for basket summary item ${index}`);
+                        this._log(`Convertili: ✅ Inserted conversion for basket summary item ${index}`);
                       } catch (err) {
-                        console.log(`Convertili: ❌ Failed to insert conversion for summary item ${index}:`, err);
+                        this._log(`Convertili: ❌ Failed to insert conversion for summary item ${index}:`, err);
                       }
                     } else {
-                      console.log(`Convertili: Invalid parsed price for summary item ${index}:`, parsed);
+                      this._log(`Convertili: Invalid parsed price for summary item ${index}:`, parsed);
                     }
                   }
                 } else {
-                  console.log(`Convertili: No price element or already processed in summary item ${index}`);
+                  this._log(`Convertili: No price element or already processed in summary item ${index}`);
                 }
               } else {
-                console.log(`Convertili: No price-container in summary item ${index}`);
+                this._log(`Convertili: No price-container in summary item ${index}`);
               }
             });
             
@@ -1931,7 +1945,7 @@ class SimpleCurrencyConverter {
               const totalPrice = orderTotal.querySelector('.price');
               if (totalPrice && !this.processedElements.has(totalPrice)) {
                 const text = totalPrice.textContent?.trim();
-                console.log('Convertili: Processing order total:', text);
+                this._log('Convertili: Processing order total:', text);
                 
                 if (text && text.includes('TL')) {
                   const parsed = this.parsePrice(text);
@@ -1946,12 +1960,12 @@ class SimpleCurrencyConverter {
                       return convertedAmount.toFixed(2) + ' ' + currency;
                     }).filter(Boolean).join(' | ');
                     
-                    console.log('Convertili: Creating conversion for order total:', conversions);
+                    this._log('Convertili: Creating conversion for order total:', conversions);
                     
                     // Check if conversion already exists
                     const existingConversion = orderTotal.querySelector('.convertili-conversion');
                     if (existingConversion) {
-                      console.log('Convertili: Conversion already exists in order total, skipping');
+                      this._log('Convertili: Conversion already exists in order total, skipping');
                       this.processedElements.add(totalPrice);
                       this.processedElements.add(orderTotal);
                       return;
@@ -1963,9 +1977,9 @@ class SimpleCurrencyConverter {
                       orderTotal.appendChild(conversionSpan);
                       this.processedElements.add(totalPrice);
                       this.processedElements.add(orderTotal);
-                      console.log('Convertili: ✅ Inserted conversion for basket order total');
+                      this._log('Convertili: ✅ Inserted conversion for basket order total');
                     } catch (err) {
-                      console.log('Convertili: ❌ Failed to insert order total conversion:', err);
+                      this._log('Convertili: ❌ Failed to insert order total conversion:', err);
                     }
                   }
                 }
@@ -1979,7 +1993,7 @@ class SimpleCurrencyConverter {
             if (this.processedElements.has(priceEl)) return;
             const text = priceEl.textContent?.trim();
             if (text && (text.includes('TL') || text.match(/\d+[\.,]\d+|\d+\s*TL/))) {
-              console.log('Convertili: Found basket price element:', text);
+              this._log('Convertili: Found basket price element:', text);
               const parsed = this.parsePrice(text);
               if (!isNaN(parsed) && parsed >= 1) {
                 const conversions = this.targetCurrencies.map(currency => {
@@ -1999,7 +2013,7 @@ class SimpleCurrencyConverter {
                   this.processedElements.add(priceEl);
                   // Only mark this exact element as processed (avoid overbroad container marks)
                   try { priceEl.classList && priceEl.classList.add('convertili-processed'); } catch(e){}
-                  console.log('Convertili: Inserted conversion for basket price');
+                  this._log('Convertili: Inserted conversion for basket price');
                 }
               }
             }
@@ -2011,7 +2025,7 @@ class SimpleCurrencyConverter {
             if (this.processedElements.has(sv)) return;
             const text = sv.textContent?.trim();
             if (text && text.includes('TL')) {
-              console.log('Convertili: Found basket savings price:', text);
+              this._log('Convertili: Found basket savings price:', text);
               const parsed = this.parsePrice(text);
               if (!isNaN(parsed) && parsed >= 1) {
                 const conversions = this.targetCurrencies.map(currency => {
@@ -2030,14 +2044,14 @@ class SimpleCurrencyConverter {
                     try { savingContainer.classList && savingContainer.classList.add('convertili-processed'); } catch(e){}
                   }
                   try { sv.classList && sv.classList.add('convertili-processed'); } catch(e){}
-                  console.log('Convertili: Inserted conversion for basket savings');
+                  this._log('Convertili: Inserted conversion for basket savings');
                 }
               }
             }
           });
         }
       } catch (basketErr) {
-        console.error('Convertili: Error processing basket prices:', basketErr);
+        this._error('Convertili: Error processing basket prices:', basketErr);
       }
 
       // Handle TY Plus price containers (broader approach for other structures)
@@ -2086,7 +2100,7 @@ class SimpleCurrencyConverter {
       });
       
     } catch (error) {
-      console.error('Convertili: Error processing Trendyol discounts:', error);
+      this._error('Convertili: Error processing Trendyol discounts:', error);
     }
   }
 
@@ -2190,7 +2204,7 @@ class SimpleCurrencyConverter {
       });
       
     } catch (error) {
-      console.error('Convertili: Error processing Sahibinden prices:', error);
+      this._error('Convertili: Error processing Sahibinden prices:', error);
     }
   }
 
@@ -2240,7 +2254,7 @@ class SimpleCurrencyConverter {
             sibling !== element && sibling.classList && sibling.classList.contains('convertili-conversion')
           );
           if (hasConversionSibling) {
-            console.log('Convertili: Found conversion as direct sibling, skipping');
+            this._log('Convertili: Found conversion as direct sibling, skipping');
             return true;
           }
         }
@@ -2249,14 +2263,14 @@ class SimpleCurrencyConverter {
         if (window.location.hostname.includes('akakce.com')) {
           // Always skip up_v8 (unit prices) for Akakce
           if (element.classList.contains('up_v8')) {
-            console.log('Convertili: Skipping Akakce unit price (up_v8) in batch');
+            this._log('Convertili: Skipping Akakce unit price (up_v8) in batch');
             return true;
           }
           
           // Check if this is a nested price element (pt_v8 inside pb_v8)
           const isNested = element.closest('.pb_v8') && element.classList.contains('pt_v8');
           if (isNested) {
-            console.log('Convertili: Skipping nested Akakce pt_v8 inside pb_v8');
+            this._log('Convertili: Skipping nested Akakce pt_v8 inside pb_v8');
             return true;
           }
           
@@ -2265,7 +2279,7 @@ class SimpleCurrencyConverter {
           if (priceContainer && priceContainer !== element) {
             const hasConversion = priceContainer.querySelector('.convertili-conversion');
             if (hasConversion) {
-              console.log('Convertili: Skipping - parent price container already has conversion');
+              this._log('Convertili: Skipping - parent price container already has conversion');
               return true;
             }
           }
@@ -2275,7 +2289,7 @@ class SimpleCurrencyConverter {
           if (container) {
             const existingConversions = container.querySelectorAll('.convertili-conversion');
             if (existingConversions.length > 0) {
-              console.log('Convertili: Skipping - Akakce container already has conversion');
+              this._log('Convertili: Skipping - Akakce container already has conversion');
               return true;
             }
           }
@@ -2489,7 +2503,7 @@ class SimpleCurrencyConverter {
 
       return true;
     } catch (insertError) {
-      console.error('Convertili: Insert error:', insertError);
+      this._error('Convertili: Insert error:', insertError);
       return false;
     }
   }
@@ -2541,7 +2555,7 @@ class SimpleCurrencyConverter {
       // Scanning text nodes
       return textNodes;
     } catch (error) {
-      console.error('Convertili: Error getting text nodes:', error);
+      this._error('Convertili: Error getting text nodes:', error);
       return [];
     }
   }
@@ -2609,7 +2623,7 @@ class SimpleCurrencyConverter {
   parsePrice(priceText) {
     // Debug logging for Trendyol
     if (window.location.hostname.includes('trendyol.com')) {
-      console.log('📊 Convertili: parsePrice input:', priceText);
+      this._log('📊 Convertili: parsePrice input:', priceText);
     }
     
   // Fast path: remove currency symbols efficiently and normalize separators
@@ -2620,7 +2634,7 @@ class SimpleCurrencyConverter {
   cleanText = cleanText.replace(/[₺TLTND\s]/gi, '').trim();
     
     if (window.location.hostname.includes('trendyol.com')) {
-      console.log('📊 Convertili: parsePrice cleaned:', cleanText);
+      this._log('📊 Convertili: parsePrice cleaned:', cleanText);
     }
     
     // Optimized Turkish number format parsing
@@ -2635,7 +2649,7 @@ class SimpleCurrencyConverter {
         const integerPart = beforeComma.replace(/\./g, '');
         const result = parseFloat(integerPart + '.' + afterComma);
         if (window.location.hostname.includes('trendyol.com')) {
-          console.log('📊 Convertili: parsePrice result (case 1):', result);
+          this._log('📊 Convertili: parsePrice result (case 1):', result);
         }
         return result;
       }
@@ -2651,14 +2665,14 @@ class SimpleCurrencyConverter {
       if (afterComma.length === 2 && beforeComma.length <= 3 && !beforeComma.includes('.')) {
         const result = parseFloat(beforeComma + '.' + afterComma);
         if (window.location.hostname.includes('trendyol.com')) {
-          console.log('📊 Convertili: parsePrice result (case 2a):', result);
+          this._log('📊 Convertili: parsePrice result (case 2a):', result);
         }
         return result;
       } else {
         // Thousands separator
         const result = parseFloat(cleanText.replace(/,/g, ''));
         if (window.location.hostname.includes('trendyol.com')) {
-          console.log('📊 Convertili: parsePrice result (case 2b):', result);
+          this._log('📊 Convertili: parsePrice result (case 2b):', result);
         }
         return result;
       }
@@ -2668,14 +2682,14 @@ class SimpleCurrencyConverter {
     if (cleanText.includes('.')) {
       const result = parseFloat(cleanText.replace(/\./g, ''));
       if (window.location.hostname.includes('trendyol.com')) {
-        console.log('📊 Convertili: parsePrice result (case 3):', result);
+        this._log('📊 Convertili: parsePrice result (case 3):', result);
       }
       return result;
     }
     
     const result = parseFloat(cleanText);
     if (window.location.hostname.includes('trendyol.com')) {
-      console.log('📊 Convertili: parsePrice result (final):', result);
+      this._log('📊 Convertili: parsePrice result (final):', result);
     }
     return result;
   }
@@ -2726,7 +2740,7 @@ class SimpleCurrencyConverter {
         }
       }
     } catch (error) {
-      console.error('Convertili: Copy failed:', error);
+      this._error('Convertili: Copy failed:', error);
       this.showCopyFeedback(element, 'Copy failed');
     }
   }
@@ -2789,7 +2803,7 @@ class SimpleCurrencyConverter {
               }
             } catch (storageErr) {
               // Non-fatal: continue with in-memory rates
-              console.warn('Convertili: Failed to persist rates to storage:', storageErr);
+              this._warn('Convertili: Failed to persist rates to storage:', storageErr);
             }
             return;
           }
@@ -2806,7 +2820,7 @@ class SimpleCurrencyConverter {
       }
 
       // After retries, if we didn't return with live rates, try cached storage before fallback
-      console.warn('Convertili: Rate fetch failed after retries:', lastFetchError && (lastFetchError.message || lastFetchError));
+      this._warn('Convertili: Rate fetch failed after retries:', lastFetchError && (lastFetchError.message || lastFetchError));
       try {
         if (chrome && chrome.storage && chrome.storage.local && chrome.storage.local.get) {
           const stored = await chrome.storage.local.get(['convertili_rates', 'convertili_cache_time']);
@@ -2820,7 +2834,7 @@ class SimpleCurrencyConverter {
           }
         }
       } catch (storageReadErr) {
-        console.warn('Convertili: Failed to read cached rates from storage:', storageReadErr);
+        this._warn('Convertili: Failed to read cached rates from storage:', storageReadErr);
       }
 
       // Try asking the background script to fetch rates (may bypass page CORS restrictions)
@@ -2842,14 +2856,14 @@ class SimpleCurrencyConverter {
           }
         }
       } catch (bgErr) {
-        console.warn('Convertili: Background fetch attempt failed:', bgErr);
+        this._warn('Convertili: Background fetch attempt failed:', bgErr);
       }
 
       // As a final resort set sensible defaults
       this._ensureFallbackRates();
     } catch (error) {
       // Fetch failed (network, timeout, abort). Try cached rates first, then fallback.
-      console.warn('Convertili: fetchRatesAsync failed:', error && (error.message || error));
+      this._warn('Convertili: fetchRatesAsync failed:', error && (error.message || error));
       try {
         if (chrome && chrome.storage && chrome.storage.local && chrome.storage.local.get) {
           const stored = await chrome.storage.local.get(['convertili_rates', 'convertili_cache_time']);
@@ -2863,7 +2877,7 @@ class SimpleCurrencyConverter {
           }
         }
       } catch (storageErr) {
-        console.warn('Convertili: Failed to read cached rates from storage after fetch failure:', storageErr);
+        this._warn('Convertili: Failed to read cached rates from storage after fetch failure:', storageErr);
       }
 
       // No cached rates available or invalid - use hardcoded safe defaults
@@ -2912,7 +2926,8 @@ function initializeConverter() {
     
     window.convertiliInstance = new SimpleCurrencyConverter();
   } catch (error) {
-    console.error('Convertili: Failed to initialize:', error);
+    // Use raw console for global scope errors
+    if (console && console.error) console.error('Convertili: Failed to initialize:', error);
   }
 }
 
@@ -2942,7 +2957,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
     sendResponse({ status: 'ok' });
   } catch (error) {
-    console.error('Convertili: Error handling message:', error);
+    // Use raw console for message handler errors
+    if (console && console.error) console.error('Convertili: Error handling message:', error);
     sendResponse({ status: 'error', error: error.message });
   }
 });
