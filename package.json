@@ -1,0 +1,26 @@
+{
+  "name": "convertili",
+  "version": "1.0.0",
+  "description": "Chrome extension that converts Turkish Lira prices to EUR, USD, and TND on Turkish e-commerce websites",
+  "scripts": {
+    "test": "node test/price_parse_test.js",
+    "test:watch": "nodemon --watch dist/content.js --watch test/ --exec npm test",
+    "lint": "node -c dist/content.js && node -c dist/popup.js && node -c dist/background.js",
+    "stats": "wc -l dist/*.js dist/*.html dist/*.css dist/manifest.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zolixar/convertili.git"
+  },
+  "keywords": [
+    "chrome-extension",
+    "currency-converter",
+    "turkish-lira",
+    "trendyol",
+    "akakce",
+    "sahibinden"
+  ],
+  "author": "zolixar",
+  "license": "MIT",
+  "devDependencies": {}
+}
