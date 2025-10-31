@@ -18,61 +18,115 @@
     * {
       box-sizing: border-box;
     }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
-      background: linear-gradient(180deg, 
-        #1c1c1e 0%, 
-        #2c2c2e 25%,
-        #1c1c1e 50%,
-        #000000 100%);
-      color: #ffffff;
-      backdrop-filter: blur(40px);
-      -webkit-backdrop-filter: blur(40px);
-      position: relative;
+    
+    /* Layer 1: Liquid Aurora Background */
+    #liquid-background {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -2;
       overflow: hidden;
+      background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%);
     }
     
-    body::before {
+    #liquid-background::before,
+    #liquid-background::after {
       content: '';
       position: absolute;
-      top: -50%;
-      left: -50%;
-      width: 200%;
-      height: 200%;
-      background: radial-gradient(
-        circle at 30% 20%,
-        rgba(120, 119, 198, 0.3) 0%,
-        rgba(255, 255, 255, 0.1) 25%,
-        transparent 50%
-      );
-      pointer-events: none;
-      animation: subtleShift 20s ease-in-out infinite;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.4;
+      animation: liquidFlow 15s ease-in-out infinite;
     }
     
-    @keyframes subtleShift {
-      0%, 100% { transform: translate(0, 0) rotate(0deg); }
-      50% { transform: translate(-10px, -10px) rotate(1deg); }
+    #liquid-background::before {
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, #4a4a4a 0%, transparent 70%);
+      top: -100px;
+      left: -100px;
+      animation-delay: 0s;
     }
+    
+    #liquid-background::after {
+      width: 350px;
+      height: 350px;
+      background: radial-gradient(circle, #6a6a6a 0%, transparent 70%);
+      bottom: -120px;
+      right: -120px;
+      animation-delay: -7s;
+    }
+    
+    @keyframes liquidFlow {
+      0%, 100% {
+        transform: translate(0, 0) scale(1);
+      }
+      33% {
+        transform: translate(30px, -30px) scale(1.1);
+      }
+      66% {
+        transform: translate(-20px, 20px) scale(0.95);
+      }
+    }
+    
+    /* Layer 2: Glass Pane (Main Container) */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+      background-color: rgba(20, 20, 20, 0.85);
+      backdrop-filter: blur(30px) saturate(120%);
+      -webkit-backdrop-filter: blur(30px) saturate(120%);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      color: #FFFFFF;
+      position: relative;
+      overflow: hidden;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+    
+    /* Layer 3: Interactive Glare */
+    #glare {
+      position: fixed;
+      width: 200px;
+      height: 200px;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      filter: blur(40px);
+    }
+    
+    /* Header Glass Component */
     .header {
       text-align: center;
       padding: 20px 20px 18px 20px;
-      background: rgba(28, 28, 30, 0.85);
-      backdrop-filter: blur(30px);
-      -webkit-backdrop-filter: blur(30px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      background: rgba(30, 30, 30, 0.7);
+      backdrop-filter: blur(20px) saturate(120%);
+      -webkit-backdrop-filter: blur(20px) saturate(120%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
       margin-bottom: 0;
       position: relative;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
     }
     
     .header h1 {
       margin: 0;
-      font-size: 20px;
-      font-weight: 600;
+      color: #FFFFFF;
+      font-size: 22px;
+      font-weight: 700;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      letter-spacing: -0.5px;
+      position: relative;
+      z-index: 1;
       flex: 1;
       text-align: center;
     }
@@ -90,57 +144,49 @@
       pointer-events: none;
     }
     
-    .header h1 {
-      margin: 0;
-      color: #ffffff;
-      font-size: 22px;
-      font-weight: 700;
-      text-shadow: none;
-      letter-spacing: -0.5px;
-      position: relative;
-      z-index: 1;
-      flex: 1;
-      text-align: center;
-    }
+    /* Glass Section Components */
     .section {
       margin: 12px 14px;
-      background: rgba(44, 44, 46, 0.7);
-      backdrop-filter: blur(40px);
-      -webkit-backdrop-filter: blur(40px);
+      background: rgba(40, 40, 40, 0.6);
+      backdrop-filter: blur(20px) saturate(120%);
+      -webkit-backdrop-filter: blur(20px) saturate(120%);
       padding: 13px;
       border-radius: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
       box-shadow: 
-        0 8px 32px rgba(0, 0, 0, 0.6),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        0 1px 0 rgba(255, 255, 255, 0.05);
+        0 8px 32px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
       position: relative;
       overflow: hidden;
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     
     .section:last-child {
-      margin-bottom: 4px;
+      margin-bottom: 14px;
     }
     
     .section:hover {
-      background: rgba(58, 58, 60, 0.8);
-      border-color: rgba(255, 255, 255, 0.12);
+      background: rgba(50, 50, 50, 0.7);
+      border-color: rgba(255, 255, 255, 0.25);
       box-shadow: 
-        0 12px 40px rgba(0, 0, 0, 0.7),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12),
-        0 1px 0 rgba(255, 255, 255, 0.08);
-      transform: translateY(-1px);
+        0 12px 40px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      transform: translateY(-2px);
     }
+    
+    /* Toggle Row */
     .toggle-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
     .toggle-row span {
-      color: #ffffff;
+      color: #FFFFFF;
       font-weight: 500;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
+    
+    /* iOS Toggle with Glass Effect */
     .ios-toggle {
       position: relative;
       display: inline-block;
@@ -159,14 +205,14 @@
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(44, 44, 46, 0.8);
+      background: rgba(60, 60, 60, 0.7);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border-radius: 28px;
       transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       box-shadow: 
-        inset 0 2px 4px rgba(0, 0, 0, 0.3),
+        inset 0 2px 6px rgba(0, 0, 0, 0.3),
         0 4px 12px rgba(0, 0, 0, 0.4);
     }
     .slider:before {
@@ -178,37 +224,41 @@
       bottom: 2px;
       background: linear-gradient(135deg, 
         #ffffff 0%, 
-        #f8f9fa 100%);
+        #e0e0e0 100%);
       border-radius: 50%;
       transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
       box-shadow: 
         0 4px 12px rgba(0, 0, 0, 0.3),
         inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(200, 200, 200, 0.3);
     }
     input:checked + .slider {
-      background: rgba(48, 209, 88, 0.9);
-      border-color: rgba(48, 209, 88, 0.6);
+      background: rgba(180, 180, 180, 0.8);
+      border-color: rgba(200, 200, 200, 0.6);
       box-shadow: 
         inset 0 2px 4px rgba(0, 0, 0, 0.2),
-        0 4px 16px rgba(48, 209, 88, 0.3);
+        0 4px 16px rgba(150, 150, 150, 0.4);
     }
     input:checked + .slider:before {
       transform: translateX(26px);
       background: linear-gradient(135deg, 
         #ffffff 0%, 
-        #ffffff 50%, 
-        #ffffff 100%);
+        #f5f5f5 100%);
       box-shadow: 
         0 4px 16px rgba(0, 0, 0, 0.25),
         inset 0 1px 0 rgba(255, 255, 255, 1);
     }
+    
+    /* Section Headers */
     .section h3 {
       margin: 0 0 12px 0;
-      color: #ffffff;
+      color: #FFFFFF;
       font-size: 15px;
       font-weight: 600;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
+    
+    /* Currency Option Buttons - Inset Glass */
     .currency-checkboxes {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
@@ -221,14 +271,14 @@
       cursor: pointer;
       padding: 12px 16px;
       border-radius: 16px;
-      background: rgba(58, 58, 60, 0.6);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background-color: rgba(60, 60, 60, 0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
       box-shadow: 
         0 4px 12px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
       position: relative;
       overflow: hidden;
     }
@@ -248,12 +298,12 @@
     }
     
     .currency-option:hover {
-      background: rgba(72, 72, 74, 0.8);
-      border-color: rgba(255, 255, 255, 0.12);
+      background-color: rgba(80, 80, 80, 0.6);
+      border-color: rgba(255, 255, 255, 0.3);
       box-shadow: 
         0 6px 20px rgba(0, 0, 0, 0.4),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      transform: translateY(-1px);
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transform: scale(1.03);
     }
     
     .currency-option:hover::before {
@@ -261,31 +311,35 @@
     }
     .currency-option input {
       margin-right: 10px;
-      accent-color: #ffffff;
+      accent-color: #b0b0b0;
     }
     .currency-option span {
-      color: #ffffff;
+      color: #FFFFFF;
       font-size: 14px;
       font-weight: 500;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
+    
+    /* Warning Message */
     .currency-warning {
-      color: #ffffff;
+      color: #FFFFFF;
       font-size: 12px;
       display: none;
       padding: 10px 14px;
-      background: linear-gradient(135deg, 
-        rgba(255, 255, 255, 0.2) 0%, 
-        rgba(255, 255, 255, 0.1) 100%);
+      background: rgba(70, 70, 70, 0.6);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.25);
       margin-top: 12px;
       box-shadow: 
-        0 4px 12px rgba(0, 0, 0, 0.2),
+        0 4px 12px rgba(0, 0, 0, 0.3),
         inset 0 1px 0 rgba(255, 255, 255, 0.1);
       font-weight: 500;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
+    
+    /* Exchange Rates */
     .exchange-rates {
       font-size: 13px;
       margin-bottom: 0px;
@@ -294,14 +348,16 @@
       display: flex;
       justify-content: space-between;
       padding: 12px 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      color: #ffffff;
-      background: rgba(58, 58, 60, 0.4);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: #FFFFFF;
+      background: rgba(50, 50, 50, 0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border-radius: 12px;
       margin-bottom: 6px;
       transition: all 0.3s ease;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
     }
     
     .rate-item:last-child {
@@ -310,49 +366,61 @@
     }
     
     .rate-item:hover {
-      background: rgba(72, 72, 74, 0.6);
+      background: rgba(70, 70, 70, 0.6);
       transform: translateX(4px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      border-color: rgba(255, 255, 255, 0.25);
     }
     
     .rate-item span:first-child {
-      color: #ffffff;
+      color: #FFFFFF;
       font-weight: 500;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
     .rate-item span:last-child {
-      color: #cccccc;
+      color: #e0e0e0;
       font-weight: 700;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
     
+    
+    /* Refresh Button - Inset Glass */
     .refresh-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      margin-bottom: 6px;
     }
     
     .refresh-button {
-      background: rgba(72, 72, 74, 0.7);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background-color: rgba(60, 60, 60, 0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 10px;
       padding: 6px 12px;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       font-size: 13px;
-      color: #ffffff;
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      color: #FFFFFF;
+      font-weight: 500;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      box-shadow: 
+        0 4px 12px rgba(0, 0, 0, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
     
     .refresh-button:hover {
-      background: rgba(99, 99, 102, 0.8);
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      background-color: rgba(80, 80, 80, 0.6);
+      transform: scale(1.03);
+      box-shadow: 
+        0 6px 16px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.3);
     }
     
     .refresh-button:active {
-      transform: translateY(0);
+      transform: scale(0.98);
     }
     
     .refresh-button.loading {
@@ -362,12 +430,14 @@
     
     .last-updated {
       font-size: 11px;
-      color: #999999;
+      color: rgba(200, 200, 200, 0.9);
       text-align: center;
       margin-top: 8px;
       margin-bottom: 5px;
-      opacity: 0.8;
+      opacity: 0.9;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
+    
     
     /* Status notification system */
     .status-notification {
@@ -375,20 +445,22 @@
       top: 10px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(48, 209, 88, 0.95);
-      color: #ffffff;
+      background: rgba(120, 120, 120, 0.95);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      color: #FFFFFF;
       padding: 8px 16px;
       border-radius: 20px;
       font-size: 13px;
       font-weight: 500;
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      box-shadow: 0 4px 20px rgba(48, 209, 88, 0.4);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       z-index: 1000;
       opacity: 0;
       transform: translateX(-50%) translateY(-10px);
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       pointer-events: none;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
     
     .status-notification.show {
@@ -397,13 +469,13 @@
     }
     
     .status-notification.warning {
-      background: rgba(255, 149, 0, 0.95);
-      box-shadow: 0 4px 20px rgba(255, 149, 0, 0.4);
+      background: rgba(160, 160, 160, 0.95);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
     }
     
     .status-notification.error {
-      background: rgba(255, 69, 58, 0.95);
-      box-shadow: 0 4px 20px rgba(255, 69, 58, 0.4);
+      background: rgba(80, 80, 80, 0.95);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
     }
     
     /* Screen reader only content */
@@ -421,18 +493,18 @@
     
     /* Enhanced focus indicators for accessibility */
     .ios-toggle:focus-within .slider {
-      outline: 2px solid #007AFF;
+      outline: 2px solid rgba(255, 255, 255, 0.8);
       outline-offset: 2px;
     }
     
     .currency-option:focus-within {
-      outline: 2px solid #007AFF;
+      outline: 2px solid rgba(255, 255, 255, 0.8);
       outline-offset: 2px;
       border-radius: 16px;
     }
     
     .refresh-button:focus {
-      outline: 2px solid #007AFF;
+      outline: 2px solid rgba(255, 255, 255, 0.8);
       outline-offset: 2px;
     }
     
@@ -447,6 +519,12 @@
   </style>
 </head>
 <body>
+  <!-- Layer 1: Liquid Aurora Background -->
+  <div id="liquid-background"></div>
+  
+  <!-- Layer 3: Interactive Glare -->
+  <div id="glare"></div>
+  
   <div class="header">
     <h1>💱 Convertili</h1>
     <label class="ios-toggle" aria-label="Toggle currency conversion">
@@ -511,5 +589,6 @@
   </div>
 
   <script src="popup.js"></script>
+  <script src="popup-glare.js"></script>
 </body>
 </html>
