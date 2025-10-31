@@ -70,5 +70,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   // Handle any background tasks if needed
   if (request.action === 'ping') {
     sendResponse({ status: 'ok' });
+    return true;
   }
+  
+  // Add more message handlers here as needed
+  return false; // No async response needed
 });

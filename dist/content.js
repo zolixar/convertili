@@ -381,6 +381,8 @@ class SimpleCurrencyConverter {
   }
 
   // Check for existing conversion to prevent duplicates
+  // NOTE: This is a simple version. The comprehensive version with site-specific
+  // logic is defined at line ~1095. Remove this duplicate in next refactor.
   hasExistingConversion(node) {
     if (!node) return false;
     
@@ -2952,7 +2954,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           if (window.convertiliInstance.isEnabled) {
             window.convertiliInstance.startConversion();
           }
+          sendResponse({ status: 'ok' });
+        }).catch((error) => {
+          sendResponse({ status: 'error', error: error.message });
         });
+        return true; // Required for async sendResponse
       }
     }
     sendResponse({ status: 'ok' });
@@ -2961,11 +2967,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (console && console.error) console.error('Convertili: Error handling message:', error);
     sendResponse({ status: 'error', error: error.message });
   }
+  return true; // Keep channel open for async response
 });
 
-// Cleanup on page unload
-window.addEventListener('beforeunload', () => {
-  if (window.convertiliInstance) {
-    window.convertiliInstance.cleanup();
-  }
-});
+// NOTE: beforeunload cleanup is handled by setupCleanup() inside the class
+// No need for duplicate global listener
