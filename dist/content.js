@@ -114,10 +114,16 @@ class SimpleCurrencyConverter {
       '.discounted, .price-container, .normal-price', // Trendyol selectors - added price-container
       '.price-view span.discounted, .price-view span.original, .price-view span', // Trendyol price-view selectors
       '.ty-plus-price-discounted-price, .ty-plus-price-original-price', // Trendyol Plus selectors
-      '.classified-price-wrapper, .classified-price-container span', // Sahibinden selectors
+      '.classified-price-wrapper, .classified-price-container span, .searchResultsPriceValue .classified-price-container span', // Sahibinden selectors
       '.price, .fiyat, .lowest-price .price-view, .price-wrapper .price', // Generic selectors
       // Trendyol basket-specific selectors
-      '#sd-basket .basket-product-price-text, #sd-basket .basket-product-price, .basket-product-price-text, .basket-product-price, .basket-item-saving-badge-wrapper .savings-price, .savings-price'
+      '#sd-basket .basket-product-price-text, #sd-basket .basket-product-price, .basket-product-price-text, .basket-product-price, .basket-item-saving-badge-wrapper .savings-price, .savings-price',
+      // Trendyol basket summary selectors (Ara Toplam, Kargo, Toplam)
+      '.summary-item .price, .order-total .price, .summary .price',
+      // Trendyol search results page selectors
+      '.single-price .price-section, .basket-promo-price-wrapper .price-value, .discounted-price-wrapper .sale-price, .product-price, .seller-store-product-card-price',
+      // Trendyol favorites page selectors
+      '.current-price__current'
     ];
     
     // Debug flag - set true during development to enable verbose logs
@@ -289,45 +295,17 @@ class SimpleCurrencyConverter {
     this.pendingConversions = [];
     this.batchUpdateScheduled = false;
     
-    // Filter out duplicates and invalid elements with enhanced checking
+    // Ultra-simplified filter - only check if node is valid and not already processed
     const validConversions = conversionsToProcess.filter(({ node, conversions }) => {
       const parent = node.parentNode;
       if (!parent || !document.contains(parent)) return false;
       
-      // Enhanced duplicate detection
+      // Check if this node already has a conversion
       if (this.hasExistingConversion(node)) return false;
       
-      // Additional check: don't process if node's text content is already processed
+      // Check if node's text content is valid
       const nodeText = node.textContent?.trim();
       if (!nodeText) return false;
-      
-      // Enhanced check for Trendyol: prevent processing same price-wrapper twice
-      if (window.location.hostname.includes('trendyol.com')) {
-        const priceWrapper = node.closest('.price-wrapper');
-        if (priceWrapper) {
-          // Check if this price-wrapper was already processed in this batch
-          const alreadyInBatch = conversionsToProcess.some(other => 
-            other.node !== node && 
-            other.node.closest('.price-wrapper') === priceWrapper
-          );
-          if (alreadyInBatch) {
-            this._log('Convertili: Trendyol price-wrapper already in batch, skipping duplicate');
-            return false;
-          }
-        }
-      }
-      
-      // Check if any ancestor already has this exact conversion
-      let ancestor = parent;
-      for (let i = 0; i < 3 && ancestor; i++) {
-        const existingConversions = ancestor.querySelectorAll('.convertili-conversion');
-        for (const existing of existingConversions) {
-          if (existing.textContent === `(${conversions})`) {
-            return false; // Same conversion already exists
-          }
-        }
-        ancestor = ancestor.parentNode;
-      }
       
       return true;
     });
@@ -380,59 +358,17 @@ class SimpleCurrencyConverter {
     });
   }
 
-  // Check for existing conversion to prevent duplicates
-  // NOTE: This is a simple version. The comprehensive version with site-specific
-  // logic is defined at line ~1095. Remove this duplicate in next refactor.
+  // Ultra-simplified duplicate check - only prevents processing same element twice
+  // All other duplicate prevention is handled by processedElements WeakSet
   hasExistingConversion(node) {
     if (!node) return false;
     
-    // Check cache first
-    const cached = this.conversionCheckCache.get(node);
-    if (cached !== undefined) return cached;
-    
-    const parent = node.parentNode;
-    if (!parent) {
-      this.conversionCheckCache.set(node, false);
-      return false;
-    }
-    
-    // Check the node itself and its immediate area
-    if (node.querySelector && node.querySelector('.convertili-conversion')) {
-      this.conversionCheckCache.set(node, true);
-      return true;
-    }
-    
-    // Check next sibling
+    // Only check if THIS specific node already has a conversion as next sibling
     if (node.nextSibling && node.nextSibling.classList && 
         node.nextSibling.classList.contains('convertili-conversion')) {
-      this.conversionCheckCache.set(node, true);
       return true;
     }
     
-    // Check parent and its children for existing conversions
-    if (parent.querySelector('.convertili-conversion')) {
-      this.conversionCheckCache.set(node, true);
-      return true;
-    }
-    
-    // Check parent's next sibling (for nested structures)
-    if (parent.nextSibling && parent.nextSibling.classList && 
-        parent.nextSibling.classList.contains('convertili-conversion')) {
-      this.conversionCheckCache.set(node, true);
-      return true;
-    }
-    
-    // Check ancestors up to 3 levels for existing conversions (with short-circuit)
-    let ancestor = parent;
-    for (let i = 0; i < 3 && ancestor; i++) {
-      if (ancestor.querySelector && ancestor.querySelector('.convertili-conversion')) {
-        this.conversionCheckCache.set(node, true);
-        return true;
-      }
-      ancestor = ancestor.parentNode;
-    }
-    
-    this.conversionCheckCache.set(node, false);
     return false;
   }
 
@@ -994,7 +930,9 @@ class SimpleCurrencyConverter {
         '[data-testid="normal-price"] .discounted',
         '[data-testid="lowest-price"] span', // NEW: For lowest-price test ID
         '.prc-box-dscntd',
-        '.prc-box-nrml'
+        '.prc-box-nrml',
+        // Favorites page selectors
+        '.current-price__current'
       ];
       
       let found = 0;
@@ -1094,139 +1032,20 @@ class SimpleCurrencyConverter {
     }
   }
 
+  // Ultra-simplified duplicate check - only prevents processing same element twice
+  // All other duplicate prevention is handled by processedElements WeakSet
   hasExistingConversion(element) {
     if (!element) return false;
     
-    // Check cache first for quick return
-    const cached = this.conversionCheckCache.get(element);
-    if (cached !== undefined) return cached;
-    
-    // Check if element itself has conversion
-    if (element.querySelector('.convertili-conversion')) {
-      this.conversionCheckCache.set(element, true);
-      return true;
-    }
-    
-    // Check immediate siblings
+    // Only check if THIS specific element already has a conversion as next sibling
     if (element.nextSibling && element.nextSibling.classList?.contains('convertili-conversion')) {
-      this.conversionCheckCache.set(element, true);
       return true;
     }
     
-    // Special handling for Trendyol multiple prices in same container
-    if (window.location.hostname.includes('trendyol.com')) {
-      // Enhanced Trendyol duplicate detection
-      if (element.classList.contains('discounted') || element.classList.contains('original')) {
-        // Check if this specific span already has a conversion right after it
-        const nextElement = element.nextElementSibling;
-        if (nextElement && nextElement.classList.contains('convertili-conversion')) {
-          this._log('Convertili: Trendyol span already has immediate conversion');
-          this.conversionCheckCache.set(element, true);
-          return true;
-        }
-        
-        // Check if parent price-wrapper already has a conversion
-        const priceWrapper = element.closest('.price-wrapper');
-        if (priceWrapper) {
-          const existingConversion = priceWrapper.querySelector('.convertili-conversion');
-          if (existingConversion) {
-            // Check if existing conversion is for the same price
-            const elementPrice = this.parsePrice(element.textContent);
-            const existingText = existingConversion.parentNode?.textContent || '';
-            const existingPrice = this.parsePrice(existingText.replace(existingConversion.textContent, ''));
-            
-            if (Math.abs(elementPrice - existingPrice) < 1) {
-              this._log('Convertili: Trendyol price-wrapper already has same price conversion');
-              this.conversionCheckCache.set(element, true);
-              return true;
-            }
-          }
-        }
-        
-        // Allow processing if no duplicate found
-        this.conversionCheckCache.set(element, false);
-        return false;
-      }
+    if (element.nextElementSibling && element.nextElementSibling.classList?.contains('convertili-conversion')) {
+      return true;
     }
     
-    // Special check for Akakce nested structures (pb_v8 containing pt_v8)
-    if (window.location.hostname.includes('akakce.com')) {
-      // If this is pt_v8 inside pb_v8, check if pb_v8 already has conversion
-      if (element.classList.contains('pt_v8')) {
-        const pbParent = element.closest('.pb_v8');
-        if (pbParent && pbParent !== element) {
-          if (pbParent.querySelector('.convertili-conversion')) {
-            this._log('Convertili: pt_v8 skipped - pb_v8 parent already has conversion');
-            this.conversionCheckCache.set(element, true);
-            return true;
-          }
-        }
-      }
-      
-      // If this is up_v8 (unit price), always skip if there's a pb_v8 sibling with conversion
-      if (element.classList.contains('up_v8')) {
-        const pbSibling = element.parentElement?.querySelector('.pb_v8');
-        if (pbSibling && pbSibling.querySelector('.convertili-conversion')) {
-          this._log('Convertili: up_v8 skipped - pb_v8 sibling already has conversion');
-          this.conversionCheckCache.set(element, true);
-          return true;
-        }
-      }
-      
-      // Enhanced Akakce handling: allow multiple distinct prices inside the same container
-      // but still skip near-duplicates. Use a tighter tolerance (2%) to avoid false positives.
-      const container = element.closest('.bb_w, .product-item'); // Common Akakce containers
-      if (container && container !== element) {
-        const existingConversions = container.querySelectorAll('.convertili-conversion');
-        if (existingConversions.length > 0) {
-          // Check if this would be a duplicate conversion (same or very close price)
-          const elementText = element.textContent?.trim();
-          const elementPrice = this.parsePrice(elementText);
-          if (isNaN(elementPrice) || !isFinite(elementPrice)) {
-            // Can't parse price reliably; don't assume duplicate, allow processing
-          } else {
-            for (const existing of existingConversions) {
-              const existingParent = existing.parentElement;
-              if (existingParent && existingParent !== element.parentElement) {
-                const existingText = existingParent.textContent?.replace(existing.textContent, '').trim();
-                const existingPrice = this.parsePrice(existingText);
-                if (isNaN(existingPrice) || !isFinite(existingPrice) || existingPrice === 0) continue;
-
-                // If prices are very close (within 2%), treat as duplicate and skip
-                if (Math.abs(elementPrice - existingPrice) / existingPrice < 0.02) {
-                  this._log('Convertili: Akakce near-duplicate price detected (<=2%), skipping');
-                  this.conversionCheckCache.set(element, true);
-                  return true;
-                }
-              }
-            }
-          }
-        }
-      }
-      
-      // Check parent containers for existing conversions
-      const priceContainer = element.closest('.pb_v8, .pt_v8, .up_v8');
-      if (priceContainer && priceContainer !== element) {
-        if (priceContainer.querySelector('.convertili-conversion')) {
-          this.conversionCheckCache.set(element, true);
-          return true;
-        }
-      }
-    }
-    
-    // For non-Trendyol sites, check parent elements up to 3 levels (with short-circuit)
-    if (!window.location.hostname.includes('trendyol.com')) {
-      let parent = element.parentElement;
-      for (let i = 0; i < 3 && parent; i++) {
-        if (parent.querySelector('.convertili-conversion')) {
-          this.conversionCheckCache.set(element, true);
-          return true;
-        }
-        parent = parent.parentElement;
-      }
-    }
-    
-    this.conversionCheckCache.set(element, false);
     return false;
   }
 
@@ -1305,25 +1124,15 @@ class SimpleCurrencyConverter {
     
     // Use cached, optimized selectors for better DOM query performance
     this.priceSelectors.forEach(selectorGroup => {
-  const elements = this._cachedQuery(selectorGroup, 500);
+      const elements = this._cachedQuery(selectorGroup, 500);
       
       for (const element of elements) {
-        if (this.processedElements.has(element)) continue;
-        
-        // Skip elements inside already-processed containers (prevents duplicates in basket summary, etc.)
-        let parent = element.parentElement;
-        let insideProcessedContainer = false;
-        for (let i = 0; i < 5 && parent; i++) {
-          if (this.processedElements.has(parent)) {
-            insideProcessedContainer = true;
-            this._log(`Convertili: Skipping element inside processed container:`, element.className);
-            break;
-          }
-          parent = parent.parentElement;
-        }
-        if (insideProcessedContainer) continue;
-        
-        const text = element.textContent;
+        // Skip basket summary elements entirely - let basket-specific handler process them
+        const isBasketSummary = element.closest('.summary, .order-total, .summary-item');
+        if (isBasketSummary && window.location.hostname.includes('trendyol')) {
+          this._log(`Convertili: Skipping basket summary element (will be processed by basket handler):`, element.className);
+          continue;
+        }        const text = element.textContent;
         if (!text || this.shouldSkipTextFast(text)) continue;
         
         // Debug log for Trendyol
@@ -1458,9 +1267,6 @@ class SimpleCurrencyConverter {
       priceSelectors.forEach(selector => {
         const elements = document.querySelectorAll(selector);
         elements.forEach(element => {
-          // Skip if already processed
-          if (this.processedElements.has(element)) return;
-          
           // Get the complete text content of the element (includes nested elements)
           const fullText = element.textContent || '';
           // Price element found
@@ -2130,7 +1936,7 @@ class SimpleCurrencyConverter {
       });
       
       // Handle search results table price containers
-  const searchResultPrices = this._cachedQuery('.classified-price-container span, .searchResultsPriceValue span', 500);
+  const searchResultPrices = this._cachedQuery('.searchResultsPriceValue .classified-price-container span, .classified-price-container span, .searchResultsPriceValue span', 500);
       searchResultPrices.forEach(element => {
         if (!this.processedElements.has(element)) {
           const text = element.textContent || '';
@@ -2217,172 +2023,13 @@ class SimpleCurrencyConverter {
       // Prepare the exact conversion text for comparison
       const conversionText = '(' + conversions + ')';
 
-      // Quick scan: look up the ancestor chain and nearby siblings for identical conversions
-      let anc = node;
-      for (let depth = 0; depth < 5 && anc; depth++) {
-        try {
-          const existing = anc.querySelectorAll && anc.querySelectorAll('.convertili-conversion');
-          if (existing && existing.length) {
-            for (const ex of existing) {
-              if (ex.textContent && ex.textContent.trim() === conversionText) {
-                // Found identical conversion nearby
-                return false;
-              }
-            }
-          }
-        } catch (e) {}
-        anc = anc.parentNode;
-      }
-
-      // Enhanced duplicate detection - check surrounding area for existing conversions
-      const checkForExistingConversion = (element) => {
-        // Extra guard: if parent already contains any conversion elements, we will check below
-        // Check next sibling
-        if (element.nextSibling && element.nextSibling.classList && 
-            element.nextSibling.classList.contains('convertili-conversion')) {
-          return true;
-        }
-        // Check parent's next sibling (for nested structures)
-        if (element.parentNode && element.parentNode.nextSibling && 
-            element.parentNode.nextSibling.classList && 
-            element.parentNode.nextSibling.classList.contains('convertili-conversion')) {
-          return true;
-        }
-        // Check if any DIRECT SIBLING already has a conversion (not descendants)
-        // This prevents blocking insertions when conversions exist elsewhere in parent
-        if (element.parentNode) {
-          const directSiblings = Array.from(element.parentNode.children);
-          const hasConversionSibling = directSiblings.some(sibling => 
-            sibling !== element && sibling.classList && sibling.classList.contains('convertili-conversion')
-          );
-          if (hasConversionSibling) {
-            this._log('Convertili: Found conversion as direct sibling, skipping');
-            return true;
-          }
-        }
-        
-        // Special check for Akakce nested price structures to prevent double conversions
-        if (window.location.hostname.includes('akakce.com')) {
-          // Always skip up_v8 (unit prices) for Akakce
-          if (element.classList.contains('up_v8')) {
-            this._log('Convertili: Skipping Akakce unit price (up_v8) in batch');
-            return true;
-          }
-          
-          // Check if this is a nested price element (pt_v8 inside pb_v8)
-          const isNested = element.closest('.pb_v8') && element.classList.contains('pt_v8');
-          if (isNested) {
-            this._log('Convertili: Skipping nested Akakce pt_v8 inside pb_v8');
-            return true;
-          }
-          
-          // Check if parent container already has conversion
-          const priceContainer = element.closest('.pb_v8, .pt_v8, .up_v8');
-          if (priceContainer && priceContainer !== element) {
-            const hasConversion = priceContainer.querySelector('.convertili-conversion');
-            if (hasConversion) {
-              this._log('Convertili: Skipping - parent price container already has conversion');
-              return true;
-            }
-          }
-          
-          // Check in wider container scope for Akakce - be more aggressive
-          const container = element.closest('.bb_w');
-          if (container) {
-            const existingConversions = container.querySelectorAll('.convertili-conversion');
-            if (existingConversions.length > 0) {
-              this._log('Convertili: Skipping - Akakce container already has conversion');
-              return true;
-            }
-          }
-        }
-        
-        // For Trendyol, be less aggressive - allow multiple conversions in same container
-        if (window.location.hostname.includes('trendyol.com')) {
-          // If any sibling or parent already has a conversion with same text, skip
-          try {
-            const siblings = Array.from(element.parentNode?.children || []);
-            for (const s of siblings) {
-              if (s.classList && s.classList.contains('convertili-conversion')) {
-                const text = s.textContent?.trim();
-                if (text === conversionText) return true;
-              }
-            }
-            const parentMatches = element.parentNode && element.parentNode.querySelectorAll('.convertili-conversion') || [];
-            for (const p of parentMatches) {
-              if (p.textContent?.trim() === conversionText) return true;
-            }
-          } catch (e) {}
-          // Don't check parent containers for Trendyol
-          return false;
-        }
-        
+      // Simple check: if this node already has a conversion sibling, skip
+      if (node.nextSibling && node.nextSibling.classList && 
+          node.nextSibling.classList.contains('convertili-conversion')) {
         return false;
-      };
-      
-      if (checkForExistingConversion(node)) {
-        return false; // Already processed or identical conversion found nearby
       }
-
-      // Additional robust nearby check: scan parent, parent's parent, and merchant-item container
-      // for existing conversion elements with the same data-conversions, aria-label, or identical text.
-      try {
-        const nearbyRoots = [];
-        if (parent) nearbyRoots.push(parent);
-        if (parent && parent.parentNode) nearbyRoots.push(parent.parentNode);
-        const merchantAncestor = node.closest && node.closest('.merchant-item, .merchant-item-container, .merchant-group');
-        if (merchantAncestor) nearbyRoots.push(merchantAncestor);
-        // Also include a small neighborhood: the parent's next sibling and previous sibling
-        if (parent && parent.nextElementSibling) nearbyRoots.push(parent.nextElementSibling);
-        if (parent && parent.previousElementSibling) nearbyRoots.push(parent.previousElementSibling);
-
-        const normalize = (s) => (s || '').toString().replace(/\s+/g, ' ').trim();
-
-        for (const root of nearbyRoots) {
-          try {
-            if (!root || !root.querySelectorAll) continue;
-            const found = root.querySelectorAll('.convertili-conversion');
-            for (const ex of found) {
-              if (!ex) continue;
-              const exData = (ex.dataset && ex.dataset.conversions) || null;
-              const exAria = ex.getAttribute && ex.getAttribute('aria-label');
-              const exText = ex.textContent && normalize(ex.textContent);
-              const targetText = normalize('(' + conversions + ')');
-              const targetAria = normalize('Converted prices: ' + conversions);
-
-              // Compare dataset, aria-label, and visible text (all normalized)
-              if ((exData && normalize(exData) === normalize(conversions)) ||
-                  (exAria && normalize(exAria) === targetAria) ||
-                  (exText && exText === targetText) ) {
-                // Found identical conversion nearby — skip insertion
-                return false;
-              }
-            }
-          } catch (e) {}
-        }
-      } catch (e) {}
-
-      // If we have a merchant-like ancestor, do a final conservative check across it
-      try {
-        const merchantRoot = node.closest && node.closest('.merchant-item, .merchant-item-container, .merchant-group, #sd-basket');
-        if (merchantRoot && merchantRoot.querySelectorAll) {
-          const all = merchantRoot.querySelectorAll('.convertili-conversion');
-          for (const ex of all) {
-            try {
-              const exAria = ex.getAttribute && ex.getAttribute('aria-label');
-              const exData = (ex.dataset && ex.dataset.conversions) || null;
-              const exText = (ex.textContent || '').toString().replace(/\s+/g, ' ').trim();
-              if ((exData && exData.toString().replace(/\s+/g, ' ').trim() === conversions.toString().replace(/\s+/g, ' ').trim()) ||
-                  (exAria && exAria.indexOf(conversions) !== -1) ||
-                  (exText && exText === '(' + conversions + ')')) {
-                return false;
-              }
-            } catch (e) {}
-          }
-        }
-      } catch (e) {}
       
-  const conversionSpan = this._createConversionElement(conversions);
+      const conversionSpan = this._createConversionElement(conversions);
       
       // Prefer inserting inside the basket product price container when present
       let insertionTarget = parent;
@@ -2395,21 +2042,6 @@ class SimpleCurrencyConverter {
 
       // Handle different page structures
       if (insertionTarget && insertionTarget.classList) {
-        // If the chosen insertion target already contains an identical conversion, skip
-        try {
-          const existingInTarget = insertionTarget.querySelectorAll && insertionTarget.querySelectorAll('.convertili-conversion');
-          if (existingInTarget && existingInTarget.length) {
-            for (const ex of existingInTarget) {
-              const exData = (ex.dataset && ex.dataset.conversions) || null;
-              const exText = ex.textContent && ex.textContent.trim();
-              if ((exData && exData.toString().replace(/\s+/g, ' ').trim() === conversions.toString().replace(/\s+/g, ' ').trim()) ||
-                  (exText && exText === conversionText)) {
-                return false;
-              }
-            }
-          }
-        } catch (e) {}
-
         // Sahibinden search results
         if (insertionTarget.classList.contains('searchResultsPriceValue') || 
             insertionTarget.classList.contains('classified-price-container')) {

@@ -5,7 +5,7 @@
   background: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  font-size: 0.8em !important; /* slightly larger for readability */
+  font-size: 1em !important; /* same size as parent */
   font-weight: 400 !important;
   margin: 2px 0 0 0 !important;
   padding: 2px 6px !important;
@@ -104,7 +104,7 @@
 /* Inline conversion styling for Sahibinden favorites */
 .convertili-conversion-inline {
   display: inline !important;
-  font-size: 0.7em !important;
+  font-size: 0.95em !important;
   color: #666666 !important;
   font-weight: 400 !important;
   margin-left: 8px !important;
@@ -117,7 +117,7 @@
 /* Enhanced styling for search results tables */
 .searchResultsPriceValue .convertili-conversion,
 .classified-price-container .convertili-conversion {
-  font-size: 0.7em !important;
+  font-size: 0.95em !important;
   color: #666666 !important;
   margin-left: 8px !important;
   background: none !important;
