@@ -1169,45 +1169,47 @@ class SimpleCurrencyConverter {
    * @private
    */
   scanPriceElements() {
-    // Special handling for Trendyol's exact nested structure first
+    // Special handling for Trendyol's exact nested structure
+    // Uses specific patterns and returns early to avoid duplicate processing
     if (this.isTrendyol()) {
-  this._log('Convertili: Scanning for Trendyol-specific price structures...');
+      this._log('Convertili: Using Trendyol-specific price patterns (skipping generic selectors)');
       
-      // Multiple Trendyol price structure patterns
+      // Trendyol-specific patterns target the most specific price elements
       const trendyolPatterns = [
-        // Pattern 1: .price-wrapper > .price.normal-price > .price-container > span.discounted
-        '.price-wrapper .price.normal-price .price-container span.discounted',
-        // Pattern 2: .price-wrapper > .normal-price > .price-container > span.discounted  
-        '.price-wrapper .normal-price .price-container span.discounted',
-        // Pattern 3: [data-testid="normal-price"] > .price-container > span
+        // Target only the innermost price text spans to avoid duplicates
+        '.price-wrapper .price-container span.discounted',
+        '.price-wrapper .price-container span.original',
         '[data-testid="normal-price"] .price-container span',
-        // Pattern 4: .price-wrapper .price-container span (more generic)
-        '.price-wrapper .price-container span',
-        // Pattern 5: .price-wrapper span.discounted (direct)
-        '.price-wrapper span.discounted'
+        // Fallback for other Trendyol structures
+        '.price-wrapper span.discounted:not(.convertili-processed)',
+        '.basket-product-price-text',
+        '.ty-plus-price-value'
       ];
       
       trendyolPatterns.forEach((pattern, index) => {
-    const elements = this._cachedQuery(pattern, 500);
-        this._log(`Convertili: Pattern ${index + 1} (${pattern}) found:`, elements.length);
+        const elements = this._cachedQuery(pattern, 500);
+        this._log(`Convertili: Trendyol pattern ${index + 1} (${pattern}) found:`, elements.length);
         
         elements.forEach(span => {
           if (this.processedElements.has(span)) return;
           
           const text = span.textContent?.trim();
-          this._log(`Convertili: Pattern ${index + 1} span text:`, text);
           
           if (text && text.includes('TL')) {
-            this._log(`Convertili: Processing pattern ${index + 1} price:`, text);
+            this._log(`Convertili: Processing Trendyol price:`, text);
             if (this.processElementPrice(span, text)) {
               this.processedElements.add(span);
+              span.classList.add('convertili-processed'); // Mark to prevent reprocessing
             }
           }
         });
       });
+      
+      // Return early - don't run generic selectors for Trendyol
+      return;
     }
     
-    // Use cached, optimized selectors for better DOM query performance
+    // Use cached, optimized selectors for better DOM query performance (non-Trendyol sites)
     this.priceSelectors.forEach(selectorGroup => {
       const elements = this._cachedQuery(selectorGroup, 500);
       
