@@ -497,6 +497,27 @@
       outline-offset: 2px;
     }
     
+    /* Activity Indicator (Issue #11) */
+    .activity-indicator {
+      margin-right: 12px;
+      display: flex;
+      align-items: center;
+    }
+    
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top: 2px solid #FFFFFF;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
     .currency-option:focus-within {
       outline: 2px solid rgba(255, 255, 255, 0.8);
       outline-offset: 2px;
@@ -527,6 +548,9 @@
   
   <div class="header">
     <h1>💱 Convertili</h1>
+    <div id="activityIndicator" class="activity-indicator" style="display: none;" title="Processing conversions...">
+      <div class="spinner"></div>
+    </div>
     <label class="ios-toggle" aria-label="Toggle currency conversion">
       <input type="checkbox" id="enableToggle" checked aria-describedby="toggle-description">
       <span class="slider" role="switch" aria-hidden="true"></span>

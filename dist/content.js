@@ -15,7 +15,8 @@ class SimpleCurrencyConverter {
   static FETCH_RETRY_ATTEMPTS = 2; // Number of retry attempts
   static FETCH_RETRY_BASE_DELAY_MS = 700; // Base delay for exponential backoff
   static COPY_FEEDBACK_DURATION_MS = 600; // Copy feedback animation duration
-  static SELECTOR_CLEANUP_INTERVAL_MS = 5000; // Periodic selector cache cleanup interval
+  static SELECTOR_CLEANUP_INTERVAL_BASE_MS = 5000; // Base selector cache cleanup interval
+  static SELECTOR_CLEANUP_INTERVAL_MAX_MS = 30000; // Max selector cache cleanup interval (adaptive)
   
   constructor() {
     // Default rates - these represent TRY per other currency (for division)
@@ -108,27 +109,29 @@ class SimpleCurrencyConverter {
       /\/\s*(lt|kg|adet|metre|m2|m3|gr|ml|cl|litre|kilogram|gram)\s*$/i
     ];
     
-    // Cache optimized selectors for better performance - prioritize complete prices
+    // Optimized selectors (Issue #5) - ordered by specificity and priority
     this.priceSelectors = [
-      '.pb_v8, .pt_v8, .up_v8', // Akakce selectors - pb_v8 first (complete prices)
-      '.discounted, .price-container, .normal-price', // Trendyol selectors - added price-container
-      '.price-view span.discounted, .price-view span.original, .price-view span', // Trendyol price-view selectors
-      '.ty-plus-price-discounted-price, .ty-plus-price-original-price', // Trendyol Plus selectors
-      '.ty-plus-price-value, .ty-plus-discounted-price span', // Trendyol Plus carousel/slider prices
-      '.classified-price-wrapper, .classified-price-container span, .searchResultsPriceValue .classified-price-container span', // Sahibinden selectors
-      '.price, .fiyat, .lowest-price .price-view, .price-wrapper .price', // Generic selectors
-      // Trendyol basket-specific selectors
-      '#sd-basket .basket-product-price-text, #sd-basket .basket-product-price, .basket-product-price-text, .basket-product-price, .basket-item-saving-badge-wrapper .savings-price, .savings-price',
-      // Trendyol basket summary selectors (Ara Toplam, Kargo, Toplam)
-      '.summary-item .price, .order-total .price, .summary .price',
-      // Trendyol search results page selectors
+      // Akakce - most specific first (complete prices)
+      '.pb_v8, .pt_v8, .up_v8',
+      
+      // Trendyol - specific components (ordered by priority)
+      '.ty-plus-price-value, .ty-plus-discounted-price span', // Carousel/slider prices
+      '.ty-plus-price-discounted-price, .ty-plus-price-original-price', // Plus pricing
+      '.basket-price-original span, .basket-price-discounted span, .basket-price-display span', // In-cart promos
+      '.current-price-current, .current-price-price-wrapper .current-price-current, .current-price__current', // Current price (all variants)
+      '.discounted, .price-container, .normal-price', // General containers
+      '.price-view span.discounted, .price-view span.original, .price-view span', // Price view component
+      
+      // Trendyol - page-specific selectors (only target text elements, not containers - fixes duplicate basket conversions)
+      '#sd-basket .basket-product-price-text, .basket-product-price-text, .basket-item-saving-badge-wrapper .savings-price, .savings-price',
+      '.summary-item .price, .order-total .price, .summary .price', // Basket summary
       '.single-price .price-section, .basket-promo-price-wrapper .price-value, .discounted-price-wrapper .sale-price, .product-price, .seller-store-product-card-price',
-      // Trendyol favorites page selectors
-      '.current-price__current',
-      // Trendyol current-price component (homepage carousel and product cards)
-      '.current-price-current, .current-price-price-wrapper .current-price-current',
-      // Trendyol basket-price component (in-cart promotions on product cards)
-      '.basket-price-original span, .basket-price-discounted span, .basket-price-display span'
+      
+      // Sahibinden - specific selectors
+      '.classified-price-wrapper, .classified-price-container span, .searchResultsPriceValue .classified-price-container span',
+      
+      // Generic fallbacks (last resort)
+      '.price, .fiyat, .lowest-price .price-view, .price-wrapper .price'
     ];
     
     // Debug flag - set true during development to enable verbose logs
@@ -154,11 +157,8 @@ class SimpleCurrencyConverter {
       } catch (e) {}
     };
     
-    // Site detection helpers - cached for performance
+    // Site detection helpers - cached for performance (Issue #7)
     this._hostname = window.location.hostname;
-    this._isTrendyol = this._hostname.includes('trendyol.com');
-    this._isAkakce = this._hostname.includes('akakce.com');
-    this._isSahibinden = this._hostname.includes('sahibinden.com');
 
     this.init();
     
@@ -167,6 +167,19 @@ class SimpleCurrencyConverter {
     
     // Initialize intersection observer for performance optimization
     this.initIntersectionObserver();
+  }
+
+  // Site detection helper methods (Issue #7) - enables easier testing and clearer intent
+  isTrendyol() {
+    return this._hostname.includes('trendyol.com');
+  }
+
+  isAkakce() {
+    return this._hostname.includes('akakce.com');
+  }
+
+  isSahibinden() {
+    return this._hostname.includes('sahibinden.com');
   }
 
   // Simple selector cache: Map<selector, { ts, result }>
@@ -219,43 +232,58 @@ class SimpleCurrencyConverter {
   
   
   _startSelectorCacheCleanup() {
-    // Periodically clean up stale cache entries to prevent memory bloat
-    if (this._selectorCacheCleanupInterval) return;
+    // Adaptive cleanup: longer intervals when cache is small (Issue #4)
+    if (this._selectorCacheCleanupTimeout) return;
     
-    this._selectorCacheCleanupInterval = setInterval(() => {
+    const cleanup = () => {
       if (this.isDestroyed) {
-        clearInterval(this._selectorCacheCleanupInterval);
-        this._selectorCacheCleanupInterval = null;
+        clearTimeout(this._selectorCacheCleanupTimeout);
+        this._selectorCacheCleanupTimeout = null;
         return;
       }
       
+      const cacheSize = this._selectorCache.size;
       const now = Date.now();
-      const maxAge = SimpleCurrencyConverter.CACHE_MAX_AGE_MS; // Remove entries older than 1 second
-      const toDelete = [];
+      const maxAge = SimpleCurrencyConverter.CACHE_MAX_AGE_MS;
       
-      for (const [key, entry] of this._selectorCache.entries()) {
-        if (now - entry.ts > maxAge) {
-          toDelete.push(key);
+      // Only clean if cache has entries
+      if (cacheSize > 0) {
+        const toDelete = [];
+        for (const [key, entry] of this._selectorCache.entries()) {
+          if (now - entry.ts > maxAge) {
+            toDelete.push(key);
+          }
+        }
+        
+        toDelete.forEach(key => this._selectorCache.delete(key));
+        
+        // Log cleanup if debug enabled
+        if (toDelete.length > 0) {
+          this._log(`Convertili: Cleaned ${toDelete.length} stale cache entries (size: ${cacheSize})`);
         }
       }
       
-      toDelete.forEach(key => this._selectorCache.delete(key));
+      // Adaptive interval: longer delay when cache is small
+      const interval = cacheSize < 5 
+        ? SimpleCurrencyConverter.SELECTOR_CLEANUP_INTERVAL_MAX_MS 
+        : SimpleCurrencyConverter.SELECTOR_CLEANUP_INTERVAL_BASE_MS;
       
-      // Log cleanup if debug enabled
-      if (toDelete.length > 0) {
-        this._log(`Convertili: Cleaned ${toDelete.length} stale selector cache entries`);
-      }
-    }, SimpleCurrencyConverter.SELECTOR_CLEANUP_INTERVAL_MS); // Run every 5 seconds
+      this._selectorCacheCleanupTimeout = setTimeout(cleanup, interval);
+    };
+    
+    cleanup(); // Start the cycle
   }
 
   // Initialize Intersection Observer for visible-only price processing
   initIntersectionObserver() {
     if (!('IntersectionObserver' in window)) {
-      // Fallback for older browsers
-  this._log('Convertili: IntersectionObserver not supported, using traditional scanning');
+      // Fallback for older browsers (Issue #6)
+      this._log('Convertili: IntersectionObserver not supported, using eager processing');
+      this.useEagerProcessing = true;
       return;
     }
 
+    this.useEagerProcessing = false;
     this.intersectionObserver = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting && this.pendingElements.has(entry.target)) {
@@ -279,7 +307,7 @@ class SimpleCurrencyConverter {
       });
     }, {
       // Be more aggressive on Trendyol (large React pages) to prefetch offscreen prices
-      rootMargin: this._isTrendyol ? '200px' : '50px',
+      rootMargin: this.isTrendyol() ? '200px' : '50px',
       threshold: 0.1      // Process when 10% of element is visible
     });
   }
@@ -331,57 +359,90 @@ class SimpleCurrencyConverter {
       // For Trendyol prefer the broader .price-wrapper as the insertion parent so
       // conversions live beside the full price block and avoid being swallowed by
       // very small inner containers.
-      if (this._isTrendyol) {
+      if (this.isTrendyol()) {
         const pw = node.closest && node.closest('.price-wrapper');
         if (pw) parent = pw;
       }
 
-      // Use a more specific key to avoid conflicts
-      const parentKey = parent.outerHTML?.substring(0, 100) || parent.textContent?.substring(0, 50) || 'unknown';
-
-      if (!groupedByParent.has(parentKey)) {
-        groupedByParent.set(parentKey, { parent, conversions: [] });
+      // Use the parent DOM node itself as the key (WeakMap-style grouping)
+      // This ensures we only insert ONE conversion per actual parent element
+      if (!groupedByParent.has(parent)) {
+        groupedByParent.set(parent, { parent, conversions: [] });
       }
-      groupedByParent.get(parentKey).conversions.push({ node, conversions });
+      groupedByParent.get(parent).conversions.push({ node, conversions });
     });
     
     // Process each parent group (limit to one conversion per parent)
     groupedByParent.forEach(({ parent, conversions }) => {
-      if (conversions.length > 0) {
-        // Only use the first conversion to avoid duplicates
-        const { node, conversions: conversionText } = conversions[0];
-        const conversionElement = this.createConversionElement(conversionText);
-        
-        if (conversionElement && parent && document.contains(parent)) {
-          // Smart insertion - find the best place to insert
-          if (node.nextSibling) {
-            parent.insertBefore(conversionElement, node.nextSibling);
-          } else {
-            parent.appendChild(conversionElement);
-          }
+      try {
+        if (conversions.length > 0 && parent && parent.parentNode) {
+          // Only use the first conversion to avoid duplicates
+          const { node, conversions: conversionText } = conversions[0];
+          const conversionElement = this.createConversionElement(conversionText);
           
-          // Invalidate cache for affected nodes after insertion
-          this.conversionCheckCache.delete(node);
-          if (parent !== node.parentNode) {
-            this.conversionCheckCache.delete(node.parentNode);
+          if (conversionElement && parent && document.contains(parent)) {
+            // Smart insertion - find the best place to insert
+            if (node.nextSibling) {
+              parent.insertBefore(conversionElement, node.nextSibling);
+            } else {
+              parent.appendChild(conversionElement);
+            }
+            
+            // Invalidate cache for affected nodes after insertion
+            this.conversionCheckCache.delete(node);
+            if (parent !== node.parentNode) {
+              this.conversionCheckCache.delete(node.parentNode);
+            }
           }
         }
+      } catch (e) {
+        // Error recovery: log and continue with next parent (Issue #3)
+        this._log(`Convertili: Error inserting conversion at ${parent?.className}:`, e.message);
+        // Continue with next parent - don't break the entire batch
       }
     });
   }
 
   // Ultra-simplified duplicate check - only prevents processing same element twice
   // All other duplicate prevention is handled by processedElements WeakSet
+  // Comprehensive duplicate check with caching (Issue #8)
   hasExistingConversion(node) {
     if (!node) return false;
     
-    // Only check if THIS specific node already has a conversion as next sibling
-    if (node.nextSibling && node.nextSibling.classList && 
-        node.nextSibling.classList.contains('convertili-conversion')) {
-      return true;
+    // Check cache first for performance
+    if (this.conversionCheckCache.has(node)) {
+      return this.conversionCheckCache.get(node);
     }
     
-    return false;
+    let result = false;
+    
+    // Check if THIS specific node already has a conversion as next sibling
+    if (node.nextSibling && node.nextSibling.classList && 
+        node.nextSibling.classList.contains('convertili-conversion')) {
+      result = true;
+    }
+    
+    // Also check parent and surrounding area to prevent duplicates
+    if (!result && node.parentNode) {
+      const parent = node.parentNode;
+      const conversions = parent.querySelectorAll('.convertili-conversion');
+      if (conversions.length > 0) {
+        // Check if any conversion is within 2 siblings of current node
+        const siblings = Array.from(parent.childNodes);
+        const nodeIndex = siblings.indexOf(node);
+        for (const conv of conversions) {
+          const convIndex = siblings.indexOf(conv);
+          if (Math.abs(convIndex - nodeIndex) <= 2) {
+            result = true;
+            break;
+          }
+        }
+      }
+    }
+    
+    // Cache result
+    this.conversionCheckCache.set(node, result);
+    return result;
   }
 
   // Create conversion element without immediately inserting it
@@ -425,10 +486,10 @@ class SimpleCurrencyConverter {
     
     this.isDestroyed = true;
     
-    // Clear selector cache cleanup interval
-    if (this._selectorCacheCleanupInterval) {
-      clearInterval(this._selectorCacheCleanupInterval);
-      this._selectorCacheCleanupInterval = null;
+    // Clear selector cache cleanup timeout (updated for adaptive cleanup)
+    if (this._selectorCacheCleanupTimeout) {
+      clearTimeout(this._selectorCacheCleanupTimeout);
+      this._selectorCacheCleanupTimeout = null;
     }
     
     // Clear selector cache
@@ -526,7 +587,8 @@ class SimpleCurrencyConverter {
       waitForChromeAPI();
       
     } catch (error) {
-      this._error('Convertili: Init error:', error);
+      // Enhanced error context (Issue #9)
+      this._error(`Convertili: Init error (hostname: ${this._hostname}):`, error.message || error);
       // Fallback: start conversion anyway
       this.isEnabled = true;
       this.startConversion();
@@ -559,7 +621,8 @@ class SimpleCurrencyConverter {
       const adaptedSettings = this._getSettings();
       this.maxScans = adaptedSettings.maxScans;
     } catch (error) {
-      this._error('Convertili: Error loading settings:', error);
+      // Enhanced error context (Issue #9)
+      this._error(`Convertili: Error loading settings (hostname: ${this._hostname}):`, error.message || error);
       // Fallback to defaults
       this.isEnabled = true;
       this.targetCurrencies = ['EUR', 'USD', 'TND'];
@@ -744,6 +807,11 @@ class SimpleCurrencyConverter {
     }
   }
 
+  /**
+   * Start the price conversion process
+   * Uses adaptive timing based on site complexity and handles React apps
+   * @public
+   */
   startConversion() {
     try {
       // Additional safety check - ensure page is stable
@@ -756,7 +824,7 @@ class SimpleCurrencyConverter {
       this.cleanupDuplicateConversions();
       
       // Special handling for Trendyol's React app
-      if (this._isTrendyol) {
+      if (this.isTrendyol()) {
         this._log('Convertili: Detected Trendyol, setting up React monitoring...');
         
         // Set up React content monitoring first
@@ -864,7 +932,7 @@ class SimpleCurrencyConverter {
           }
           
           // Special check for Trendyol React components
-          if (this._isTrendyol) {
+          if (this.isTrendyol()) {
             if (node.tagName === 'DIV' && (className.includes('price') || className.includes('product'))) {
               return node.querySelector('.discounted, .price-container, .normal-price') !== null;
             }
@@ -887,7 +955,7 @@ class SimpleCurrencyConverter {
         
         // Shorter delay for Trendyol due to React updates, but clamp to a safe range
         const settings = this._getSettings();
-        const rawDelay = this._isTrendyol ?
+        const rawDelay = this.isTrendyol() ?
           (Number(settings.mutationDelay) || 800) / 2 : (Number(settings.mutationDelay) || 800);
         const delay = Math.max(
           SimpleCurrencyConverter.MUTATION_DELAY_MIN, 
@@ -910,7 +978,7 @@ class SimpleCurrencyConverter {
 
   // Special method to handle Trendyol's React content loading
   handleTrendyolReactContent() {
-    if (!this._isTrendyol) return;
+    if (!this.isTrendyol()) return;
     
     this._log('Convertili: Setting up Trendyol React content monitoring...');
     
@@ -1069,9 +1137,6 @@ class SimpleCurrencyConverter {
       // Direct element targeting first (fastest)
       this.scanPriceElements();
       
-      // Handle special Trendyol discount structures
-      this.processTrendyolDiscounts();
-      
       // Handle Sahibinden price structures
       this.processSahibindenPrices();
       
@@ -1083,21 +1148,29 @@ class SimpleCurrencyConverter {
     }
   }
 
+  /**
+   * Perform a quick scan for price elements
+   * Called multiple times with scan count limits to balance performance and coverage
+   * @public
+   */
   performQuickScan() {
     if (!document.body || !this.isEnabled || this.scanCount >= this.maxScans) return;
     this.scanCount++;
     
     // Only scan new price elements for dynamic content
     this.scanPriceElements();
-    // Also check for Trendyol discount elements
-    this.processTrendyolDiscounts();
     // Also check for Sahibinden price elements
     this.processSahibindenPrices();
   }
 
+  /**
+   * Scan DOM for price elements using site-specific selectors
+   * Uses cached queries for performance and processes elements with IntersectionObserver
+   * @private
+   */
   scanPriceElements() {
     // Special handling for Trendyol's exact nested structure first
-    if (this._isTrendyol) {
+    if (this.isTrendyol()) {
   this._log('Convertili: Scanning for Trendyol-specific price structures...');
       
       // Multiple Trendyol price structure patterns
@@ -1141,19 +1214,19 @@ class SimpleCurrencyConverter {
       for (const element of elements) {
         // Skip basket summary elements entirely - let basket-specific handler process them
         const isBasketSummary = element.closest('.summary, .order-total, .summary-item');
-        if (isBasketSummary && this._isTrendyol) {
+        if (isBasketSummary && this.isTrendyol()) {
           this._log(`Convertili: Skipping basket summary element (will be processed by basket handler):`, element.className);
           continue;
         }        const text = element.textContent;
         if (!text || this.shouldSkipTextFast(text)) continue;
         
         // Debug log for Trendyol
-        if (text.includes('TL') && this._isTrendyol) {
+        if (text.includes('TL') && this.isTrendyol()) {
           this._log('Convertili: Found Trendyol price element:', element.className, text.trim());
         }
         
         // Skip Akakce unit prices specifically
-        if (this._isAkakce && element.classList.contains('up_v8')) {
+        if (this.isAkakce() && element.classList.contains('up_v8')) {
           this._log('Convertili: Skipping Akakce unit price (up_v8):', text.trim());
           continue;
         }
@@ -1178,7 +1251,17 @@ class SimpleCurrencyConverter {
               SimpleCurrencyConverter.MAX_PENDING_ELEMENTS_MIN, 
               Math.min(SimpleCurrencyConverter.MAX_PENDING_ELEMENTS_MAX, Number(this.adaptedSettings?.maxNodes) || 500)
             );
-            if (this.pendingElements.size < pendingLimit) {
+            
+            // Eager processing fallback for older browsers (Issue #6)
+            if (this.useEagerProcessing) {
+              // Process immediately instead of waiting for visibility
+              if (this.tlRegex.test(text)) {
+                this.tlRegex.lastIndex = 0;
+                if (this.processElementPrice(element, text)) {
+                  this.processedElements.add(element);
+                }
+              }
+            } else if (this.pendingElements.size < pendingLimit) {
               this.pendingElements.add(element);
               this.intersectionObserver.observe(element);
             } else {
@@ -1301,7 +1384,7 @@ class SimpleCurrencyConverter {
   processElementPrice(element, priceText) {
     try {
       // Additional debug logging for Trendyol
-      if (this._isTrendyol) {
+      if (this.isTrendyol()) {
       this._log('🔍 Convertili: processElementPrice called with:', {
           element: element.className,
           text: priceText.trim(),
@@ -1353,20 +1436,20 @@ class SimpleCurrencyConverter {
       
       const price = this.parsePrice(priceText);
       
-      if (this._isTrendyol) {
+      if (this.isTrendyol()) {
         this._log('Convertili: Parsed price:', price, 'from text:', priceText);
       }
       
       // Enhanced validation for complete prices
       // Allow lower prices (including 3-digit and small values). Only skip non-numeric or non-positive values.
       if (isNaN(price) || price <= 0 || price < 1) {
-        if (this._isTrendyol) {
+        if (this.isTrendyol()) {
           this._log('❌ Convertili: Price validation failed:', price, 'isNaN:', isNaN(price), 'price <= 0:', price <= 0, 'price < 1:', price < 1);
         }
         return false; 
       }
       
-      if (this._isTrendyol) {
+      if (this.isTrendyol()) {
         this._log('✅ Convertili: Price validation passed:', price);
       }
       
@@ -1383,16 +1466,16 @@ class SimpleCurrencyConverter {
       
       // Check for existing conversions before processing
       if (this.hasExistingConversion(element)) {
-        if (this._isAkakce) {
+        if (this.isAkakce()) {
           this._log('Convertili: Skipping - element already has conversion');
         }
-        if (this._isTrendyol) {
+        if (this.isTrendyol()) {
           this._log('⚠️ Convertili: Skipping - element already has conversion');
         }
         return false;
       }
       
-      if (this._isTrendyol) {
+      if (this.isTrendyol()) {
         this._log('✅ Convertili: No existing conversion found, proceeding...');
       }
       
@@ -1406,7 +1489,7 @@ class SimpleCurrencyConverter {
         return convertedAmount.toFixed(2) + ' ' + currency;
       }).filter(Boolean).join(' | '); // Filter out null values
       
-      if (this._isTrendyol) {
+      if (this.isTrendyol()) {
         this._log('💰 Convertili: Conversion calculation:', {
           price: price,
           targetCurrencies: this.targetCurrencies,
@@ -1415,7 +1498,7 @@ class SimpleCurrencyConverter {
         });
       }
       
-      if (this._isTrendyol) {
+      if (this.isTrendyol()) {
         this._log('Convertili: Final conversion:', conversions);
       }
       
@@ -1427,7 +1510,7 @@ class SimpleCurrencyConverter {
       });
       
       // Use batch update system for better performance
-      if (this._isTrendyol) {
+      if (this.isTrendyol()) {
         this._log('🔄 Convertili: Scheduling batch update...');
       }
       this.scheduleBatchUpdate(element, conversions);
@@ -1435,7 +1518,7 @@ class SimpleCurrencyConverter {
       // Track successful conversion
       this.trackConversion();
       
-      if (this._isTrendyol) {
+      if (this.isTrendyol()) {
         this._log('🎉 Convertili: processElementPrice completed successfully!');
       }
       
@@ -1448,8 +1531,8 @@ class SimpleCurrencyConverter {
   }
 
   shouldSkipTextFast(text) {
-    // Fast string-based checks before regex (more efficient)
-    if (text.length < 3 || text.length > 200) return true;
+    // Prevent regex DOS on huge strings - added for security (Issue #2)
+    if (!text || text.length < 3 || text.length > 500) return true;
     
     // Skip unit prices (like "1.512,79 TL/lt") - Akakce specific
     if (text.includes('TL/') || text.includes('₺/') || text.includes('/lt') || 
@@ -1557,7 +1640,7 @@ class SimpleCurrencyConverter {
     // Enhanced processing for the exact Trendyol structure provided by user:
     // <div class="price-wrapper"><div class="price normal-price" data-testid="normal-price"><div class="price-container"><span class="discounted">319 TL</span></div></div></div>
     
-    if (!this._isTrendyol) return;
+    if (!this.isTrendyol()) return;
     
   this._log('Convertili: Processing Trendyol-specific price structures...');
     
@@ -2268,7 +2351,7 @@ class SimpleCurrencyConverter {
 
   parsePrice(priceText) {
     // Debug logging for Trendyol
-    if (this._isTrendyol) {
+    if (this.isTrendyol()) {
       this._log('📊 Convertili: parsePrice input:', priceText);
     }
     
@@ -2279,7 +2362,7 @@ class SimpleCurrencyConverter {
   // Remove currency symbols and stray letters
   cleanText = cleanText.replace(/[₺TLTND\s]/gi, '').trim();
     
-    if (this._isTrendyol) {
+    if (this.isTrendyol()) {
       this._log('📊 Convertili: parsePrice cleaned:', cleanText);
     }
     
@@ -2294,7 +2377,7 @@ class SimpleCurrencyConverter {
       if (afterComma.length <= 2) {
         const integerPart = beforeComma.replace(/\./g, '');
         const result = parseFloat(integerPart + '.' + afterComma);
-        if (this._isTrendyol) {
+        if (this.isTrendyol()) {
           this._log('📊 Convertili: parsePrice result (case 1):', result);
         }
         return result;
@@ -2310,14 +2393,14 @@ class SimpleCurrencyConverter {
       // Fast check: if 2 digits after comma and no dots before, it's decimal
       if (afterComma.length === 2 && beforeComma.length <= 3 && !beforeComma.includes('.')) {
         const result = parseFloat(beforeComma + '.' + afterComma);
-        if (this._isTrendyol) {
+        if (this.isTrendyol()) {
           this._log('📊 Convertili: parsePrice result (case 2a):', result);
         }
         return result;
       } else {
         // Thousands separator
         const result = parseFloat(cleanText.replace(/,/g, ''));
-        if (this._isTrendyol) {
+        if (this.isTrendyol()) {
           this._log('📊 Convertili: parsePrice result (case 2b):', result);
         }
         return result;
@@ -2327,14 +2410,14 @@ class SimpleCurrencyConverter {
     // Case 3: Only dots present (Turkish thousands: 1.999.000)
     if (cleanText.includes('.')) {
       const result = parseFloat(cleanText.replace(/\./g, ''));
-      if (this._isTrendyol) {
+      if (this.isTrendyol()) {
         this._log('📊 Convertili: parsePrice result (case 3):', result);
       }
       return result;
     }
     
     const result = parseFloat(cleanText);
-    if (this._isTrendyol) {
+    if (this.isTrendyol()) {
       this._log('📊 Convertili: parsePrice result (final):', result);
     }
     return result;
@@ -2354,6 +2437,13 @@ class SimpleCurrencyConverter {
   }
 
   // Quick Copy/Share Feature - Copy converted prices to clipboard
+  /**
+   * Copy converted prices to clipboard with visual feedback
+   * Uses modern Clipboard API with fallback for older browsers
+   * @param {string} conversions - The conversion text to copy
+   * @param {HTMLElement} element - The element that triggered the copy (for visual feedback)
+   * @public
+   */
   async copyToClipboard(conversions, element) {
     try {
       // Clean up the conversions text (remove parentheses)
@@ -2391,22 +2481,43 @@ class SimpleCurrencyConverter {
     }
   }
 
-  // Show visual feedback when copying
+  // Show visual feedback when copying (Enhanced with tooltip - Issue #12)
   showCopyFeedback(element, message) {
     // Add copied class for animation
     element.classList.add('copied');
     
+    // Create tooltip element
+    const tooltip = document.createElement('div');
+    tooltip.className = 'convertili-tooltip';
+    tooltip.textContent = message === 'Copied!' ? '✓ Copied!' : message;
+    tooltip.setAttribute('role', 'status');
+    tooltip.setAttribute('aria-live', 'polite');
+    
+    document.body.appendChild(tooltip);
+    
+    // Position tooltip above the element
+    try {
+      const rect = element.getBoundingClientRect();
+      tooltip.style.position = 'fixed';
+      tooltip.style.left = `${rect.left + rect.width / 2}px`;
+      tooltip.style.top = `${rect.top - 35}px`;
+      tooltip.style.zIndex = '999999';
+    } catch (e) {
+      // Fallback positioning if getBoundingClientRect fails
+      tooltip.style.position = 'fixed';
+      tooltip.style.left = '50%';
+      tooltip.style.top = '20px';
+    }
+    
     // Store original text
     const originalText = element.textContent;
-    
-    // Show feedback message
-    element.textContent = message;
     
     // Reset after animation
     this.safeSetTimeout(() => {
       element.classList.remove('copied');
       element.textContent = originalText;
-    }, SimpleCurrencyConverter.COPY_FEEDBACK_DURATION_MS);
+      tooltip.remove();
+    }, 1000);
   }
 
   async fetchRatesAsync() {
@@ -2466,7 +2577,8 @@ class SimpleCurrencyConverter {
       }
 
       // After retries, if we didn't return with live rates, try cached storage before fallback
-      this._warn('Convertili: Rate fetch failed after retries:', lastFetchError && (lastFetchError.message || lastFetchError));
+      // Enhanced error context (Issue #9)
+      this._warn(`Convertili: Rate fetch failed after ${SimpleCurrencyConverter.FETCH_RETRY_ATTEMPTS} retries:`, lastFetchError && (lastFetchError.message || lastFetchError));
       try {
         if (chrome && chrome.storage && chrome.storage.local && chrome.storage.local.get) {
           const stored = await chrome.storage.local.get(['convertili_rates', 'convertili_cache_time']);

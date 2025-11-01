@@ -4,7 +4,11 @@
   "description": "Chrome extension that converts Turkish Lira prices to EUR, USD, and TND on Turkish e-commerce websites",
   "scripts": {
     "test": "node test/price_parse_test.js",
+    "test:integration": "node test/integration_test.js",
+    "test:all": "npm test && npm run test:integration",
     "test:watch": "nodemon --watch dist/content.js --watch test/ --exec npm test",
+    "build": "node build.js",
+    "build:dev": "echo 'Development build - no minification'",
     "lint": "node -c dist/content.js && node -c dist/popup.js && node -c dist/background.js",
     "stats": "wc -l dist/*.js dist/*.html dist/*.css dist/manifest.json"
   },
@@ -22,5 +26,10 @@
   ],
   "author": "zolixar",
   "license": "MIT",
-  "devDependencies": {}
+  "devDependencies": {
+    "terser": "^5.19.0"
+  },
+  "optionalDependencies": {
+    "puppeteer": "^21.0.0"
+  }
 }
