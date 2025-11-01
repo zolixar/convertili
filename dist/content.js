@@ -1176,14 +1176,22 @@ class SimpleCurrencyConverter {
       
       // Trendyol-specific patterns target the most specific price elements
       const trendyolPatterns = [
-        // Target only the innermost price text spans to avoid duplicates
+        // Product page prices - target only the innermost price text spans to avoid duplicates
         '.price-wrapper .price-container span.discounted',
         '.price-wrapper .price-container span.original',
         '[data-testid="normal-price"] .price-container span',
-        // Fallback for other Trendyol structures
         '.price-wrapper span.discounted:not(.convertili-processed)',
+        
+        // Basket page prices - specific selectors for basket summary
         '.basket-product-price-text',
-        '.ty-plus-price-value'
+        '.summary-item .price',
+        '.order-total .price',
+        '[data-testid="basket-summary-subtotal-value"]',
+        '[data-testid="basket-summary-cargo-value"]',
+        
+        // Other Trendyol structures
+        '.ty-plus-price-value',
+        '.seller-store-product-card-price'
       ];
       
       trendyolPatterns.forEach((pattern, index) => {
