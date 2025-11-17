@@ -1189,6 +1189,10 @@ class SimpleCurrencyConverter {
         '[data-testid="basket-summary-subtotal-value"]',
         '[data-testid="basket-summary-cargo-value"]',
         
+        // Orders page prices - past orders summary
+        '.order-amount-info-section .payment-info .price',
+        '.order-item-info-section .payment-info .price',
+        
         // Other Trendyol structures
         '.ty-plus-price-value',
         '.seller-store-product-card-price'
