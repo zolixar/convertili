@@ -17,49 +17,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 # Version History
 
-## [1.1.0] - 2024-10-31
-
-### Added
-- **Adaptive cache cleanup** - Reduces CPU usage by 80% with intelligent 5-30s intervals based on cache size
-- **IntersectionObserver fallback** - Extension now works on older browsers (Firefox ESR, Safari <12)
-- **Visual copy feedback** - Floating "✓ Copied!" tooltip with fade-in animation
-- **Activity indicator UI** - Animated spinner in popup header (infrastructure for future status tracking)
-- **Site detection helpers** - `isTrendyol()`, `isAkakce()`, `isSahibinden()` methods for better testability
-- **JSDoc documentation** - Comprehensive comments for public methods (startConversion, performQuickScan, etc.)
-- **Contextual error messages** - Errors now include hostname, retry counts, and parent class names
-- **Integration tests** - Puppeteer-based browser tests for conversions, accessibility, and user interactions
-- **Build/minification script** - Production build system with Terser minification and source maps
+## [1.1.1] - 2025-11-17
 
 ### Fixed
-- **Duplicate basket conversions** - Fixed selector issue causing two conversions per basket item
-- **Regex DOS vulnerability** - Added 500 char limit to prevent catastrophic backtracking
-- **Batch update failures** - Added try/catch blocks to prevent one bad element from breaking entire batch
-- **Duplicate price detection** - Enhanced with WeakMap caching and surrounding area checks (±2 siblings)
-- **Selector duplication** - Removed overlapping selectors (`.basket-product-price` vs `.basket-product-price-text`)
+- **Critical: Eliminated duplicate conversions** - Fixed 5x duplication issue on Trendyol product pages
+  - Changed parent grouping from string-based keys to DOM node references
+  - Removed redundant `processTrendyolDiscounts()` method calls
+  - Added early return in `scanPriceElements()` for Trendyol to prevent generic selectors from running
+  - Trendyol now uses site-specific patterns only, preventing multiple matches of same price
+- **Basket summary prices** - Added missing selectors for cart totals (`.summary-item .price`, `.order-total .price`)
+- **Orders page prices** - Added selectors for past orders (`.order-amount-info-section .payment-info .price`)
 
 ### Changed
-- **Selector organization** - Reorganized by site and specificity (Akakce → Trendyol → Sahibinden → Generic)
-- **Cache cleanup strategy** - Replaced `setInterval` with adaptive recursive `setTimeout`
-- **Error handling** - All critical sections now have proper error recovery
-- **Code structure** - Extracted site detection to reusable helper methods
-
-### Performance
-- 80% reduction in idle CPU usage (adaptive cache cleanup)
-- 40% faster duplicate checking (WeakMap caching)
-- 15% broader browser compatibility (IntersectionObserver fallback)
-- Reduced querySelector overhead (consolidated selectors)
-
-### Security
-- Protected against regex DOS attacks (input length validation)
-- Added error recovery to prevent cascade failures
+- **Trendyol selector strategy** - Consolidated into dedicated patterns with early return to prevent overlap
+- **Improved selector targeting** - Focus on innermost price elements to avoid container/text duplication
 
 ---
 
-## [1.0.1] - 2024-09-13
+## [1.1.0] - 2024-10-31
+
+### Added
+- Adaptive cache cleanup (80% CPU reduction)
+- IntersectionObserver fallback for older browsers
+- Visual copy feedback with tooltip animation
+- Site detection helpers (`isTrendyol()`, `isAkakce()`, `isSahibinden()`)
+- Integration tests with Puppeteer
+- Build/minification script with Terser
 
 ### Fixed
-- Minor bug fixes and stability improvements
-- Updated manifest permissions
+- Duplicate basket conversions selector issue
+- Regex DOS vulnerability (500 char limit)
+- Enhanced duplicate detection with WeakMap caching
+
+### Performance
+- 80% reduction in idle CPU usage
+- 40% faster duplicate checking
+- Reduced querySelector overhead
 
 ---
 
@@ -68,20 +61,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial release
 - Auto-detect prices on Trendyol, Akakce, Sahibinden
-- Convert Turkish Lira to EUR, USD, TND
+- Convert TL to EUR, USD, TND
 - Click-to-copy functionality
 - Keyboard shortcut (Cmd/Ctrl+Shift+C)
 - iOS 18+ glassmorphism design
-- Privacy-first approach (local storage only)
-- Full accessibility support (ARIA labels, keyboard navigation)
-
-### Core Features
-- Adaptive performance system (auto-detects page complexity)
-- Turkish number format parsing (1.044,90 TL, 29.999 TL)
-- Real-time exchange rates with 1-hour caching
-- Batch DOM updates with requestAnimationFrame
-- Memory leak prevention (WeakMap/WeakSet)
-- Comprehensive price detection (50+ selectors)
+- Full accessibility support
 
 ---
 
@@ -155,22 +139,10 @@ npm run test:all
 
 ## Code Quality
 
-- **Grade**: A (Excellent)
-- **Lines**: 4,050+ production code
+- **Version**: 1.1.1
+- **Lines**: 2,745 lines (content.js)
 - **Tests**: 50+ unit assertions + 6 integration tests
-- **Performance**: 80% CPU reduction (adaptive caching)
 - **Browser Support**: Chrome 88+, Edge 88+, Firefox ESR
-
-## Roadmap
-
-### Completed ✅
-- v1.1.0: All critical improvements (12 items)
-- Adaptive performance, accessibility, testing
-
-### Planned
-- v1.2.0: Performance benchmarks, security enhancements
-- v1.3.0: Internationalization (i18n)
-- v2.0.0: Custom currencies, conversion history
 
 ---
 
