@@ -1137,9 +1137,6 @@ class SimpleCurrencyConverter {
       // Direct element targeting first (fastest)
       this.scanPriceElements();
       
-      // Handle Sahibinden price structures
-      this.processSahibindenPrices();
-      
       // Then general text scan (limited)
       this.scanTextNodes();
       
@@ -1159,8 +1156,6 @@ class SimpleCurrencyConverter {
     
     // Only scan new price elements for dynamic content
     this.scanPriceElements();
-    // Also check for Sahibinden price elements
-    this.processSahibindenPrices();
   }
 
   /**
@@ -1218,6 +1213,48 @@ class SimpleCurrencyConverter {
       });
       
       // Return early - don't run generic selectors for Trendyol
+      return;
+    }
+    
+    // Special handling for Sahibinden - use specific patterns and return early
+    if (this.isSahibinden()) {
+      this._log('Convertili: Using Sahibinden-specific price patterns (skipping generic selectors)');
+      
+      // Sahibinden-specific patterns
+      const sahibindenPatterns = [
+        // Search results table prices
+        '.searchResultsPriceValue .classified-price-container span',
+        '.searchResultsPriceValue span',
+        
+        // Classified listing pages
+        '.classified-price-wrapper',
+        '.classified-price-container span',
+        
+        // Favorites page
+        '.favorite-feature-price-position',
+        '.has-price-history-mobile-default'
+      ];
+      
+      sahibindenPatterns.forEach((pattern, index) => {
+        const elements = this._cachedQuery(pattern, 500);
+        this._log(`Convertili: Sahibinden pattern ${index + 1} (${pattern}) found:`, elements.length);
+        
+        elements.forEach(element => {
+          if (this.processedElements.has(element)) return;
+          
+          const text = element.textContent?.trim();
+          
+          if (text && text.includes('TL')) {
+            this._log(`Convertili: Processing Sahibinden price:`, text);
+            if (this.processElementPrice(element, text)) {
+              this.processedElements.add(element);
+              element.classList.add('convertili-processed');
+            }
+          }
+        });
+      });
+      
+      // Return early - don't run generic selectors for Sahibinden
       return;
     }
     
