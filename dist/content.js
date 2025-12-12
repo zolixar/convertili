@@ -136,7 +136,7 @@ class SimpleCurrencyConverter {
     ];
     
     // Debug flag - set true during development to enable verbose logs
-    this.debug = false;
+    this.debug = true;
     // Lightweight logging wrapper to avoid composing log args in production
     this._log = (...args) => {
       try {
@@ -1177,6 +1177,11 @@ class SimpleCurrencyConverter {
         '.price-wrapper .price-container span.original',
         '[data-testid="normal-price"] .price-container span',
         '.price-wrapper span.discounted:not(.convertili-processed)',
+        
+        // Campaign prices (basket discount banners)
+        '.campaign-price-content .new-price',
+        '.campaign-price-content .old-price',
+        '.campaign-price-wrapper .new-price',
         
         // Basket page prices - specific selectors for basket summary
         '.basket-product-price-text',
