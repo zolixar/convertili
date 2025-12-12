@@ -119,6 +119,7 @@ class SimpleCurrencyConverter {
       '.ty-plus-price-discounted-price, .ty-plus-price-original-price', // Plus pricing
       '.basket-price-original span, .basket-price-discounted span, .basket-price-display span', // In-cart promos
       '.current-price-current, .current-price-price-wrapper .current-price-current, .current-price__current', // Current price (all variants)
+      '.campaign-price-content .new-price, .campaign-price-content .old-price, .campaign-price-wrapper .new-price', // Campaign prices (basket discount)
       '.discounted, .price-container, .normal-price', // General containers
       '.price-view span.discounted, .price-view span.original, .price-view span', // Price view component
       
