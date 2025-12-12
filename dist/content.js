@@ -136,7 +136,7 @@ class SimpleCurrencyConverter {
     ];
     
     // Debug flag - set true during development to enable verbose logs
-    this.debug = true;
+    this.debug = false;
     // Lightweight logging wrapper to avoid composing log args in production
     this._log = (...args) => {
       try {
