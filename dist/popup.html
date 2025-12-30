@@ -1,19 +1,19 @@
 <!DOCTYPE html>
-<html style="overflow: hidden; width: 400px; min-height: 550px;">
+<html style="overflow: hidden; width: 380px; min-height: 520px;">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=400, height=550, user-scalable=no">
+  <meta name="viewport" content="width=380, height=520, user-scalable=no">
   <title>Convertili - Simple Currency Converter</title>
   <style>
     html, body {
       overflow: hidden !important;
       margin: 0 !important;
       padding: 0 !important;
-      width: 400px !important;
-      min-width: 400px !important;
-      max-width: 400px !important;
-      min-height: 550px !important;
-      height: 550px !important;
+      width: 380px !important;
+      min-width: 380px !important;
+      max-width: 380px !important;
+      min-height: 520px !important;
+      height: auto !important;
     }
     * {
       box-sizing: border-box;
@@ -103,13 +103,12 @@
     /* Header Glass Component */
     .header {
       text-align: center;
-      padding: 20px 20px 18px 20px;
+      padding: 16px 20px;
       background: rgba(30, 30, 30, 0.7);
       backdrop-filter: blur(20px) saturate(120%);
       -webkit-backdrop-filter: blur(20px) saturate(120%);
       border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      margin-bottom: 0;
+      margin-bottom: 16px;
       position: relative;
       overflow: hidden;
       display: flex;
@@ -121,10 +120,10 @@
     .header h1 {
       margin: 0;
       color: #FFFFFF;
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 700;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-      letter-spacing: -0.5px;
+      letter-spacing: -0.3px;
       position: relative;
       z-index: 1;
       flex: 1;
@@ -144,34 +143,38 @@
       pointer-events: none;
     }
     
+    /* Main content wrapper */
+    .content {
+      padding: 0 16px 20px 16px;
+    }
+    
     /* Glass Section Components */
     .section {
-      margin: 12px 14px;
+      margin: 0 0 14px 0;
       background: rgba(40, 40, 40, 0.6);
       backdrop-filter: blur(20px) saturate(120%);
       -webkit-backdrop-filter: blur(20px) saturate(120%);
-      padding: 13px;
-      border-radius: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
       box-shadow: 
-        0 8px 32px rgba(0, 0, 0, 0.4),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        0 6px 24px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
       position: relative;
       overflow: hidden;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     }
     
     .section:last-child {
-      margin-bottom: 14px;
+      margin-bottom: 0;
     }
     
     .section:hover {
-      background: rgba(50, 50, 50, 0.7);
-      border-color: rgba(255, 255, 255, 0.25);
+      background: rgba(48, 48, 48, 0.65);
+      border-color: rgba(255, 255, 255, 0.18);
       box-shadow: 
-        0 12px 40px rgba(0, 0, 0, 0.5),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15);
-      transform: translateY(-2px);
+        0 8px 28px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
     
     /* Toggle Row */
@@ -251,9 +254,9 @@
     
     /* Section Headers */
     .section h3 {
-      margin: 0 0 12px 0;
+      margin: 0 0 10px 0;
       color: #FFFFFF;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
@@ -262,23 +265,24 @@
     .currency-checkboxes {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
-      gap: 10px;
-      margin: 12px 0;
+      gap: 8px;
+      margin: 8px 0 4px 0;
     }
     .currency-option {
       display: flex;
       align-items: center;
+      justify-content: center;
       cursor: pointer;
-      padding: 12px 16px;
-      border-radius: 16px;
+      padding: 10px 12px;
+      border-radius: 12px;
       background-color: rgba(60, 60, 60, 0.5);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
       box-shadow: 
-        0 4px 12px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        0 3px 10px rgba(0, 0, 0, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
       position: relative;
       overflow: hidden;
     }
@@ -310,14 +314,16 @@
       left: 100%;
     }
     .currency-option input {
-      margin-right: 10px;
+      margin-right: 6px;
       accent-color: #b0b0b0;
+      width: 14px;
+      height: 14px;
     }
     .currency-option span {
       color: #FFFFFF;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 500;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
     }
     
     /* Warning Message */
@@ -342,34 +348,32 @@
     /* Exchange Rates */
     .exchange-rates {
       font-size: 13px;
-      margin-bottom: 0px;
+      margin: 0;
     }
     .rate-item {
       display: flex;
       justify-content: space-between;
-      padding: 12px 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 10px 14px;
       color: #FFFFFF;
       background: rgba(50, 50, 50, 0.5);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border-radius: 12px;
-      margin-bottom: 6px;
-      transition: all 0.3s ease;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      border-radius: 10px;
+      margin-bottom: 5px;
+      transition: all 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
     }
     
     .rate-item:last-child {
-      border-bottom: none;
       margin-bottom: 0;
     }
     
     .rate-item:hover {
       background: rgba(70, 70, 70, 0.6);
-      transform: translateX(4px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateX(2px);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      border-color: rgba(255, 255, 255, 0.2);
     }
     
     .rate-item span:first-child {
@@ -389,7 +393,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
     
     .refresh-button {
@@ -432,8 +436,9 @@
       font-size: 11px;
       color: rgba(200, 200, 200, 0.9);
       text-align: center;
-      margin-top: 8px;
-      margin-bottom: 5px;
+      margin-top: 10px;
+      margin-bottom: 0;
+      padding-bottom: 2px;
       opacity: 0.9;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
@@ -558,6 +563,7 @@
     <span id="toggle-description" class="sr-only">Enable or disable automatic currency conversion on Turkish e-commerce sites</span>
   </div>
 
+  <div class="content">
   <div class="section">
     <h3>Target Currencies</h3>
     <div class="currency-checkboxes" role="group" aria-labelledby="currency-section">
@@ -599,6 +605,7 @@
       </div>
     </div>
     <div id="lastUpdated" class="last-updated" aria-live="polite">Loading rates...</div>
+  </div>
   </div>
 
   <!-- Status notification system -->
