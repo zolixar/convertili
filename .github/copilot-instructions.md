@@ -1,83 +1,82 @@
-# Convertili - Advanced Chrome Extension Development Guide
+# Convertili - Chrome Extension Development Guide
 
 ## Project Overview
 
-Convertili is a **Chrome Manifest V3 extension** that converts Turkish Lira (TL) prices to EUR/USD/TND on Turkish e-commerce sites (Trendyol, Akakce, Sahibinden). Built for performance with sophisticated price detection, adaptive optimization, accessibility features, and minimal DOM impact.
+Convertili is a **Chrome Manifest V3 extension** that converts Turkish Lira (TL) prices to EUR/USD/TND on Turkish e-commerce sites (Trendyol, Akakce, Sahibinden). Built for simplicity and performance with efficient price detection and minimal DOM impact.
 
 ## Architecture & Core Components
 
-- **`dist/manifest.json`**: Manifest V3 config with content scripts, permissions, accessibility descriptions, and keyboard shortcuts
-- **`dist/content.js`**: Advanced price conversion engine with adaptive performance, memory leak prevention, and accessibility support
-- **`dist/popup.html/js`**: iOS-style settings UI with glassmorphism design, status notifications, and full accessibility
-- **`dist/background.js`**: Service worker with keyboard shortcuts, badge notifications, and storage management
-- **`dist/styles.css`**: CSS styling for conversion overlays with glassmorphism effects and accessibility enhancements
+- **`dist/manifest.json`**: Manifest V3 config with content scripts, permissions, and keyboard shortcuts
+- **`dist/content.js`**: Simplified price conversion engine (~460 lines)
+- **`dist/popup.html/js`**: iOS-style settings UI with glassmorphism design
+- **`dist/background.js`**: Service worker with keyboard shortcuts and storage management
+- **`dist/styles.css`**: CSS styling for conversion overlays
 
 ## Key Development Patterns
 
-### Unified Logging System
-- **Debug-gated logging**: `this._log(message, ...args)` - Only logs when `this.debug = true`
-- **Always-on warnings**: `this._warn(message, ...args)` - Logs with [WARN] prefix
-- **Always-on errors**: `this._error(message, ...args)` - Logs with [ERROR] prefix
-- **Prefix consistency**: All logs prefixed with "Convertili: " for easy filtering
-- **Usage pattern**: Never use `console.log` directly - always use wrappers for consistent control
+### Simple Logging
+```javascript
+log(...args) { if (this.debug) console.log('Convertili:', ...args); }
+```
 
-### Static Configuration Constants
-19 centralized constants define all magic numbers and thresholds:
-- **Caching**: `CACHE_TTL_MS` (3600000), `SELECTOR_CACHE_TTL_MS` (60000), `SELECTOR_CLEANUP_INTERVAL_BASE_MS` (5000), `SELECTOR_CLEANUP_INTERVAL_MAX_MS` (30000)
-- **Performance**: `MUTATION_DELAY_MIN/MAX` (300/800ms), `MAX_PENDING_CONVERSIONS` (10)
-- **Network**: `API_TIMEOUT_MS` (3000), `MAX_RETRY_ATTEMPTS` (3), `RETRY_BACKOFF_MS` (1000)
-- **Price validation**: `MIN_PRICE_TL` (50), `MIN_PRICE_TND` (1), `MAX_SCAN_PER_PAGE` (3)
-- **DOM limits**: `MAX_NODES_TO_PROCESS` (800), `SCROLL_THROTTLE_MS` (200)
-- **Cleanup**: `CLEANUP_DEBOUNCE_MS` (5000), `CONVERSION_CLICK_COOLDOWN_MS` (300)
-- **Notifications**: `TOAST_DURATION_MS` (2000), `VISIBLE_THRESHOLD` (0.1)
-
-### Adaptive Performance System
-- **Site profiling**: Automatic detection of page complexity (low/medium/high)
-- **Dynamic settings**: Adaptive delays, scan limits, and node processing based on site characteristics
-- **Smart initialization**: Conservative timing with multiple readyState checks
-- **Memory management**: Comprehensive cleanup system with timer tracking and observer disconnection
+### Configuration Constants
+```javascript
+static RATE_CACHE_MS = 3600000;  // 1 hour cache
+static MUTATION_DELAY = 400;     // Debounce for mutations
+static MAX_SCANS = 4;            // Limit scans per page
+```
 
 ### Price Detection Strategy
-- **Site-specific selectors**: Targeted CSS selectors for each e-commerce platform:
-  - Akakce: `.pt_v8`, `.pb_v8`, `.up_v8` classes
-  - Trendyol: `.ty-plus-price-*`, `.discounted`, `.lowest-price` structures
-  - Sahibinden: `.classified-price-wrapper`, `.searchResultsPriceValue`, `.favorite-feature-price-position`
-- **Turkish number parsing**: Advanced parsing for formats like `1.044,90 TL`, `29.999 TL`, `123,45 TL`
-- **Performance limits**: Adaptive max scans per page, WeakSet for processed elements, optimized TreeWalker
+- **Site-specific selectors**: Targeted CSS selectors per platform
+- **Single `scan()` method**: Unified scanning logic
+- **WeakSet tracking**: Simple `processedElements` WeakSet prevents duplicates
+- **Turkish number parsing**: Handles `1.044,90 TL`, `29.999 TL`, `123,45 TL`
 
-### Advanced Features
-- **Click-to-copy**: Interactive conversions with clipboard API and visual tooltip feedback ("✓ Copied!")
-- **Visual feedback**: Floating tooltip with fade-in animation for copy actions
-- **Activity indicator**: Animated spinner in popup header (infrastructure ready)
-- **Accessibility**: Full ARIA support, keyboard navigation, screen reader compatibility
-- **Site detection helpers**: Reusable methods (`isTrendyol()`, `isAkakce()`, `isSahibinden()`)
-- **Analytics tracking**: Usage statistics with privacy-first local storage
-
-### DOM Manipulation Approach
+### Site-Specific Selectors
 ```javascript
-// Pattern: Accessibility-aware insertion with comprehensive duplicate prevention
-const conversionSpan = document.createElement('div');
-conversionSpan.className = 'convertili-conversion';
-conversionSpan.setAttribute('role', 'complementary');
-conversionSpan.setAttribute('aria-label', `Converted prices: ${conversions}`);
-// Enhanced insertion with surrounding area checks
+// Trendyol
+'.price-container span.discounted', '.basket-product-price-text', '.summary-item .price'
+
+// Akakce
+'.pt_v8', '.pb_v8'
+
+// Sahibinden  
+'.classified-price-wrapper', '.searchResultsPriceValue span'
+```
+
+### Features
+- **Click-to-copy**: Clipboard API with visual "✓ Copied!" feedback
+- **Accessibility**: ARIA labels on conversion elements
+- **Site detection**: `isTrendyol()`, `isAkakce()`, `isSahibinden()` helpers
+
+### DOM Manipulation
+```javascript
+// Simple insertion after price element
+const span = document.createElement('div');
+span.className = 'convertili-conversion';
+span.textContent = `(${conversions})`;
+span.setAttribute('role', 'complementary');
+parent.insertBefore(span, el.nextSibling);
 ```
 
 ### Storage & Caching
-- **Settings**: `chrome.storage.sync` for user preferences (enabled state, currencies)
-- **Rates**: `chrome.storage.local` with 1-hour cache, automatic refresh with fallback
-- **Analytics**: Privacy-first usage tracking (conversions, copies, sites visited)
-- **Memory cleanup**: Automatic timer tracking and observer disconnection
-- **Selector cache**: TTL-based caching (60s) for frequently used DOM selectors
+- **Settings**: `chrome.storage.sync` for user preferences
+- **Rates**: `chrome.storage.local` with 1-hour cache
 
-### Content Script Performance
-- **Adaptive initialization**: Dynamic delays based on site complexity detection
-- **Smart mutation observer**: Limited to relevant DOM changes with cleanup tracking
-- **Regex pre-compilation**: Cached compiled patterns as instance variables
-- **Advanced skip patterns**: Comprehensive filtering for ratings, reviews, non-price numbers
-- **Memory leak prevention**: Full cleanup system with timer management, WeakMap/WeakSet usage
-- **Intersection Observer**: Lazy loading for off-screen conversions (battery-friendly) with fallback for older browsers
-- **Batch DOM updates**: requestAnimationFrame for smooth, grouped updates with error recovery
+### Content Script Flow
+1. **Init**: Load settings and exchange rates
+2. **Start**: Initial scan + setup mutation observer  
+3. **Scan**: Query site-specific selectors, process prices
+4. **Process**: Parse price, check duplicates, insert conversion
+5. **Cleanup**: Disconnect observer on page unload
+- **Exponential backoff**: Network retry with increasing delays (1s → 2s → 4s)
+- **Adaptive cache cleanup**: Intelligent 5-30s intervals reduce CPU usage by 80%
+- **Enhanced duplicate detection**: WeakMap caching with surrounding area checks (±2 siblings)
+
+## Site-Specific Implementations
+
+### Trendyol Discount Structure
+```javascript
 - **Exponential backoff**: Network retry with increasing delays (1s → 2s → 4s)
 - **Adaptive cache cleanup**: Intelligent 5-30s intervals reduce CPU usage by 80%
 - **Enhanced duplicate detection**: WeakMap caching with surrounding area checks (±2 siblings)

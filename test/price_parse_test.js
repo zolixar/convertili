@@ -40,38 +40,6 @@ function assertAlmostEqual(actual, expected, tolerance = 0.01, message) {
   );
 }
 
-// Emulate the parsePrice normalization and parsing from dist/content.js
-  let cleanText = priceText.replace(/<[^>]*>/g, '').trim();
-  cleanText = cleanText.replace(/[\u00A0\u202F\u2007\u2009]/g, ' ');
-  cleanText = cleanText.replace(/[₺TLTND\s]/gi, '').trim();
-
-  // Case 1: mixed dots and commas
-  if (cleanText.includes('.') && cleanText.includes(',')) {
-    const commaIndex = cleanText.lastIndexOf(',');
-    const beforeComma = cleanText.substring(0, commaIndex);
-    const afterComma = cleanText.substring(commaIndex + 1);
-    if (afterComma.length <= 2) {
-      const integerPart = beforeComma.replace(/\./g, '');
-      const result = parseFloat(integerPart + '.' + afterComma);
-      return result;
-    }
-  }
-
-  if (cleanText.includes(',')) {
-    const commaIndex = cleanText.indexOf(',');
-    const beforeComma = cleanText.substring(0, commaIndex);
-    const afterComma = cleanText.substring(commaIndex + 1);
-    if (afterComma.length === 2 && beforeComma.length <= 3 && !beforeComma.includes('.')) {
-      return parseFloat(beforeComma + '.' + afterComma);
-    } else {
-      return parseFloat(cleanText.replace(/,/g, ''));
-    }
-  }
-
-  if (cleanText.includes('.')) {
-    return parseFloat(cleanText.replace(/\./g, ''));
-  }
-
 function normalizeAndParsePrice(priceText) {
   // Emulate the parsePrice normalization and parsing from dist/content.js
   let cleanText = priceText.replace(/<[^>]*>/g, '').trim();

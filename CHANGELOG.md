@@ -17,6 +17,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 # Version History
 
+## [2.0.0] - 2025-12-30
+
+### Major Code Simplification
+- **83% code reduction**: Simplified content.js from 2,787 lines to 464 lines
+- **Removed custom selector caching**: Browsers already optimize querySelectorAll
+- **Consolidated 6 scanning methods into 1**: Single unified `scan()` method
+- **Simplified duplicate prevention**: Single WeakSet + adjacent sibling check
+- **Removed batch update system**: Direct insertion is simpler and prevents duplicates
+- **Removed adaptive performance profiling**: Consistent settings for all sites
+- **Simplified logging**: Single `log()` method instead of 3 wrapper methods
+
+### Fixed
+- **Duplicate conversions bug**: Simplified insertion logic eliminates root cause
+- **Test file syntax error**: Removed orphaned code block in price_parse_test.js
+
+### Removed (Simplification)
+- Custom selector cache with TTL and cleanup intervals
+- Batch update queue and requestAnimationFrame batching
+- Adaptive site profiling (low/medium/high complexity)
+- IntersectionObserver for lazy processing (not needed with efficient selectors)
+- Over-engineered logging wrappers with try-catch
+- Unused methods: `createConversionDisplay()`, `scanSpecificElements()`, etc.
+
+### Maintained
+- All price parsing logic (36 tests passing)
+- Site-specific selectors for Trendyol, Akakce, Sahibinden
+- Click-to-copy functionality
+- Exchange rate caching
+- Settings sync via Chrome storage
+- Accessibility attributes (ARIA labels)
+- Mutation observer for dynamic content
+
+---
+
 ## [1.1.1] - 2025-11-17
 
 ### Fixed
