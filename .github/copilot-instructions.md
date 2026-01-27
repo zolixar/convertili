@@ -36,6 +36,7 @@ static MAX_SCANS = 4;            // Limit scans per page
 ```javascript
 // Trendyol
 '.price-container span.discounted', '.basket-product-price-text', '.summary-item .price'
+'.ty-plus-price-discounted-price', '.ty-plus-price-original-price' // TY Plus pricing
 
 // Akakce
 '.pt_v8', '.pb_v8'

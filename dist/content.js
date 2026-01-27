@@ -165,6 +165,12 @@ class SimpleCurrencyConverter {
         '.discounted:not(.convertili-processed)',
         '.normal-price .price-container span',
         '[data-testid="normal-price"] .price-container span',
+        // TY Plus prices (Trendyol Plus special pricing)
+        '.ty-plus-price-discounted-price',
+        '.ty-plus-price-original-price',
+        '[data-testid="ty-plus-price"] .ty-plus-price-discounted-price',
+        '[data-testid="ty-plus-price"] .ty-plus-price-original-price',
+        '.ty-plus-price-content .ty-plus-price-discounted-price',
         // Basket prices
         '.basket-product-price-text',
         '.summary-item .price-container .price',
