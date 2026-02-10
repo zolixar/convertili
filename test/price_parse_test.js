@@ -269,6 +269,41 @@ test('Handle decimal-only price (0,50)', () => {
   assertAlmostEqual(normalizeAndParsePrice('0,50 TL'), 0.50);
 });
 
+// Test Suite 5: Multi-price container detection
+console.log(`\n${colors.yellow}Multi-Price Container Tests:${colors.reset}`);
+
+test('Detect multi-price text (concatenated selling + discount)', () => {
+  const text = '112,84 TL119,30 TL';
+  const tlMatches = text.match(/(?:TL|₺)/gi);
+  assertEquals(tlMatches.length > 1, true); // Should be rejected
+});
+
+test('Detect multi-price text with spaces', () => {
+  const text = '112,84 TL 119,30 TL';
+  const tlMatches = text.match(/(?:TL|₺)/gi);
+  assertEquals(tlMatches.length > 1, true);
+});
+
+test('Single price passes multi-price check', () => {
+  const text = '112,84 TL';
+  const tlMatches = text.match(/(?:TL|₺)/gi);
+  assertEquals(tlMatches.length === 1, true);
+});
+
+test('Single price with lira symbol passes check', () => {
+  const text = '112,84 ₺';
+  const tlMatches = text.match(/(?:TL|₺)/gi);
+  assertEquals(tlMatches.length === 1, true);
+});
+
+test('Concatenated prices parse to absurd number (the bug)', () => {
+  // This demonstrates the bug: "112,84 TL119,30 TL" with TL stripped 
+  // becomes "112,84119,30" = 1128411930 — a billion instead of 112.84
+  const parsed = normalizeAndParsePrice('112,84 TL119,30 TL');
+  // The parsed value would be wildly wrong (over a billion)
+  assertEquals(parsed > 1000000, true);
+});
+
 // ========== TEST SUMMARY ==========
 
 console.log(`\n${colors.cyan}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${colors.reset}`);

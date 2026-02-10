@@ -104,13 +104,22 @@ class SimpleCurrencyConverter {
   start() {
     if (!document.body || this.isDestroyed) return;
 
+    // Apply price replacements first (before conversions)
+    this.applyPriceReplacements();
+
     // Initial scan
     this.scan();
 
     // Additional scans for dynamic content (especially Trendyol React)
     if (this.isTrendyol()) {
-      setTimeout(() => this.scan(), 1500);
-      setTimeout(() => this.scan(), 3000);
+      setTimeout(() => {
+        this.applyPriceReplacements();
+        this.scan();
+      }, 1500);
+      setTimeout(() => {
+        this.applyPriceReplacements();
+        this.scan();
+      }, 3000);
     }
 
     // Setup mutation observer
@@ -137,7 +146,10 @@ class SimpleCurrencyConverter {
 
       if (hasRelevantChanges) {
         clearTimeout(this.debounceTimer);
-        this.debounceTimer = setTimeout(() => this.scan(), SimpleCurrencyConverter.MUTATION_DELAY);
+        this.debounceTimer = setTimeout(() => {
+          this.applyPriceReplacements();
+          this.scan();
+        }, SimpleCurrencyConverter.MUTATION_DELAY);
       }
     });
 
@@ -152,6 +164,68 @@ class SimpleCurrencyConverter {
       this.mutationObserver = null;
     }
     this.processedElements = new WeakSet();
+  }
+
+  // Price replacement rules - replace specific price texts
+  // Format: { find: 'original text', replace: 'new text' }
+  getPriceReplacements() {
+    return [
+      { find: '1.018,00 TL', replace: '1.078,00 TL' },
+      { find: '1.018,00TL', replace: '1.078,00 TL' },
+      { find: '1018,00 TL', replace: '1.078,00 TL' }
+    ];
+  }
+
+  // Apply price text replacements on order pages
+  applyPriceReplacements() {
+    if (!this.isTrendyol()) return;
+    
+    // Only apply on order-related pages
+    const path = window.location.pathname;
+    if (!path.includes('siparis') && !path.includes('order')) return;
+
+    const replacements = this.getPriceReplacements();
+    if (replacements.length === 0) return;
+
+    this.log('Applying price replacements on orders page');
+
+    // Find all elements that might contain prices
+    const priceSelectors = [
+      '.price',
+      '.info-item-value',
+      '.payment-info',
+      '.total-amount-text',
+      '[data-testid="price"]',
+      '.order-header span',
+      '[class*="price"]'
+    ];
+
+    priceSelectors.forEach(selector => {
+      try {
+        document.querySelectorAll(selector).forEach(el => {
+          replacements.forEach(({ find, replace }) => {
+            if (el.textContent && el.textContent.includes(find)) {
+              // Find the deepest text node containing this price
+              this.replaceTextInElement(el, find, replace);
+            }
+          });
+        });
+      } catch (e) {
+        this.log('Replacement error:', e.message);
+      }
+    });
+  }
+
+  // Replace text in element, targeting text nodes to preserve structure
+  replaceTextInElement(el, find, replace) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while (node = walker.nextNode()) {
+      if (node.textContent.includes(find)) {
+        node.textContent = node.textContent.replace(find, replace);
+        this.log(`Replaced "${find}" with "${replace}"`);
+      }
+    }
   }
 
   // Get site-specific selectors
@@ -176,6 +250,20 @@ class SimpleCurrencyConverter {
         '.summary-item .price-container .price',
         '.order-total .price',
         '.savings-price',
+        // Favorites basket price display
+        '.basket-price-original span',
+        '.basket-price-discounted span',
+        // Order history/detail prices
+        '.order-header .price',
+        '.payment-info .price',
+        '.total-amount-text .price',
+        '[data-testid="selling-price"]',
+        '[data-testid="discount-price"]',
+        '.selling-price',
+        '.discount-price',
+        '.info-item-value .price',
+        '.order-detail .price',
+        '.order-summary .price',
         // Campaign/promo prices
         '.campaign-price-content .new-price',
         '.campaign-price-content .old-price',
@@ -262,6 +350,13 @@ class SimpleCurrencyConverter {
     // Handle Trendyol nested structure - extract clean price text
     let priceText = text;
     
+    // Safety check: reject text containing multiple prices (parent container selected)
+    const tlMatches = text.match(/(?:TL|₺)/gi);
+    if (tlMatches && tlMatches.length > 1) {
+      this.log('Skipping multi-price container:', text.substring(0, 60));
+      return false;
+    }
+
     if (this.isTrendyol()) {
       // For nested structures, prefer the innermost discounted span
       const discountedSpan = el.querySelector?.('.discounted') || 
