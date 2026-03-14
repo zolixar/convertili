@@ -18,8 +18,8 @@
     * {
       box-sizing: border-box;
     }
-    
-    /* Layer 1: Liquid Aurora Background */
+
+    /* ── Layer 1: Liquid Aurora Background ── */
     #liquid-background {
       position: fixed;
       top: 0;
@@ -28,70 +28,64 @@
       height: 100%;
       z-index: -2;
       overflow: hidden;
-      background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%);
+      background: linear-gradient(145deg, #111113 0%, #0a0a0c 50%, #0d0d10 100%);
     }
-    
+
     #liquid-background::before,
     #liquid-background::after {
       content: '';
       position: absolute;
       border-radius: 50%;
       filter: blur(80px);
-      opacity: 0.4;
-      animation: liquidFlow 15s ease-in-out infinite;
+      opacity: 0.45;
+      animation: liquidFlow 18s ease-in-out infinite;
     }
-    
+
     #liquid-background::before {
-      width: 280px;
-      height: 280px;
-      background: radial-gradient(circle, rgba(52, 199, 89, 0.15) 0%, rgba(30, 100, 50, 0.08) 40%, transparent 70%);
-      top: -80px;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(52, 199, 89, 0.18) 0%, rgba(30, 120, 55, 0.06) 50%, transparent 70%);
+      top: -100px;
       left: -80px;
-      animation-delay: 0s;
     }
-    
+
     #liquid-background::after {
-      width: 320px;
-      height: 320px;
-      background: radial-gradient(circle, rgba(88, 86, 214, 0.12) 0%, rgba(60, 60, 120, 0.06) 40%, transparent 70%);
-      bottom: -100px;
+      width: 340px;
+      height: 340px;
+      background: radial-gradient(circle, rgba(88, 86, 214, 0.14) 0%, rgba(60, 60, 140, 0.05) 50%, transparent 70%);
+      bottom: -120px;
       right: -100px;
-      animation-delay: -7s;
+      animation-delay: -8s;
     }
-    
+
     @keyframes liquidFlow {
-      0%, 100% {
-        transform: translate(0, 0) scale(1);
-      }
-      33% {
-        transform: translate(30px, -30px) scale(1.1);
-      }
-      66% {
-        transform: translate(-20px, 20px) scale(0.95);
-      }
+      0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+      33% { transform: translate(35px, -25px) scale(1.08) rotate(3deg); }
+      66% { transform: translate(-25px, 20px) scale(0.96) rotate(-2deg); }
     }
-    
-    /* Layer 2: Glass Pane (Main Container) */
+
+    /* ── Layer 2: Glass Pane (Body) ── */
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
-      background-color: rgba(20, 20, 20, 0.85);
-      backdrop-filter: blur(30px) saturate(120%);
-      -webkit-backdrop-filter: blur(30px) saturate(120%);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      background-color: rgba(18, 18, 22, 0.88);
+      backdrop-filter: blur(40px) saturate(130%);
+      -webkit-backdrop-filter: blur(40px) saturate(130%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 20px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.6),
+        0 1px 0 rgba(255, 255, 255, 0.05) inset;
       color: #FFFFFF;
       position: relative;
       overflow: hidden;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
-    
-    /* Layer 3: Interactive Glare */
+
+    /* ── Layer 3: Interactive Glare ── */
     #glare {
       position: fixed;
-      width: 200px;
-      height: 200px;
-      background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, transparent 70%);
       border-radius: 50%;
       pointer-events: none;
       z-index: 9999;
@@ -99,87 +93,116 @@
       transition: opacity 0.3s ease;
       filter: blur(40px);
     }
-    
-    /* Header Glass Component */
+
+    /* ── Header ── */
     .header {
       text-align: center;
-      padding: 18px 20px;
-      background: linear-gradient(180deg, rgba(40, 40, 40, 0.8) 0%, rgba(25, 25, 25, 0.75) 100%);
-      backdrop-filter: blur(24px) saturate(130%);
-      -webkit-backdrop-filter: blur(24px) saturate(130%);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 20px 20px 18px;
+      background: linear-gradient(180deg,
+        rgba(45, 45, 52, 0.85) 0%,
+        rgba(28, 28, 34, 0.8) 100%);
+      backdrop-filter: blur(30px) saturate(140%);
+      -webkit-backdrop-filter: blur(30px) saturate(140%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       margin-bottom: 16px;
       position: relative;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 
-        0 4px 20px rgba(0, 0, 0, 0.4),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.5),
+        0 1px 0 rgba(255, 255, 255, 0.04) inset,
+        inset 0 -1px 0 rgba(0, 0, 0, 0.3);
     }
-    
-    .header h1 {
-      margin: 0;
-      color: #FFFFFF;
-      font-size: 19px;
-      font-weight: 700;
-      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
-      letter-spacing: 0.2px;
-      position: relative;
-      z-index: 1;
-      flex: 1;
-      text-align: center;
-    }
-    
+
     .header::before {
       content: '';
       position: absolute;
       top: 0;
       left: 0;
       right: 0;
-      height: 50%;
-      background: linear-gradient(180deg, 
-        rgba(255, 255, 255, 0.06) 0%, 
+      height: 45%;
+      background: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.06) 0%,
         transparent 100%);
       pointer-events: none;
     }
-    
-    /* Main content wrapper */
+
+    .header h1 {
+      margin: 0;
+      color: #FFFFFF;
+      font-size: 19px;
+      font-weight: 700;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      letter-spacing: 0.3px;
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      text-align: center;
+    }
+
+    /* ── Content Wrapper ── */
     .content {
       padding: 0 16px 20px 16px;
+      perspective: 800px;
     }
-    
-    /* Glass Section Components */
+
+    /* ── 3D Glass Section Cards ── */
     .section {
-      margin: 0 0 16px 0;
-      background: rgba(38, 38, 38, 0.55);
-      backdrop-filter: blur(20px) saturate(130%);
-      -webkit-backdrop-filter: blur(20px) saturate(130%);
-      padding: 14px 16px;
+      margin: 0 0 14px 0;
+      background: linear-gradient(160deg,
+        rgba(42, 42, 50, 0.65) 0%,
+        rgba(32, 32, 38, 0.55) 100%);
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      padding: 16px 18px;
       border-radius: 18px;
       border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 
-        0 8px 28px rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.35),
+        0 2px 6px rgba(0, 0, 0, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.15);
       position: relative;
       overflow: hidden;
-      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      transform: translateZ(0);
+      transform-style: preserve-3d;
     }
-    
+
+    .section::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 50%;
+      background: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.04) 0%,
+        transparent 100%);
+      pointer-events: none;
+      border-radius: 18px 18px 0 0;
+    }
+
     .section:last-child {
       margin-bottom: 0;
     }
-    
+
     .section:hover {
-      background: rgba(45, 45, 45, 0.6);
-      border-color: rgba(255, 255, 255, 0.15);
-      box-shadow: 
-        0 10px 32px rgba(0, 0, 0, 0.35),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      background: linear-gradient(160deg,
+        rgba(50, 50, 58, 0.7) 0%,
+        rgba(38, 38, 46, 0.6) 100%);
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow:
+        0 12px 40px rgba(0, 0, 0, 0.4),
+        0 4px 12px rgba(0, 0, 0, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.15);
+      transform: translateY(-1px) translateZ(0);
     }
-    
-    /* Toggle Row */
+
+    /* ── Toggle Row ── */
     .toggle-row {
       display: flex;
       justify-content: space-between;
@@ -190,8 +213,8 @@
       font-weight: 500;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     }
-    
-    /* iOS Toggle with Glass Effect */
+
+    /* ── iOS Toggle ── */
     .ios-toggle {
       position: relative;
       display: inline-block;
@@ -206,19 +229,16 @@
     .slider {
       position: absolute;
       cursor: pointer;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(80, 80, 80, 0.6);
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(75, 75, 85, 0.6);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border-radius: 30px;
       transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      box-shadow: 
-        inset 0 2px 8px rgba(0, 0, 0, 0.4),
-        0 2px 8px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.4),
+        0 2px 8px rgba(0, 0, 0, 0.25);
     }
     .slider:before {
       position: absolute;
@@ -227,210 +247,287 @@
       width: 24px;
       left: 3px;
       bottom: 2px;
-      background: linear-gradient(145deg, 
-        #ffffff 0%, 
-        #e8e8e8 100%);
+      background: linear-gradient(155deg, #ffffff 0%, #e4e4e4 100%);
       border-radius: 50%;
       transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 
-        0 3px 10px rgba(0, 0, 0, 0.35),
-        0 1px 3px rgba(0, 0, 0, 0.2);
+      box-shadow:
+        0 3px 8px rgba(0, 0, 0, 0.35),
+        0 1px 2px rgba(0, 0, 0, 0.2),
+        inset 0 -1px 1px rgba(0, 0, 0, 0.06);
     }
     input:checked + .slider {
-      background: linear-gradient(135deg, #34C759 0%, #30B350 100%);
-      border-color: rgba(52, 199, 89, 0.4);
-      box-shadow: 
-        inset 0 2px 4px rgba(0, 0, 0, 0.15),
-        0 2px 12px rgba(52, 199, 89, 0.4);
+      background: linear-gradient(135deg, #34C759 0%, #2DB84E 100%);
+      border-color: rgba(52, 199, 89, 0.45);
+      box-shadow:
+        inset 0 2px 4px rgba(0, 0, 0, 0.12),
+        0 2px 16px rgba(52, 199, 89, 0.45),
+        0 0 24px rgba(52, 199, 89, 0.15);
     }
     input:checked + .slider:before {
       transform: translateX(24px);
-      background: linear-gradient(145deg, 
-        #ffffff 0%, 
-        #f8f8f8 100%);
-      box-shadow: 
-        0 3px 12px rgba(0, 0, 0, 0.25),
-        0 1px 3px rgba(0, 0, 0, 0.15);
+      background: linear-gradient(155deg, #ffffff 0%, #f6f6f6 100%);
+      box-shadow:
+        0 3px 10px rgba(0, 0, 0, 0.22),
+        0 1px 2px rgba(0, 0, 0, 0.12);
     }
-    
-    /* Section Headers */
+
+    /* ── Section Headers ── */
     .section h3 {
       margin: 0 0 12px 0;
-      color: rgba(255, 255, 255, 0.95);
-      font-size: 13px;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 11px;
       font-weight: 700;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-      letter-spacing: 0.4px;
+      letter-spacing: 1.2px;
       text-transform: uppercase;
     }
-    
-    /* Currency Option Buttons - Inset Glass */
+
+    /* ── Currency Option Buttons ── */
     .currency-checkboxes {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
       gap: 10px;
       margin: 10px 0 6px 0;
     }
+
     .currency-option {
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      padding: 12px 10px;
-      border-radius: 14px;
-      background: rgba(55, 55, 55, 0.5);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      padding: 14px 10px 12px;
+      border-radius: 16px;
+      background: linear-gradient(165deg,
+        rgba(58, 58, 68, 0.55) 0%,
+        rgba(42, 42, 50, 0.5) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255, 255, 255, 0.08);
       transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 
-        0 4px 12px rgba(0, 0, 0, 0.25),
-        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      box-shadow:
+        0 4px 16px rgba(0, 0, 0, 0.3),
+        0 1px 3px rgba(0, 0, 0, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
       position: relative;
       overflow: hidden;
     }
-    
+
     .currency-option::before {
       content: '';
       position: absolute;
       top: 0;
-      left: -100%;
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(90deg, 
-        transparent, 
-        rgba(255, 255, 255, 0.08), 
-        transparent);
-      transition: left 0.5s;
+      left: 0;
+      right: 0;
+      height: 50%;
+      background: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.04) 0%,
+        transparent 100%);
+      pointer-events: none;
+      border-radius: 16px 16px 0 0;
     }
-    
+
     .currency-option:hover {
-      background: rgba(70, 70, 70, 0.55);
-      border-color: rgba(255, 255, 255, 0.25);
-      box-shadow: 
-        0 6px 18px rgba(0, 0, 0, 0.35),
+      background: linear-gradient(165deg,
+        rgba(72, 72, 82, 0.6) 0%,
+        rgba(55, 55, 65, 0.55) 100%);
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.4),
+        0 2px 6px rgba(0, 0, 0, 0.25),
         inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      transform: translateY(-2px);
+      transform: translateY(-3px);
     }
-    
-    .currency-option:hover::before {
-      left: 100%;
-    }
-    
-    /* Selected currency state */
+
     .currency-option:has(input:checked) {
-      background: linear-gradient(135deg, rgba(52, 199, 89, 0.25) 0%, rgba(48, 179, 80, 0.2) 100%);
-      border-color: rgba(52, 199, 89, 0.5);
-      box-shadow: 
-        0 4px 16px rgba(52, 199, 89, 0.2),
+      background: linear-gradient(165deg,
+        rgba(52, 199, 89, 0.22) 0%,
+        rgba(40, 160, 72, 0.16) 100%);
+      border-color: rgba(52, 199, 89, 0.45);
+      box-shadow:
+        0 4px 20px rgba(52, 199, 89, 0.18),
+        0 1px 4px rgba(0, 0, 0, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .currency-option:has(input:checked):hover {
+      background: linear-gradient(165deg,
+        rgba(52, 199, 89, 0.32) 0%,
+        rgba(40, 160, 72, 0.24) 100%);
+      border-color: rgba(52, 199, 89, 0.6);
+      box-shadow:
+        0 8px 28px rgba(52, 199, 89, 0.25),
+        0 2px 6px rgba(0, 0, 0, 0.2),
         inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
-    
-    .currency-option:has(input:checked):hover {
-      background: linear-gradient(135deg, rgba(52, 199, 89, 0.35) 0%, rgba(48, 179, 80, 0.28) 100%);
-      border-color: rgba(52, 199, 89, 0.6);
-    }
-    
+
     .currency-option input {
       position: absolute;
       opacity: 0;
       width: 0;
       height: 0;
     }
-    
-    .currency-option span {
-      color: rgba(255, 255, 255, 0.85);
-      font-size: 14px;
-      font-weight: 600;
+
+    .currency-flag {
+      font-size: 22px;
+      line-height: 1;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+    }
+
+    .currency-code {
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 12px;
+      font-weight: 700;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-      letter-spacing: 0.3px;
+      letter-spacing: 0.8px;
       transition: color 0.2s ease;
     }
-    
-    .currency-option:has(input:checked) span {
+
+    .currency-option:has(input:checked) .currency-code {
       color: #ffffff;
     }
-    
-    /* Warning Message */
+
+    /* ── Check indicator ── */
+    .check-indicator {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(52, 199, 89, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow:
+        0 2px 6px rgba(52, 199, 89, 0.35),
+        inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+
+    .check-indicator svg {
+      width: 10px;
+      height: 10px;
+      fill: none;
+      stroke: #fff;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .currency-option:has(input:checked) .check-indicator {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* ── Warning Message ── */
     .currency-warning {
       color: #FFFFFF;
       font-size: 12px;
       display: none;
       padding: 10px 14px;
-      background: linear-gradient(135deg, rgba(255, 159, 10, 0.25) 0%, rgba(230, 140, 0, 0.2) 100%);
+      background: linear-gradient(135deg, rgba(255, 159, 10, 0.22) 0%, rgba(230, 140, 0, 0.16) 100%);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-radius: 12px;
-      border: 1px solid rgba(255, 159, 10, 0.4);
+      border: 1px solid rgba(255, 159, 10, 0.35);
       margin-top: 12px;
-      box-shadow: 
-        0 4px 16px rgba(255, 159, 10, 0.15),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      box-shadow:
+        0 4px 16px rgba(255, 159, 10, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
       font-weight: 600;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
       letter-spacing: 0.2px;
     }
-    
-    /* Exchange Rates */
+
+    /* ── Exchange Rates ── */
     .exchange-rates {
       font-size: 13px;
       margin: 0;
     }
+
     .rate-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 11px 14px;
       color: #FFFFFF;
-      background: rgba(48, 48, 48, 0.45);
+      background: linear-gradient(165deg,
+        rgba(50, 50, 58, 0.5) 0%,
+        rgba(40, 40, 48, 0.4) 100%);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border-radius: 12px;
       margin-bottom: 6px;
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow:
+        0 2px 10px rgba(0, 0, 0, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      position: relative;
+      overflow: hidden;
     }
-    
+
+    .rate-item::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 50%;
+      background: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.02) 0%,
+        transparent 100%);
+      pointer-events: none;
+    }
+
     .rate-item:last-child {
       margin-bottom: 0;
     }
-    
+
     .rate-item:hover {
-      background: rgba(60, 60, 60, 0.55);
+      background: linear-gradient(165deg,
+        rgba(62, 62, 70, 0.6) 0%,
+        rgba(50, 50, 58, 0.5) 100%);
       transform: translateX(3px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-      border-color: rgba(255, 255, 255, 0.15);
+      box-shadow:
+        0 4px 14px rgba(0, 0, 0, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.12);
     }
-    
+
     .rate-item span:first-child {
-      color: rgba(255, 255, 255, 0.8);
+      color: rgba(255, 255, 255, 0.7);
       font-weight: 500;
       font-size: 13px;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     }
     .rate-item span:last-child {
       color: #ffffff;
       font-weight: 700;
       font-size: 14px;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
       font-variant-numeric: tabular-nums;
     }
-    
-    
-    /* Refresh Button - Inset Glass */
+
+    /* ── Refresh Header & Button ── */
     .refresh-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
-    
+
     .refresh-button {
-      background: linear-gradient(135deg, rgba(55, 55, 55, 0.6) 0%, rgba(45, 45, 45, 0.6) 100%);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: linear-gradient(155deg,
+        rgba(58, 58, 68, 0.65) 0%,
+        rgba(44, 44, 52, 0.6) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 12px;
       padding: 8px 14px;
       cursor: pointer;
@@ -439,58 +536,76 @@
       color: rgba(255, 255, 255, 0.9);
       font-weight: 600;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-      box-shadow: 
-        0 3px 10px rgba(0, 0, 0, 0.25),
+      box-shadow:
+        0 3px 12px rgba(0, 0, 0, 0.3),
         inset 0 1px 0 rgba(255, 255, 255, 0.06);
       letter-spacing: 0.2px;
+      position: relative;
+      overflow: hidden;
     }
-    
+
+    .refresh-button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 50%;
+      background: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.04) 0%,
+        transparent 100%);
+      pointer-events: none;
+    }
+
     .refresh-button:hover {
-      background: linear-gradient(135deg, rgba(70, 70, 70, 0.65) 0%, rgba(60, 60, 60, 0.65) 100%);
-      transform: translateY(-1px);
-      box-shadow: 
-        0 5px 14px rgba(0, 0, 0, 0.35),
+      background: linear-gradient(155deg,
+        rgba(72, 72, 82, 0.7) 0%,
+        rgba(58, 58, 68, 0.65) 100%);
+      transform: translateY(-2px);
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.4),
         inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.25);
+      border-color: rgba(255, 255, 255, 0.22);
       color: #ffffff;
     }
-    
+
     .refresh-button:active {
-      transform: translateY(0) scale(0.98);
+      transform: translateY(0) scale(0.97);
+      box-shadow:
+        0 2px 8px rgba(0, 0, 0, 0.3),
+        inset 0 2px 4px rgba(0, 0, 0, 0.15);
     }
-    
+
     .refresh-button.loading {
       opacity: 0.5;
       cursor: not-allowed;
       animation: pulse 1.5s ease-in-out infinite;
     }
-    
+
     @keyframes pulse {
       0%, 100% { opacity: 0.5; }
       50% { opacity: 0.7; }
     }
-    
+
     .last-updated {
       font-size: 11px;
-      color: rgba(180, 180, 180, 0.9);
+      color: rgba(180, 180, 190, 0.75);
       text-align: center;
       margin-top: 12px;
       margin-bottom: 0;
       padding-bottom: 4px;
-      opacity: 0.85;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
       font-weight: 500;
       letter-spacing: 0.1px;
     }
-    
-    
-    /* Status notification system */
+
+    /* ── Status Notification ── */
     .status-notification {
       position: fixed;
       top: 12px;
       left: 50%;
       transform: translateX(-50%);
-      background: linear-gradient(135deg, rgba(52, 199, 89, 0.95) 0%, rgba(48, 179, 80, 0.95) 100%);
+      background: linear-gradient(135deg, rgba(52, 199, 89, 0.95) 0%, rgba(44, 175, 76, 0.95) 100%);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       color: #FFFFFF;
@@ -498,8 +613,10 @@
       border-radius: 24px;
       font-size: 13px;
       font-weight: 600;
-      box-shadow: 0 6px 24px rgba(52, 199, 89, 0.35);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow:
+        0 8px 28px rgba(52, 199, 89, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       z-index: 1000;
       opacity: 0;
       transform: translateX(-50%) translateY(-12px) scale(0.95);
@@ -508,23 +625,23 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
       letter-spacing: 0.2px;
     }
-    
+
     .status-notification.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0) scale(1);
     }
-    
+
     .status-notification.warning {
       background: linear-gradient(135deg, rgba(255, 159, 10, 0.95) 0%, rgba(230, 140, 0, 0.95) 100%);
-      box-shadow: 0 6px 24px rgba(255, 159, 10, 0.35);
+      box-shadow: 0 8px 28px rgba(255, 159, 10, 0.3);
     }
-    
+
     .status-notification.error {
       background: linear-gradient(135deg, rgba(255, 69, 58, 0.95) 0%, rgba(220, 50, 45, 0.95) 100%);
-      box-shadow: 0 6px 24px rgba(255, 69, 58, 0.35);
+      box-shadow: 0 8px 28px rgba(255, 69, 58, 0.3);
     }
-    
-    /* Screen reader only content */
+
+    /* ── Screen Reader ── */
     .sr-only {
       position: absolute;
       width: 1px;
@@ -536,21 +653,39 @@
       white-space: nowrap;
       border: 0;
     }
-    
-    /* Enhanced focus indicators for accessibility */
+
+    /* ── Focus Indicators ── */
     .ios-toggle:focus-within .slider {
       outline: 2px solid rgba(52, 199, 89, 0.8);
       outline-offset: 2px;
       box-shadow: 0 0 0 4px rgba(52, 199, 89, 0.15);
     }
-    
-    /* Activity Indicator (Issue #11) */
+
+    .currency-option:focus-within {
+      outline: 2px solid rgba(52, 199, 89, 0.8);
+      outline-offset: 2px;
+      border-radius: 16px;
+      box-shadow: 0 0 0 4px rgba(52, 199, 89, 0.15);
+    }
+
+    .refresh-button:focus {
+      outline: 2px solid rgba(52, 199, 89, 0.8);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(52, 199, 89, 0.15);
+    }
+
+    .currency-checkbox:focus,
+    #enableToggle:focus {
+      outline: none;
+    }
+
+    /* ── Activity Indicator ── */
     .activity-indicator {
       margin-right: 12px;
       display: flex;
       align-items: center;
     }
-    
+
     .spinner {
       width: 18px;
       height: 18px;
@@ -559,42 +694,32 @@
       border-radius: 50%;
       animation: spin 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
-    
+
     @keyframes spin {
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
     }
-    
-    .currency-option:focus-within {
-      outline: 2px solid rgba(52, 199, 89, 0.8);
-      outline-offset: 2px;
-      border-radius: 16px;
-      box-shadow: 0 0 0 4px rgba(52, 199, 89, 0.15);
-    }
-    
-    .refresh-button:focus {
-      outline: 2px solid rgba(52, 199, 89, 0.8);
-      outline-offset: 2px;
-      box-shadow: 0 0 0 4px rgba(52, 199, 89, 0.15);
-    }
-    
-    /* Improved keyboard navigation */
-    .currency-checkbox:focus {
-      outline: none; /* Parent handles focus */
-    }
-    
-    #enableToggle:focus {
-      outline: none; /* Parent handles focus */
+
+    /* ── Divider ── */
+    .rates-divider {
+      height: 1px;
+      background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.08) 20%,
+        rgba(255, 255, 255, 0.08) 80%,
+        transparent 100%);
+      margin: 8px 0;
+      border: none;
     }
   </style>
 </head>
 <body>
   <!-- Layer 1: Liquid Aurora Background -->
   <div id="liquid-background"></div>
-  
+
   <!-- Layer 3: Interactive Glare -->
   <div id="glare"></div>
-  
+
   <div class="header">
     <h1>💱 Convertili</h1>
     <div id="activityIndicator" class="activity-indicator" style="display: none;" title="Processing conversions...">
@@ -608,48 +733,54 @@
   </div>
 
   <div class="content">
-  <div class="section">
-    <h3>Target Currencies</h3>
-    <div class="currency-checkboxes" role="group" aria-labelledby="currency-section">
-      <label class="currency-option">
-        <input type="checkbox" class="currency-checkbox" value="EUR" checked aria-label="Include Euro in conversions">
-        <span>🇪🇺 EUR</span>
-      </label>
-      <label class="currency-option">
-        <input type="checkbox" class="currency-checkbox" value="USD" checked aria-label="Include US Dollar in conversions">
-        <span>🇺🇸 USD</span>
-      </label>
-      <label class="currency-option">
-        <input type="checkbox" class="currency-checkbox" value="TND" checked aria-label="Include Tunisian Dinar in conversions">
-        <span>🇹🇳 TND</span>
-      </label>
+    <div class="section">
+      <h3>Target Currencies</h3>
+      <div class="currency-checkboxes" role="group" aria-labelledby="currency-section">
+        <label class="currency-option">
+          <input type="checkbox" class="currency-checkbox" value="EUR" checked aria-label="Include Euro in conversions">
+          <div class="check-indicator"><svg viewBox="0 0 12 12"><polyline points="2 6 5 9 10 3"/></svg></div>
+          <span class="currency-flag">🇪🇺</span>
+          <span class="currency-code">EUR</span>
+        </label>
+        <label class="currency-option">
+          <input type="checkbox" class="currency-checkbox" value="USD" checked aria-label="Include US Dollar in conversions">
+          <div class="check-indicator"><svg viewBox="0 0 12 12"><polyline points="2 6 5 9 10 3"/></svg></div>
+          <span class="currency-flag">🇺🇸</span>
+          <span class="currency-code">USD</span>
+        </label>
+        <label class="currency-option">
+          <input type="checkbox" class="currency-checkbox" value="TND" checked aria-label="Include Tunisian Dinar in conversions">
+          <div class="check-indicator"><svg viewBox="0 0 12 12"><polyline points="2 6 5 9 10 3"/></svg></div>
+          <span class="currency-flag">🇹🇳</span>
+          <span class="currency-code">TND</span>
+        </label>
+      </div>
+      <div id="currencyWarning" class="currency-warning" role="alert" aria-live="polite">
+        Maximum 3 currencies allowed
+      </div>
     </div>
-    <div id="currencyWarning" class="currency-warning" role="alert" aria-live="polite">
-      Maximum 3 currencies allowed
-    </div>
-  </div>
 
-  <div class="section">
-    <div class="refresh-header">
-      <h3 id="rates-section">Exchange Rates</h3>
-      <button id="refreshRates" class="refresh-button" aria-label="Refresh exchange rates" title="Get latest exchange rates">🔄 Refresh</button>
+    <div class="section">
+      <div class="refresh-header">
+        <h3 id="rates-section">Exchange Rates</h3>
+        <button id="refreshRates" class="refresh-button" aria-label="Refresh exchange rates" title="Get latest exchange rates">↻ Refresh</button>
+      </div>
+      <div id="exchangeRates" class="exchange-rates" role="table" aria-labelledby="rates-section" aria-live="polite">
+        <div class="rate-item" role="row">
+          <span role="cell">1 EUR</span>
+          <span role="cell">32.50 TRY</span>
+        </div>
+        <div class="rate-item" role="row">
+          <span role="cell">1 USD</span>
+          <span role="cell">29.80 TRY</span>
+        </div>
+        <div class="rate-item" role="row">
+          <span role="cell">1 TND</span>
+          <span role="cell">9.65 TRY</span>
+        </div>
+      </div>
+      <div id="lastUpdated" class="last-updated" aria-live="polite">Loading rates...</div>
     </div>
-    <div id="exchangeRates" class="exchange-rates" role="table" aria-labelledby="rates-section" aria-live="polite">
-      <div class="rate-item" role="row">
-        <span role="cell">1 EUR</span>
-        <span role="cell">32.50 TRY</span>
-      </div>
-      <div class="rate-item" role="row">
-        <span role="cell">1 USD</span>
-        <span role="cell">29.80 TRY</span>
-      </div>
-      <div class="rate-item" role="row">
-        <span role="cell">1 TND</span>
-        <span role="cell">9.65 TRY</span>
-      </div>
-    </div>
-    <div id="lastUpdated" class="last-updated" aria-live="polite">Loading rates...</div>
-  </div>
   </div>
 
   <!-- Status notification system -->

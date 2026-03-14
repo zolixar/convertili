@@ -277,7 +277,7 @@ class SimpleCurrencyConverter {
     }
 
     if (this.isAkakce()) {
-      return ['.pt_v8', '.pb_v8'];
+      return ['.pt_v8', '.pt_v9'];
     }
 
     if (this.isSahibinden()) {
@@ -359,13 +359,18 @@ class SimpleCurrencyConverter {
 
     if (this.isTrendyol()) {
       // For nested structures, prefer the innermost discounted span
-      const discountedSpan = el.querySelector?.('.discounted') || 
+      const discountedSpan = el.querySelector?.('.discounted') ||
                              el.closest?.('.price-container')?.querySelector('.discounted');
       if (discountedSpan && discountedSpan !== el) {
         priceText = discountedSpan.textContent?.trim() || text;
       }
       // Clean up whitespace from nested elements
       priceText = priceText.replace(/[\n\r\t]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    if (this.isAkakce()) {
+      // Remove "+N FİYAT" / "TEK FİYAT" suffixes from product card prices
+      priceText = priceText.replace(/\+?\d*\s*F[İI]YAT\b/gi, '').trim();
     }
 
     // Parse the price
