@@ -1,7 +1,5 @@
-// Simple Convertili Popup Script
 console.log('Convertili popup loading...');
 
-// Status notification system
 function showStatus(message, type = 'success', duration = 2000) {
   const notification = document.getElementById('statusNotification');
   const messageSpan = document.getElementById('statusMessage');
@@ -19,40 +17,30 @@ document.addEventListener('DOMContentLoaded', async function() {
   const enableToggle = document.getElementById('enableToggle');
   const currencyCheckboxes = document.querySelectorAll('.currency-checkbox');
   
-  // Enhanced keyboard navigation
   setupKeyboardNavigation();
   
-  // Load current settings
   const settings = await chrome.storage.sync.get(['convertili_enabled', 'convertili_currencies']);
   
-  // Set enable toggle
   enableToggle.checked = settings.convertili_enabled !== false;
   
-  // Set currency checkboxes
   const selectedCurrencies = settings.convertili_currencies || ['EUR', 'USD', 'TND'];
   currencyCheckboxes.forEach(checkbox => {
     checkbox.checked = selectedCurrencies.includes(checkbox.value);
   });
   
-  // Load and display real exchange rates
   await loadAndDisplayRates();
   
-  // Handle refresh button
   const refreshButton = document.getElementById('refreshRates');
   refreshButton.addEventListener('click', async function() {
-    // Add loading state
     this.classList.add('loading');
     this.innerHTML = '🔄 Updating...';
     this.disabled = true;
     
-    // Clear cache and force refresh
     await chrome.storage.local.remove(['convertili_rates', 'convertili_cache_time']);
     await loadAndDisplayRates();
     
-    // Show success feedback
     showStatus('Exchange rates updated ✓', 'success');
     
-    // Reset button state
     setTimeout(() => {
       this.classList.remove('loading');
       this.innerHTML = '🔄 Refresh';
@@ -60,11 +48,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     }, 500);
   });
   
-  // Handle enable toggle
   enableToggle.addEventListener('change', async function() {
     await chrome.storage.sync.set({ convertili_enabled: this.checked });
     
-    // Show status feedback
     const status = this.checked ? 'Extension enabled ✓' : 'Extension disabled';
     const type = this.checked ? 'success' : 'warning';
     showStatus(status, type);
@@ -87,28 +73,24 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
   });
   
-  // Handle currency selection
   currencyCheckboxes.forEach(checkbox => {
     checkbox.addEventListener('change', async function() {
       const selected = Array.from(currencyCheckboxes)
         .filter(cb => cb.checked)
         .map(cb => cb.value);
       
-      // Limit to 3 currencies
       if (selected.length > 3) {
         this.checked = false;
         showStatus('Maximum 3 currencies allowed', 'warning');
         return;
       }
       
-      // Show success feedback
       if (selected.length > 0) {
         showStatus(`${selected.length} currencies selected`, 'success');
       }
       
       await chrome.storage.sync.set({ convertili_currencies: selected });
       
-      // Reload active tab to apply changes
       try {
         const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
         if (tabs[0]) {
@@ -121,13 +103,10 @@ document.addEventListener('DOMContentLoaded', async function() {
   });
 });
 
-// Enhanced keyboard navigation support
 function setupKeyboardNavigation() {
-  // Enable Enter/Space for custom elements
   document.addEventListener('keydown', (e) => {
     const target = e.target;
     
-    // Handle Enter/Space on currency options
     if (target.classList.contains('currency-option') && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       const checkbox = target.querySelector('input[type="checkbox"]');
