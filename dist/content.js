@@ -351,12 +351,29 @@ class SimpleCurrencyConverter {
       const parent = el.parentNode;
       if (!parent || !document.contains(parent)) return false;
 
-      const span = document.createElement('div');
+      const span = document.createElement('span');
       span.className = 'convertili-conversion';
-      span.textContent = `(${conversions})`;
       span.setAttribute('role', 'complementary');
       span.setAttribute('aria-label', `Converted prices: ${conversions}`);
-      span.setAttribute('title', 'Click to copy');
+      span.setAttribute('title', conversions);
+
+      // Check if we're in a narrow product card context
+      const isInProductCard = this.isTrendyol() && !!(
+        el.closest('.product-card') || 
+        el.closest('.product-card-wrapper') ||
+        el.closest('.favorites-product-list') ||
+        el.closest('.price-info-area')
+      );
+
+      if (isInProductCard) {
+        // Show only primary currency inline for compact display
+        const currencies = conversions.split(' | ');
+        const primary = currencies[0] || conversions;
+        const secondary = currencies.length > 1 ? currencies.slice(1).join(' | ') : '';
+        span.textContent = `(${primary}${secondary ? ' · ' + secondary : ''})`;
+      } else {
+        span.textContent = `(${conversions})`;
+      }
 
       span.addEventListener('click', (e) => {
         e.preventDefault();
@@ -382,6 +399,8 @@ class SimpleCurrencyConverter {
       return false;
     }
   }
+
+
 
   async copyToClipboard(text, element) {
     try {
