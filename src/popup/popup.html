@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>Convertili — settings</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">₺</span>
+          <div>
+            <h1>Convertili</h1>
+            <p class="brand-subtitle" data-i18n="app.subtitle">
+              Turkish Lira, converted.
+            </p>
+          </div>
+        </div>
+        <label class="switch">
+          <input
+            id="enableToggle"
+            type="checkbox"
+            role="switch"
+            aria-label="Enable currency conversion"
+            data-i18n-aria-label="toggle.label"
+          >
+          <span class="switch-track" aria-hidden="true">
+            <span class="switch-thumb"></span>
+          </span>
+        </label>
+      </header>
+
+      <main class="content">
+        <section class="section" aria-labelledby="convert-heading">
+          <h2 id="convert-heading" data-i18n="quick.heading">Quick convert</h2>
+          <label class="field-label" for="amountInput" data-i18n="quick.amountLabel">
+            Amount in Turkish Lira
+          </label>
+          <div class="field">
+            <span class="field-prefix" aria-hidden="true">₺</span>
+            <input
+              id="amountInput"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="1.000,00"
+              aria-describedby="amountHint"
+            >
+          </div>
+          <p id="amountHint" class="hint" data-i18n="quick.hint">
+            Turkish (1.234,56) and international (1,234.56) formats both work.
+          </p>
+          <dl id="quickResults" class="rates rates-quick" aria-live="polite"></dl>
+        </section>
+
+        <section class="section" aria-labelledby="rates-heading">
+          <div class="section-head">
+            <h2 id="rates-heading" data-i18n="rates.heading">
+              Exchange rates
+            </h2>
+            <button
+              id="refreshRates"
+              class="button-small"
+              type="button"
+              aria-label="Refresh exchange rates"
+              data-i18n-aria-label="rates.refreshLabel"
+            >
+              <span data-i18n="rates.refresh">Refresh</span>
+            </button>
+          </div>
+          <dl id="exchangeRates" class="rates"></dl>
+          <p id="lastUpdated" class="meta" data-i18n="rates.loading">Loading rates…</p>
+        </section>
+
+        <section class="section" aria-labelledby="currencies-heading">
+          <div class="section-head">
+            <h2 id="currencies-heading" data-i18n="currencies.heading">
+              Currencies
+            </h2>
+            <span id="currencyCount" class="badge" aria-hidden="true"></span>
+          </div>
+          <div
+            id="currencyOptions"
+            class="currency-grid"
+            role="group"
+            aria-labelledby="currencies-heading"
+            aria-describedby="currencyHint"
+          ></div>
+          <p id="currencyHint" class="hint" data-i18n="currencies.hint">
+            Pick at least one. Changes apply to open tabs immediately.
+          </p>
+        </section>
+
+        <section class="section" aria-labelledby="display-heading">
+          <h2 id="display-heading" data-i18n="display.heading">Display</h2>
+          <fieldset class="display-options">
+            <legend data-i18n="display.cards">Product cards</legend>
+            <label class="radio-option">
+              <input
+                type="radio"
+                name="displayMode"
+                value="compact"
+                checked
+              >
+              <span data-i18n="display.compact">Compact</span>
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="displayMode" value="full">
+              <span data-i18n="display.full">Show every currency</span>
+            </label>
+          </fieldset>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div id="pageActions" class="page-actions" hidden>
+          <button id="convertPage" class="button-small convert-page" type="button" hidden>
+            Convert this page
+          </button>
+        </div>
+        <span id="siteStatus" class="site-status" data-i18n="sites.checking">
+          Checking this page…
+        </span>
+        <span class="footer-meta">
+          <span id="shortcutHint"></span>
+          <span id="version"></span>
+        </span>
+      </footer>
+    </div>
+
+    <div
+      id="statusNotification"
+      class="status-notification"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+    <noscript>
+      <p class="noscript" data-i18n="noscript">
+        Convertili needs JavaScript enabled to change settings.
+      </p>
+    </noscript>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

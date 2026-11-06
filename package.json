@@ -1,16 +1,18 @@
 {
   "name": "convertili",
-  "version": "1.0.0",
-  "description": "Chrome extension that converts Turkish Lira prices to EUR, USD, and TND on Turkish e-commerce websites",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension that converts Turkish Lira prices to EUR, USD and TND on Turkish e-commerce websites",
   "scripts": {
-    "test": "node test/price_parse_test.js",
-    "test:integration": "node test/integration_test.js",
-    "test:all": "npm test && npm run test:integration",
-    "test:watch": "nodemon --watch dist/content.js --watch test/ --exec npm test",
-    "build": "node build.js",
-    "build:dev": "echo 'Development build - no minification'",
-    "lint": "node -c dist/content.js && node -c dist/popup.js && node -c dist/background.js",
-    "stats": "wc -l dist/*.js dist/*.html dist/*.css dist/manifest.json"
+    "build": "node scripts/build.mjs",
+    "build:prod": "node scripts/build.mjs --prod",
+    "package": "node scripts/package.mjs",
+    "test": "node --test",
+    "test:watch": "node --test --watch",
+    "lint": "eslint src test scripts",
+    "check": "npm run lint && npm test",
+    "stats": "node scripts/stats.mjs"
   },
   "repository": {
     "type": "git",
@@ -26,10 +28,15 @@
   ],
   "author": "zolixar",
   "license": "MIT",
-  "devDependencies": {
-    "terser": "^5.19.0"
+  "engines": {
+    "node": ">=20"
   },
-  "optionalDependencies": {
-    "puppeteer": "^21.0.0"
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "archiver": "^7.0.0",
+    "esbuild": "^0.25.0",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "jsdom": "^25.0.0"
   }
 }

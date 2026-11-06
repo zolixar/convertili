@@ -1,0 +1,58 @@
+{
+  "manifest_version": 3,
+  "name": "Convertili — Turkish Lira Converter",
+  "short_name": "Convertili",
+  "version": "0.0.0",
+  "description": "Convert Turkish Lira prices to EUR, USD and TND on Trendyol, Akakce and Sahibinden.",
+  "minimum_chrome_version": "105",
+  "homepage_url": "https://github.com/zolixar/convertili",
+  "permissions": [
+    "storage",
+    "alarms",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://open.er-api.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.akakce.com/*",
+        "https://*.trendyol.com/*",
+        "https://*.sahibinden.com/*"
+      ],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Convertili settings",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "commands": {
+    "toggle-conversion": {
+      "suggested_key": {
+        "default": "Alt+Shift+C",
+        "mac": "Alt+Shift+C"
+      },
+      "description": "Toggle currency conversion on or off"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
