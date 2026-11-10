@@ -81,8 +81,16 @@ export class PriceConverter {
    * @param {{ enabled: boolean, currencies: string[], displayMode?: string }} settings
    */
   setSettings(settings) {
+    const prev = this.settings;
     this.settings = settings;
-    if (this.active) this.rerender();
+    if (!this.active) return;
+    const same =
+      prev &&
+      prev.enabled === settings.enabled &&
+      prev.displayMode === settings.displayMode &&
+      prev.currencies.length === settings.currencies.length &&
+      prev.currencies.every((code, index) => code === settings.currencies[index]);
+    if (!same) this.rerender();
   }
 
   /**
@@ -90,9 +98,17 @@ export class PriceConverter {
    * @param {number|undefined} updatedAt
    */
   setRates(rates, updatedAt) {
-    this.rates = rates ?? {};
+    const nextRates = rates ?? {};
+    const prevRates = this.rates ?? {};
+    const prevKeys = Object.keys(prevRates);
+    const nextKeys = Object.keys(nextRates);
+    const same =
+      this.ratesUpdatedAt === updatedAt &&
+      prevKeys.length === nextKeys.length &&
+      nextKeys.every((key) => prevRates[key] === nextRates[key]);
+    this.rates = nextRates;
     this.ratesUpdatedAt = updatedAt;
-    if (this.active) this.rerender();
+    if (this.active && !same) this.rerender();
   }
 
   /**

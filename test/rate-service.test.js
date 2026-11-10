@@ -194,3 +194,43 @@ test('concurrent refreshes share one network request', async () => {
   assert.equal(a.ok, true);
   assert.equal(b.ok, true);
 });
+
+test('a force refresh started during an unforced cache hit still fetches fresh rates', async () => {
+  let calls = 0;
+  let releaseGet;
+  const getGate = new Promise((resolve) => {
+    releaseGet = resolve;
+  });
+  const data = {
+    [STORAGE_KEYS.rates]: { EUR: 40, USD: 50, TND: 20 },
+    [STORAGE_KEYS.ratesUpdatedAt]: NOW - 60_000,
+    [STORAGE_KEYS.ratesSource]: 'open.er-api.com',
+  };
+  const service = createRateService({
+    storage: {
+      local: {
+        async get(keys) {
+          await getGate;
+          return Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, data[k]]));
+        },
+        async set(items) {
+          Object.assign(data, items);
+        },
+      },
+    },
+    now: () => NOW,
+    fetchImpl: async () => {
+      calls += 1;
+      return jsonResponse(PAYLOAD);
+    },
+  });
+
+  const unforced = service.refresh({ force: false });
+  const forced = service.refresh({ force: true });
+  releaseGet();
+
+  const [resUnforced, resForced] = await Promise.all([unforced, forced]);
+  assert.equal(resUnforced.cached, true);
+  assert.equal(resForced.cached, false);
+  assert.equal(calls, 1);
+});

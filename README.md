@@ -45,7 +45,7 @@ Built-in support depends on the sites' HTML. If a site changes its markup, updat
 
 ## Install from source
 
-Requirements: Node.js 20+ and Chrome 105+.
+Requirements: Node.js 22.22.2+ (Node.js 24+ recommended) and Chrome 105+.
 
 ```bash
 git clone https://github.com/zolixar/convertili.git
@@ -172,7 +172,7 @@ The UI follows Chrome's UI language. English, Turkish, French and Arabic diction
 
 ```bash
 npm ci              # install exact dependencies
-npm test            # unit + jsdom DOM tests (65 tests)
+npm test            # unit + jsdom DOM tests (79 tests)
 npm run lint        # ESLint
 npm run check       # lint + tests
 npm run build       # development build → dist/

@@ -12,6 +12,7 @@ test('runtime follows host layout changes, ignores its own styles, and removes d
     <div id="products"><a href="/product" class="product-card">
       <div class="price-info-area"><div class="current-price__current">100 TL</div></div>
     </a></div>
+    <div class="order-total"><span class="price">200 TL</span></div>
   </body>`, { pretendToBeVisual: true });
   const listeners = [];
   const globals = {
@@ -49,7 +50,7 @@ test('runtime follows host layout changes, ignores its own styles, and removes d
   await startContent('trendyol');
   await delay(60);
   const document = dom.window.document;
-  assert.equal(document.querySelectorAll('.convertili-conversion').length, 1);
+  assert.equal(document.querySelectorAll('.convertili-conversion').length, 2);
 
   const beforeHostChange = layout.mock.calls.length;
   document.getElementById('banner').style.height = '80px';
@@ -61,6 +62,9 @@ test('runtime follows host layout changes, ignores its own styles, and removes d
   await delay(60);
   assert.equal(layout.mock.calls.length, beforeOwnChange);
 
+  // Removing a child matched via a descendant selector (.order-total .price)
+  // detaches the child from its ancestor before the MutationObserver runs.
+  document.querySelector('.order-total .price').remove();
   // Removing the last product leaves no remaining matching descendant on the
   // parent. The observer must inspect removed nodes to clean up its button.
   document.querySelector('.product-card').remove();

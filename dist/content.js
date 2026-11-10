@@ -334,13 +334,13 @@
   }
 
   // src/shared/price-parser.js
-  var CURRENCY_TOKEN = /(?:₺|(?<![A-Za-z])TL\b|(?<![A-Za-z])TRY\b)/i;
+  var CURRENCY_TOKEN = /(?:₺|(?<![\p{L}])(?:TL|TRY)(?![\p{L}]))/iu;
   var NUMBER_CANDIDATE = /\d[\d.,\u00A0\u202F\u2007\u2009 ]*\d|\d/g;
   var SKIP_PATTERNS = [
-    /(?:taksit|aylık|peşin|vade|kredi|bonus|puan)\b/i,
-    /\d+\s*(?:soru|cevap|adet|stok|gün|ay|yıl|kişi)\b/i,
-    /\d{2}:\d{2}|bugün|güncelleme|takip/i,
-    /(?:TL|₺)\s*\/|\/\s*(?:lt|kg|adet|metre|m2|m²|gr|ml)\b/i
+    new RegExp("(?<![\\p{L}])(?:taksit\\p{L}*|aylık|peşin\\p{L}*|vade\\p{L}*|kredi\\p{L}*|bonus\\p{L}*|puan\\p{L}*)(?![\\p{L}])", "iu"),
+    /\d+\s*(?:soru|cevap|adet|stok|gün|ay|yıl|kişi)(?![\p{L}])/iu,
+    /\d{2}:\d{2}|bugün|güncelleme|takip/iu,
+    /(?:TL|TRY|₺)\s*\/|\/\s*(?:lt|kg|adet|metre|m2|m²|gr|ml)(?![\p{L}])/iu
   ];
   function normalizePriceText(value) {
     return String(value ?? "").replace(/<[^>]*>/g, " ").replace(/[\u00A0\u202F\u2007\u2009]/g, " ").replace(/\s+/g, " ").trim();
@@ -376,11 +376,16 @@
         const [integer, decimals] = value.split(",");
         if (!integer || !decimals) return null;
         if (decimals.length <= 2) return toFiniteNumber(`${integer}.${decimals}`);
-        if (decimals.length === 3 && integer.length <= 3) return toFiniteNumber(`${integer}${decimals}`);
+        if (decimals.length === 3 && integer.length <= 3 && !integer.startsWith("0")) {
+          return toFiniteNumber(`${integer}${decimals}`);
+        }
+        if (decimals.length > 3) return null;
         return toFiniteNumber(`${integer}.${decimals}`);
       }
       const parts = value.split(",");
-      if (parts.every((part, index) => index === 0 ? part.length <= 3 : part.length === 3)) {
+      if (parts.every(
+        (part, index) => index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith("0") : part.length === 3
+      )) {
         return toFiniteNumber(parts.join(""));
       }
       return null;
@@ -390,16 +395,22 @@
         const [integer, decimals] = value.split(".");
         if (!integer || !decimals) return null;
         if (decimals.length <= 2) return toFiniteNumber(`${integer}.${decimals}`);
-        if (decimals.length === 3 && integer.length <= 3) return toFiniteNumber(`${integer}${decimals}`);
+        if (decimals.length === 3 && integer.length <= 3 && !integer.startsWith("0")) {
+          return toFiniteNumber(`${integer}${decimals}`);
+        }
         if (decimals.length > 3) return null;
         return toFiniteNumber(`${integer}.${decimals}`);
       }
       const parts = value.split(".");
-      if (parts.every((part, index) => index === 0 ? part.length <= 3 : part.length === 3)) {
+      if (parts.every(
+        (part, index) => index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith("0") : part.length === 3
+      )) {
         return toFiniteNumber(parts.join(""));
       }
       const last = parts.pop();
-      if (last && last.length <= 2 && parts.every((part, index) => index === 0 ? part.length <= 3 : part.length === 3)) {
+      if (last && last.length <= 2 && parts.every(
+        (part, index) => index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith("0") : part.length === 3
+      )) {
         return toFiniteNumber(`${parts.join("")}.${last}`);
       }
       return null;
@@ -467,13 +478,23 @@
         /** @type {Record<string, unknown>} */
         offer
       );
-      const currency = typeof record.priceCurrency === "string" ? record.priceCurrency.toUpperCase() : "";
-      if (currency !== "TRY") continue;
-      const rawPrice = record.price ?? record.lowPrice ?? record.highPrice ?? record.value;
-      if (rawPrice === void 0 || rawPrice === null) continue;
-      const price = parseAmountToken(String(rawPrice));
-      if (price === null || price <= 0) continue;
-      return { price, currency, name: productName };
+      const currency = typeof record.priceCurrency === "string" ? record.priceCurrency.trim().toUpperCase() : "";
+      if (currency === "TRY" || currency === "TL") {
+        const rawPrice = record.price ?? record.lowPrice ?? record.highPrice ?? record.value;
+        if (rawPrice !== void 0 && rawPrice !== null) {
+          const price = parseAmountToken(String(rawPrice));
+          if (price !== null && price > 0) {
+            return { price, currency: "TRY", name: productName };
+          }
+        }
+      }
+      if (!currency || currency === "TRY" || currency === "TL") {
+        const nested = record.priceSpecification ?? record.offers;
+        if (nested) {
+          const found = priceFromOffers(nested, productName);
+          if (found) return found;
+        }
+      }
     }
     return null;
   }
@@ -671,7 +692,7 @@
   }
   function priceText(element, site2) {
     const copy = element.cloneNode(true);
-    copy.querySelectorAll("convertili-slot").forEach((node) => node.remove());
+    copy.querySelectorAll("convertili-slot, .convertili-conversion").forEach((node) => node.remove());
     if (site2 === "akakce" && element.matches(".pt_v9")) {
       copy.querySelectorAll(":scope > span").forEach((node) => node.remove());
     }
@@ -859,17 +880,25 @@
      * @param {{ enabled: boolean, currencies: string[], displayMode?: string }} settings
      */
     setSettings(settings) {
+      const prev = this.settings;
       this.settings = settings;
-      if (this.active) this.rerender();
+      if (!this.active) return;
+      const same = prev && prev.enabled === settings.enabled && prev.displayMode === settings.displayMode && prev.currencies.length === settings.currencies.length && prev.currencies.every((code, index) => code === settings.currencies[index]);
+      if (!same) this.rerender();
     }
     /**
      * @param {Record<string, number>} rates
      * @param {number|undefined} updatedAt
      */
     setRates(rates, updatedAt) {
-      this.rates = rates ?? {};
+      const nextRates = rates ?? {};
+      const prevRates = this.rates ?? {};
+      const prevKeys = Object.keys(prevRates);
+      const nextKeys = Object.keys(nextRates);
+      const same = this.ratesUpdatedAt === updatedAt && prevKeys.length === nextKeys.length && nextKeys.every((key) => prevRates[key] === nextRates[key]);
+      this.rates = nextRates;
       this.ratesUpdatedAt = updatedAt;
-      if (this.active) this.rerender();
+      if (this.active && !same) this.rerender();
     }
     /**
      * Scan the document and upsert conversions. Safe to call repeatedly.
@@ -1271,7 +1300,7 @@
     let ratesUpdatedAt;
     let converter = null;
     let jsonLdPanel = null;
-    let jsonLdDismissed = false;
+    let jsonLdDismissedSignature = "";
     let jsonLdSignature = "";
     let observer = null;
     let scanTimer = null;
@@ -1356,11 +1385,6 @@
         jsonLdSignature = "";
         return;
       }
-      if (jsonLdDismissed) {
-        jsonLdPanel.remove();
-        jsonLdSignature = "";
-        return;
-      }
       const product = findProductPriceFromJsonLd(document);
       if (!product) {
         jsonLdPanel.remove();
@@ -1381,6 +1405,11 @@
         name: product.name ?? "",
         conversions
       });
+      if (jsonLdDismissedSignature === signature) {
+        jsonLdPanel.remove();
+        jsonLdSignature = "";
+        return;
+      }
       if (jsonLdSignature === signature && jsonLdPanel.element?.isConnected) {
         return;
       }
@@ -1389,7 +1418,7 @@
         product,
         conversions,
         onDismiss: () => {
-          jsonLdDismissed = true;
+          jsonLdDismissedSignature = signature;
           jsonLdSignature = "";
         }
       });
@@ -1419,6 +1448,14 @@
       });
       if (hostMutations.length === 0) return;
       converter?.linked.scheduleLayout();
+      if (converter) {
+        for (const [tracked, state] of converter.states) {
+          if (!tracked.isConnected || !state.span.isConnected || !converter.linked.isConnected(state.span)) {
+            scheduleScan();
+            return;
+          }
+        }
+      }
       for (const mutation of hostMutations) {
         if (mutation.type === "attributes") {
           if (converter?.states.has(mutation.target) || isPriceNode(mutation.target)) {
@@ -1549,7 +1586,8 @@
 
   // src/content/index.js
   var site = detectSite(window.location.hostname);
-  if (site) {
+  if (site && !window.__convertiliContentStarted) {
+    window.__convertiliContentStarted = true;
     void startContent(site);
   }
 })();

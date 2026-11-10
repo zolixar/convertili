@@ -31,7 +31,7 @@ export async function startContent(siteId) {
   let ratesUpdatedAt;
   let converter = null;
   let jsonLdPanel = null;
-  let jsonLdDismissed = false;
+  let jsonLdDismissedSignature = '';
   let jsonLdSignature = '';
   let observer = null;
   let scanTimer = null;
@@ -131,12 +131,6 @@ export async function startContent(siteId) {
       return;
     }
 
-    if (jsonLdDismissed) {
-      jsonLdPanel.remove();
-      jsonLdSignature = '';
-      return;
-    }
-
     const product = findProductPriceFromJsonLd(document);
     if (!product) {
       jsonLdPanel.remove();
@@ -164,6 +158,11 @@ export async function startContent(siteId) {
       name: product.name ?? '',
       conversions,
     });
+    if (jsonLdDismissedSignature === signature) {
+      jsonLdPanel.remove();
+      jsonLdSignature = '';
+      return;
+    }
     if (jsonLdSignature === signature && jsonLdPanel.element?.isConnected) {
       return;
     }
@@ -173,7 +172,7 @@ export async function startContent(siteId) {
       product,
       conversions,
       onDismiss: () => {
-        jsonLdDismissed = true;
+        jsonLdDismissedSignature = signature;
         jsonLdSignature = '';
       },
     });
@@ -212,6 +211,22 @@ export async function startContent(siteId) {
     if (hostMutations.length === 0) return;
     // Even non-price content (banners, expanded details) can move linked slots.
     converter?.linked.scheduleLayout();
+
+    // Detect removed or detached tracked price nodes even when their selector
+    // depended on an ancestor that they are no longer attached to.
+    if (converter) {
+      for (const [tracked, state] of converter.states) {
+        if (
+          !tracked.isConnected ||
+          !state.span.isConnected ||
+          !converter.linked.isConnected(state.span)
+        ) {
+          scheduleScan();
+          return;
+        }
+      }
+    }
+
     for (const mutation of hostMutations) {
       if (mutation.type === 'attributes') {
         if (converter?.states.has(mutation.target) || isPriceNode(mutation.target)) {

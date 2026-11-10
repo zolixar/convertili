@@ -31,21 +31,15 @@ chrome.commands.onCommand.addListener((command) => {
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message?.type === 'rates:refresh') {
-    refreshRates({ force: true })
-      .then(sendResponse)
-      .catch((error) =>
-        sendResponse({ ok: false, error: error?.message ?? 'Rate refresh failed' }),
-      );
-    return true;
-  }
-
-  if (message?.type === 'rates:ensure') {
-    refreshRates({ force: false })
-      .then(sendResponse)
-      .catch((error) =>
-        sendResponse({ ok: false, error: error?.message ?? 'Rate refresh failed' }),
-      );
+  if (message?.type === 'rates:refresh' || message?.type === 'rates:ensure') {
+    const force = message.type === 'rates:refresh';
+    void (async () => {
+      try {
+        sendResponse(await refreshRates({ force }));
+      } catch (error) {
+        sendResponse({ ok: false, error: error?.message ?? 'Rate refresh failed' });
+      }
+    })();
     return true;
   }
 

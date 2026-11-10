@@ -52,6 +52,7 @@ const state = {
   ratesSource: '',
   statusTimer: null,
   activeTabId: undefined,
+  activeTabSite: null,
   convertingPage: false,
 };
 
@@ -466,18 +467,19 @@ async function updateSiteStatus() {
     } catch {
       knownSite = null;
     }
+    state.activeTabSite = knownSite;
 
     setSiteStatus(t('sites.notActive'), '');
     setConvertPageVisible(
       Boolean(
-        !knownSite &&
-          state.settings.enabled &&
+        state.settings.enabled &&
           typeof tab.url === 'string' &&
           /^https?:/i.test(tab.url),
       ),
     );
     return false;
   } catch {
+    state.activeTabSite = null;
     setConvertPageVisible(false);
     setSiteStatus(t('sites.notActive'), '');
     return false;
@@ -498,7 +500,7 @@ async function convertCurrentPage() {
     });
     await chrome.scripting.executeScript({
       target: { tabId: state.activeTabId },
-      files: ['generic.js'],
+      files: [state.activeTabSite ? 'content.js' : 'generic.js'],
     });
 
     await new Promise((resolve) => setTimeout(resolve, 300));

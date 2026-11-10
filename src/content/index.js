@@ -3,6 +3,7 @@ import { startContent } from './runtime.js';
 
 const site = detectSite(window.location.hostname);
 
-if (site) {
+if (site && !window.__convertiliContentStarted) {
+  window.__convertiliContentStarted = true;
   void startContent(site);
 }

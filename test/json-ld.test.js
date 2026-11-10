@@ -64,6 +64,36 @@ test('falls back to a Product priceSpecification', () => {
   assert.equal(findProductPriceFromJsonLd(document)?.price, 321.5);
 });
 
+test('finds a price inside Offer.priceSpecification and AggregateOffer.offers', () => {
+  const specDoc = documentWithJsonLd({
+    '@type': 'Product',
+    name: 'Nested Spec Product',
+    offers: {
+      '@type': 'Offer',
+      priceSpecification: {
+        '@type': 'UnitPriceSpecification',
+        priceCurrency: 'TL',
+        price: '1.450,00',
+      },
+    },
+  });
+  assert.deepEqual(findProductPriceFromJsonLd(specDoc), {
+    price: 1450,
+    currency: 'TRY',
+    name: 'Nested Spec Product',
+  });
+
+  const aggregateDoc = documentWithJsonLd({
+    '@type': 'Product',
+    name: 'Aggregate Product',
+    offers: {
+      '@type': 'AggregateOffer',
+      offers: [{ '@type': 'Offer', priceCurrency: 'TRY', price: 890 }],
+    },
+  });
+  assert.equal(findProductPriceFromJsonLd(aggregateDoc)?.price, 890);
+});
+
 test('does not treat a foreign-currency price as Turkish Lira', () => {
   const document = documentWithJsonLd({
     '@type': 'Product',

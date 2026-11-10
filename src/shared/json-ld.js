@@ -39,20 +39,29 @@ function priceFromOffers(offers, productName) {
     if (!offer || typeof offer !== 'object') continue;
     const record = /** @type {Record<string, unknown>} */ (offer);
     const currency = typeof record.priceCurrency === 'string'
-      ? record.priceCurrency.toUpperCase()
+      ? record.priceCurrency.trim().toUpperCase()
       : '';
 
-    // Never treat a foreign-currency Product price as Turkish Lira.
-    if (currency !== 'TRY') continue;
+    if (currency === 'TRY' || currency === 'TL') {
+      const rawPrice =
+        record.price ?? record.lowPrice ?? record.highPrice ?? record.value;
+      if (rawPrice !== undefined && rawPrice !== null) {
+        const price = parseAmountToken(String(rawPrice));
+        if (price !== null && price > 0) {
+          return { price, currency: 'TRY', name: productName };
+        }
+      }
+    }
 
-    const rawPrice =
-      record.price ?? record.lowPrice ?? record.highPrice ?? record.value;
-    if (rawPrice === undefined || rawPrice === null) continue;
-
-    const price = parseAmountToken(String(rawPrice));
-    if (price === null || price <= 0) continue;
-
-    return { price, currency, name: productName };
+    // Support Offer -> priceSpecification and AggregateOffer -> offers nesting,
+    // provided the outer offer did not specify a non-TRY currency.
+    if (!currency || currency === 'TRY' || currency === 'TL') {
+      const nested = record.priceSpecification ?? record.offers;
+      if (nested) {
+        const found = priceFromOffers(nested, productName);
+        if (found) return found;
+      }
+    }
   }
 
   return null;

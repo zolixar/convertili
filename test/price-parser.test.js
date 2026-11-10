@@ -22,10 +22,13 @@ test('extractPrice parses Turkish thousand separators and decimals', () => {
 test('extractPrice accepts prefix currency symbols', () => {
   assert.equal(extractPrice('₺1.234,50'), 1234.5);
   assert.equal(extractPrice('TL 2.500'), 2500);
+  assert.equal(extractPrice('TL2.500'), 2500);
   assert.equal(extractPrice('TRY 999,90'), 999.9);
+  assert.equal(extractPrice('TRY999,90'), 999.9);
   assert.equal(extractPrice('1.234,50TL'), 1234.5);
   assert.equal(extractPrice('999TL'), 999);
   assert.equal(extractPrice('₺ 1.299'), 1299);
+  assert.equal(extractPrice('1.234 tatlı'), null);
 });
 
 test('extractPrice supports dot decimals without treating them as thousands', () => {
@@ -65,6 +68,8 @@ test('parseAmountToken handles comma and space groupings', () => {
   assert.equal(parseAmountToken('1 234'), 1234);
   assert.equal(parseAmountToken('1.234'), 1234);
   assert.equal(parseAmountToken('1.29'), 1.29);
+  assert.equal(parseAmountToken('0.500'), 0.5);
+  assert.equal(parseAmountToken('0,500'), 0.5);
 });
 
 test('amountTokens finds one token in a normal price', () => {
@@ -74,9 +79,14 @@ test('amountTokens finds one token in a normal price', () => {
 
 test('shouldSkipPrice filters installments and unit prices', () => {
   assert.equal(shouldSkipPrice('12 taksit x 100 TL'), true);
+  assert.equal(shouldSkipPrice('1.200 TL taksitli'), true);
+  assert.equal(shouldSkipPrice('500 TL peşinat'), true);
   assert.equal(shouldSkipPrice('1.234 TL / kg'), true);
+  assert.equal(shouldSkipPrice('15.000 TL / m²'), true);
+  assert.equal(shouldSkipPrice('100 TRY / kg'), true);
   assert.equal(shouldSkipPrice('2.000 TL / lt'), true);
   assert.equal(shouldSkipPrice('15.000 TL aylık'), true);
   assert.equal(shouldSkipPrice('299,99 TL'), false);
   assert.equal(shouldSkipPrice('Kargo 39,90 TL'), false);
+  assert.equal(shouldSkipPrice('100 TL ayakkabı'), false);
 });

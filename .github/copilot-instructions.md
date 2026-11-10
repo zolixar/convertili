@@ -98,17 +98,20 @@ npm run stats
 
 - `test/price-parser.test.js` — formats, multi-price rejection, filters.
 - `test/rates.test.js` — v6 validation, conversion, cross rates, formatting.
-- `test/settings.test.js` — defaults and normalization.
+- `test/settings.test.js` — defaults, display mode and normalization.
 - `test/rate-service.test.js` — cache, force refresh, single-flight, failures.
 - `test/converter.test.js` — jsdom DOM tests for duplicate prevention, nested
   selectors, prefix prices, stale text, disable/enable, compact/full display,
   generic selectors, locale/RTL output, link safety, copy feedback and site
   detection.
+- `test/content-runtime.test.js` — layout-change observation, avoiding observer
+  loops and cleanup when converted price elements are removed.
+- `test/popup.test.js` — section order, supported currencies, reference rates,
+  quick conversion and upgrades from older settings.
 - `test/i18n.test.js` — locale resolution, interpolation, RTL, key parity.
 - `test/json-ld.test.js` — Product/@graph/offers extraction, TRY safety,
   malformed scripts.
 - `test/jsonld-panel.test.js` — panel rendering, close, copy and RTL.
-- `test/settings.test.js` — defaults, display mode and normalization.
 
 ## Adding a site
 

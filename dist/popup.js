@@ -322,6 +322,12 @@
 
   // src/shared/price-parser.js
   var NUMBER_CANDIDATE = /\d[\d.,\u00A0\u202F\u2007\u2009 ]*\d|\d/g;
+  var SKIP_PATTERNS = [
+    new RegExp("(?<![\\p{L}])(?:taksit\\p{L}*|aylık|peşin\\p{L}*|vade\\p{L}*|kredi\\p{L}*|bonus\\p{L}*|puan\\p{L}*)(?![\\p{L}])", "iu"),
+    /\d+\s*(?:soru|cevap|adet|stok|gün|ay|yıl|kişi)(?![\p{L}])/iu,
+    /\d{2}:\d{2}|bugün|güncelleme|takip/iu,
+    /(?:TL|TRY|₺)\s*\/|\/\s*(?:lt|kg|adet|metre|m2|m²|gr|ml)(?![\p{L}])/iu
+  ];
   function normalizePriceText(value) {
     return String(value ?? "").replace(/<[^>]*>/g, " ").replace(/[\u00A0\u202F\u2007\u2009]/g, " ").replace(/\s+/g, " ").trim();
   }
@@ -353,11 +359,16 @@
         const [integer, decimals] = value.split(",");
         if (!integer || !decimals) return null;
         if (decimals.length <= 2) return toFiniteNumber(`${integer}.${decimals}`);
-        if (decimals.length === 3 && integer.length <= 3) return toFiniteNumber(`${integer}${decimals}`);
+        if (decimals.length === 3 && integer.length <= 3 && !integer.startsWith("0")) {
+          return toFiniteNumber(`${integer}${decimals}`);
+        }
+        if (decimals.length > 3) return null;
         return toFiniteNumber(`${integer}.${decimals}`);
       }
       const parts = value.split(",");
-      if (parts.every((part, index) => index === 0 ? part.length <= 3 : part.length === 3)) {
+      if (parts.every(
+        (part, index) => index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith("0") : part.length === 3
+      )) {
         return toFiniteNumber(parts.join(""));
       }
       return null;
@@ -367,16 +378,22 @@
         const [integer, decimals] = value.split(".");
         if (!integer || !decimals) return null;
         if (decimals.length <= 2) return toFiniteNumber(`${integer}.${decimals}`);
-        if (decimals.length === 3 && integer.length <= 3) return toFiniteNumber(`${integer}${decimals}`);
+        if (decimals.length === 3 && integer.length <= 3 && !integer.startsWith("0")) {
+          return toFiniteNumber(`${integer}${decimals}`);
+        }
         if (decimals.length > 3) return null;
         return toFiniteNumber(`${integer}.${decimals}`);
       }
       const parts = value.split(".");
-      if (parts.every((part, index) => index === 0 ? part.length <= 3 : part.length === 3)) {
+      if (parts.every(
+        (part, index) => index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith("0") : part.length === 3
+      )) {
         return toFiniteNumber(parts.join(""));
       }
       const last = parts.pop();
-      if (last && last.length <= 2 && parts.every((part, index) => index === 0 ? part.length <= 3 : part.length === 3)) {
+      if (last && last.length <= 2 && parts.every(
+        (part, index) => index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith("0") : part.length === 3
+      )) {
         return toFiniteNumber(`${parts.join("")}.${last}`);
       }
       return null;
@@ -514,6 +531,7 @@
     ratesSource: "",
     statusTimer: null,
     activeTabId: void 0,
+    activeTabSite: null,
     convertingPage: false
   };
   var currencyInputs = /* @__PURE__ */ new Map();
@@ -851,14 +869,16 @@
       } catch {
         knownSite = null;
       }
+      state.activeTabSite = knownSite;
       setSiteStatus(t("sites.notActive"), "");
       setConvertPageVisible(
         Boolean(
-          !knownSite && state.settings.enabled && typeof tab.url === "string" && /^https?:/i.test(tab.url)
+          state.settings.enabled && typeof tab.url === "string" && /^https?:/i.test(tab.url)
         )
       );
       return false;
     } catch {
+      state.activeTabSite = null;
       setConvertPageVisible(false);
       setSiteStatus(t("sites.notActive"), "");
       return false;
@@ -876,7 +896,7 @@
       });
       await chrome.scripting.executeScript({
         target: { tabId: state.activeTabId },
-        files: ["generic.js"]
+        files: [state.activeTabSite ? "content.js" : "generic.js"]
       });
       await new Promise((resolve) => setTimeout(resolve, 300));
       let active = await updateSiteStatus();

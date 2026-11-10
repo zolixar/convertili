@@ -1,7 +1,8 @@
 import { MAX_CONVERTIBLE_PRICE, MAX_PRICE_TEXT_LENGTH } from './constants.js';
 
-// Only the right boundary is required so glued suffixes such as "1.234,50TL" work.
-const CURRENCY_TOKEN = /(?:₺|(?<![A-Za-z])TL\b|(?<![A-Za-z])TRY\b)/i;
+// Unicode letter boundaries ensure glued tokens ("1.234,50TL", "TL1.234,50")
+// match while words containing Turkish letters next to "tl"/"try" do not.
+const CURRENCY_TOKEN = /(?:₺|(?<![\p{L}])(?:TL|TRY)(?![\p{L}]))/iu;
 
 // Candidate numeric tokens. Deliberately includes spaces so Turkish
 // "49 999 TL" is treated as one number, but excludes letters so a second
@@ -9,10 +10,10 @@ const CURRENCY_TOKEN = /(?:₺|(?<![A-Za-z])TL\b|(?<![A-Za-z])TRY\b)/i;
 const NUMBER_CANDIDATE = /\d[\d.,\u00A0\u202F\u2007\u2009 ]*\d|\d/g;
 
 const SKIP_PATTERNS = [
-  /(?:taksit|aylık|peşin|vade|kredi|bonus|puan)\b/i,
-  /\d+\s*(?:soru|cevap|adet|stok|gün|ay|yıl|kişi)\b/i,
-  /\d{2}:\d{2}|bugün|güncelleme|takip/i,
-  /(?:TL|₺)\s*\/|\/\s*(?:lt|kg|adet|metre|m2|m²|gr|ml)\b/i,
+  /(?<![\p{L}])(?:taksit\p{L}*|aylık|peşin\p{L}*|vade\p{L}*|kredi\p{L}*|bonus\p{L}*|puan\p{L}*)(?![\p{L}])/iu,
+  /\d+\s*(?:soru|cevap|adet|stok|gün|ay|yıl|kişi)(?![\p{L}])/iu,
+  /\d{2}:\d{2}|bugün|güncelleme|takip/iu,
+  /(?:TL|TRY|₺)\s*\/|\/\s*(?:lt|kg|adet|metre|m2|m²|gr|ml)(?![\p{L}])/iu,
 ];
 
 /**
@@ -98,12 +99,19 @@ export function parseAmountToken(token) {
       const [integer, decimals] = value.split(',');
       if (!integer || !decimals) return null;
       if (decimals.length <= 2) return toFiniteNumber(`${integer}.${decimals}`);
-      if (decimals.length === 3 && integer.length <= 3) return toFiniteNumber(`${integer}${decimals}`);
+      if (decimals.length === 3 && integer.length <= 3 && !integer.startsWith('0')) {
+        return toFiniteNumber(`${integer}${decimals}`);
+      }
+      if (decimals.length > 3) return null;
       return toFiniteNumber(`${integer}.${decimals}`);
     }
 
     const parts = value.split(',');
-    if (parts.every((part, index) => (index === 0 ? part.length <= 3 : part.length === 3))) {
+    if (
+      parts.every((part, index) =>
+        index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith('0') : part.length === 3,
+      )
+    ) {
       return toFiniteNumber(parts.join(''));
     }
     return null;
@@ -114,13 +122,19 @@ export function parseAmountToken(token) {
       const [integer, decimals] = value.split('.');
       if (!integer || !decimals) return null;
       if (decimals.length <= 2) return toFiniteNumber(`${integer}.${decimals}`);
-      if (decimals.length === 3 && integer.length <= 3) return toFiniteNumber(`${integer}${decimals}`);
+      if (decimals.length === 3 && integer.length <= 3 && !integer.startsWith('0')) {
+        return toFiniteNumber(`${integer}${decimals}`);
+      }
       if (decimals.length > 3) return null;
       return toFiniteNumber(`${integer}.${decimals}`);
     }
 
     const parts = value.split('.');
-    if (parts.every((part, index) => (index === 0 ? part.length <= 3 : part.length === 3))) {
+    if (
+      parts.every((part, index) =>
+        index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith('0') : part.length === 3,
+      )
+    ) {
       return toFiniteNumber(parts.join(''));
     }
 
@@ -129,7 +143,9 @@ export function parseAmountToken(token) {
     if (
       last &&
       last.length <= 2 &&
-      parts.every((part, index) => (index === 0 ? part.length <= 3 : part.length === 3))
+      parts.every((part, index) =>
+        index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith('0') : part.length === 3,
+      )
     ) {
       return toFiniteNumber(`${parts.join('')}.${last}`);
     }

@@ -103,9 +103,16 @@
     const fetchImpl = options.fetchImpl ?? fetch;
     const now = options.now ?? (() => Date.now());
     let inflight = null;
+    let inflightForced = false;
     async function refresh(refreshOptions = {}) {
-      if (inflight) return inflight;
       const force = refreshOptions.force === true;
+      if (inflight) {
+        if (!force || inflightForced) return inflight;
+        const previous = await inflight;
+        if (!previous.cached) return previous;
+        return refresh({ force: true });
+      }
+      inflightForced = force;
       inflight = (async () => {
         const cached = await storage.local.get([
           STORAGE_KEYS.rates,
@@ -178,6 +185,7 @@
         error: error instanceof Error ? error.message : "Unknown rate refresh failure"
       })).finally(() => {
         inflight = null;
+        inflightForced = false;
       });
       return inflight;
     }
@@ -202,16 +210,15 @@
     if (command === COMMAND_TOGGLE) void toggleEnabled();
   });
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (message?.type === "rates:refresh") {
-      refreshRates({ force: true }).then(sendResponse).catch(
-        (error) => sendResponse({ ok: false, error: error?.message ?? "Rate refresh failed" })
-      );
-      return true;
-    }
-    if (message?.type === "rates:ensure") {
-      refreshRates({ force: false }).then(sendResponse).catch(
-        (error) => sendResponse({ ok: false, error: error?.message ?? "Rate refresh failed" })
-      );
+    if (message?.type === "rates:refresh" || message?.type === "rates:ensure") {
+      const force = message.type === "rates:refresh";
+      void (async () => {
+        try {
+          sendResponse(await refreshRates({ force }));
+        } catch (error) {
+          sendResponse({ ok: false, error: error?.message ?? "Rate refresh failed" });
+        }
+      })();
       return true;
     }
     if (message?.type === "ping") {

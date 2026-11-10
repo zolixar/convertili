@@ -14,6 +14,9 @@ All notable changes to Convertili are documented here. The project follows
 - Put Quick convert first, followed by Exchange rates, Currencies and Display.
 - Keep reference exchange rates visible independently of selected conversion
   currencies, including EUR → TRY and EUR → TND.
+- Upgrade development dependencies to their latest major releases (`eslint` 10,
+  `@eslint/js` 10, `archiver` 8, `esbuild` 0.28, `globals` 17, `jsdom` 31) and
+  update the Node.js requirement to `>=22.22.2` (Node 24 in CI).
 
 ### Fixed
 
@@ -23,7 +26,20 @@ All notable changes to Convertili are documented here. The project follows
 - Convert Trendyol's effective basket price instead of its crossed-out price.
 - Ignore Akakçe offer-count metadata when reading product prices, including
   favorites without loaded merchant offers.
-- Remove stale conversions when their source price disappears or becomes invalid.
+- Remove stale conversions when their source price disappears or becomes invalid,
+  including prices matched by descendant selectors when detached from their parent.
+- Fix unit-price filtering for `m²` (`TL / m²`), `TRY / ...` unit prices, and
+  Turkish inflected installment terms (`taksitli`, `peşinat`, `vadeli`), plus
+  Unicode-aware currency token boundaries (`TL1.234,50`).
+- Support nested `Offer.priceSpecification` and `AggregateOffer.offers` in the
+  JSON-LD product price parser, and allow the fallback panel to reappear if a
+  SPA navigates to a different product after dismissal.
+- Ensure a forced rate refresh (`rates:refresh`) initiated while an unforced
+  cache hit (`rates:ensure`) is in flight still performs a fresh network fetch.
+- Skip redundant full-DOM re-renders when identical settings or exchange rates
+  are applied consecutively.
+- Allow **Convert this page** in the popup to activate already-open tabs on
+  supported sites where the content script had not been injected yet.
 
 ## [2.1.0] — 2026-11-04
 
@@ -171,7 +187,7 @@ All notable changes to Convertili are documented here. The project follows
 
 ```bash
 npm ci              # install exact dependencies
-npm test            # 65 unit/dom tests
+npm test            # 79 unit/dom tests
 npm run lint        # ESLint
 npm run build       # development build → dist/
 npm run build:prod  # minified build → release/unpacked/

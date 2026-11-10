@@ -114,7 +114,7 @@ export function linkedPriceBlock(element, site) {
 
 export function priceText(element, site) {
   const copy = element.cloneNode(true);
-  copy.querySelectorAll('convertili-slot').forEach((node) => node.remove());
+  copy.querySelectorAll('convertili-slot, .convertili-conversion').forEach((node) => node.remove());
   if (site === 'akakce' && element.matches('.pt_v9')) {
     // The extra offer count (+13 FİYAT) is metadata, not a second price.
     copy.querySelectorAll(':scope > span').forEach((node) => node.remove());

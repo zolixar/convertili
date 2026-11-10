@@ -21,14 +21,22 @@ export function createRateService(options) {
   const fetchImpl = options.fetchImpl ?? fetch;
   const now = options.now ?? (() => Date.now());
   let inflight = null;
+  let inflightForced = false;
 
   /**
    * @param {{ force?: boolean }} [refreshOptions]
    */
   async function refresh(refreshOptions = {}) {
-    if (inflight) return inflight;
-
     const force = refreshOptions.force === true;
+
+    if (inflight) {
+      if (!force || inflightForced) return inflight;
+      const previous = await inflight;
+      if (!previous.cached) return previous;
+      return refresh({ force: true });
+    }
+
+    inflightForced = force;
 
     inflight = (async () => {
       const cached = await storage.local.get([
@@ -119,6 +127,7 @@ export function createRateService(options) {
       }))
       .finally(() => {
         inflight = null;
+        inflightForced = false;
       });
 
     return inflight;
