@@ -1,0 +1,48 @@
+<!--
+  Sahibinden listing detail info box (December 2026), trimmed. The price is
+  h3.classifiedPriceValue. The price history dropdown is filled in later by
+  script, and the "Teklif ver" dialog is a <template> whose own
+  .classified-price-container ("Ürün Fiyatı: <b>… TL</b>") is cloned into the
+  page when the dialog opens.
+-->
+<div class="classifiedInfo ">
+  <div class="classifiedPrice">
+    <h3 class="classifiedPriceValue"> 52.000 TL</h3>
+    <input id="priceHistoryFlag" type="hidden" value="false">
+    <div id="price-history-wrapper" class="price-history-wrapper">
+      <div id="price-icon-wrapper" class="price-history-wrapper tipitip-trigger price-history-icon" data-content="Fiyat Tarihçesi"></div>
+      <span id="splash-price-history-icon"></span>
+      <div id="price-history-dropdown" class="price-history-wrapper price-history-info">
+        <ul class="price-history-summary">
+          <li class="price-history-summary-item first-price"><p class="history-header">{{}} Fiyatı</p><p id="initialPriceTemplate" class="history-body"></p></li>
+          <li class="price-history-summary-item second-price"><p class="history-header ">Şu Anki Fiyatı</p><p class="history-body" id="realPriceTemplate"></p></li>
+        </ul>
+        <table class="price-history-table"><tbody><tr id="history-row"><td class="for-classified-owner">İlanın Yayınlandığı Fiyat<p class="inner-date"></p></td><td class="history-price"></td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+  <input type="hidden" id="favoriteClassifiedPrice" value=" 52.000 TL">
+  <input type="hidden" id="favoriteClassifiedCurrency" value="TL">
+  <dl class="classifiedInfoList">
+    <div class="classifiedInfoItem"><dt>İlan No</dt><dd class="classifiedId" id="classifiedId">1350298691</dd></div>
+    <div class="classifiedInfoItem"><dt>RAM</dt><dd class="">16 GB</dd></div>
+  </dl>
+  <section class="classified-actions-section"><div class="container-classified-actions"><button type="button" class="give-offer">Teklif ver</button></div></section>
+  <template id="cod-give-offer">
+    <div class="cod-give-offer-container">
+      <form class="form-give-offer">
+        <div class="offer-form-wrapper">
+          <div class="classified-price-container">Ürün Fiyatı: <b>52.000 TL</b></div>
+          <label class="avf-group">
+            <div class="offer-input-label">Teklifiniz</div>
+            <div class="input-errors avf-input-errors">
+              <span data-avf-input-error="rangeUnderflow">Teklif tutarı 0 TL olamaz.</span>
+              <span data-avf-input-error="rangeOverflow">En fazla 51.999 TL teklif verebilirsiniz.</span>
+            </div>
+          </label>
+        </div>
+      </form>
+    </div>
+  </template>
+  <button type="button" class="paris-purchase-buy-button"><span class="first paris-text">S-Param Güvende</span><span>ile satın alma talebi gönder</span></button>
+</div>

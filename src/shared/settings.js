@@ -7,12 +7,6 @@ import {
   STORAGE_KEYS,
 } from './constants.js';
 
-export const DEFAULT_SETTINGS = Object.freeze({
-  enabled: true,
-  currencies: Object.freeze([...DEFAULT_CURRENCIES]),
-  displayMode: DEFAULT_DISPLAY_MODE,
-});
-
 /** @param {unknown} value */
 function isValidCurrency(value) {
   return typeof value === 'string' && CURRENCY_CODES.includes(value);
@@ -38,7 +32,6 @@ export function settingsFromStorage(raw = {}) {
     enabled: raw[STORAGE_KEYS.enabled] !== false,
     currencies: currencies.length > 0 ? currencies : [...DEFAULT_CURRENCIES],
     displayMode,
-    version: SETTINGS_VERSION,
   };
 }
 
@@ -57,17 +50,18 @@ export function settingsToStorage(settings) {
   };
 }
 
+const SETTING_KEYS = [STORAGE_KEYS.enabled, STORAGE_KEYS.currencies, STORAGE_KEYS.displayMode];
+
 /**
- * Merge a partial settings change into the current settings.
+ * Apply a chrome.storage.onChanged `sync` payload to the current settings.
+ * Returns null when none of the user-facing settings changed.
  *
  * @param {ReturnType<typeof settingsFromStorage>} current
- * @param {Partial<ReturnType<typeof settingsFromStorage>>} patch
+ * @param {Record<string, { newValue?: unknown }>} changes
  */
-export function mergeSettings(current, patch = {}) {
+export function applySettingsChanges(current, changes) {
+  if (!SETTING_KEYS.some((key) => key in changes)) return null;
   const raw = settingsToStorage(current);
-  raw[STORAGE_KEYS.enabled] =
-    typeof patch.enabled === 'boolean' ? patch.enabled : current.enabled;
-  raw[STORAGE_KEYS.currencies] = patch.currencies ?? current.currencies;
-  raw[STORAGE_KEYS.displayMode] = patch.displayMode ?? current.displayMode;
+  for (const [key, change] of Object.entries(changes)) raw[key] = change.newValue;
   return settingsFromStorage(raw);
 }

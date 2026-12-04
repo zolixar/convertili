@@ -96,22 +96,39 @@ export function isStale(updatedAt, now = Date.now()) {
 /**
  * @param {number|null|undefined} value
  * @param {string} [locale]
- * @param {{ minimumFractionDigits?: number, maximumFractionDigits?: number }} [options]
  */
-export function formatMoney(value, locale = 'en-US', options = {}) {
+export function formatMoney(value, locale = 'en-US') {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: options.minimumFractionDigits ?? 2,
-    maximumFractionDigits: options.maximumFractionDigits ?? 2,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(value);
 }
 
 /**
- * @param {number|null|undefined} value
- * @param {string} [locale]
+ * Convert a TRY amount into each requested currency that has a usable rate.
+ *
+ * @param {number} amount
+ * @param {Record<string, number>|undefined} rates
+ * @param {readonly string[]} codes
+ * @param {string} locale
+ * @returns {{ code: string, value: number, formatted: string }[]}
  */
-export function formatRate(value, locale = 'en-US') {
-  return formatMoney(value, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export function buildConversions(amount, rates, codes, locale) {
+  const conversions = [];
+  for (const code of codes) {
+    const value = convertAmount(amount, rates, code);
+    if (value !== null) conversions.push({ code, value, formatted: formatMoney(value, locale) });
+  }
+  return conversions;
+}
+
+/**
+ * @param {{ code: string, formatted: string }[]} conversions
+ * @param {string} separator
+ */
+export function joinConversions(conversions, separator) {
+  return conversions.map((item) => `${item.formatted} ${item.code}`).join(separator);
 }
 
 /**

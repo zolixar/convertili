@@ -26,14 +26,9 @@ export const RATE_ENDPOINT = 'https://open.er-api.com/v6/latest/TRY';
 export const RATE_SOURCE = 'open.er-api.com';
 export const RATE_FETCH_TIMEOUT_MS = 10_000;
 
-export const CURRENCIES = Object.freeze([
-  { code: 'EUR', name: 'Euro' },
-  { code: 'USD', name: 'US Dollar' },
-  { code: 'TND', name: 'Tunisian Dinar' },
-]);
-
-export const CURRENCY_CODES = Object.freeze(CURRENCIES.map((currency) => currency.code));
-export const DEFAULT_CURRENCIES = Object.freeze(['EUR', 'USD', 'TND']);
+// Display names are localized via the `currency.<CODE>` i18n keys.
+export const CURRENCY_CODES = Object.freeze(['EUR', 'USD', 'TND']);
+export const DEFAULT_CURRENCIES = CURRENCY_CODES;
 
 export const SITES = Object.freeze([
   { id: 'trendyol', name: 'Trendyol', hostname: 'trendyol.com' },

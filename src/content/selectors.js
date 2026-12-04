@@ -46,7 +46,11 @@ const TRENDYOL_SELECTORS = [
 const AKAKCE_SELECTORS = ['.pt_v8', '.pt_v9', '.pb_v8'];
 
 const SAHIBINDEN_SELECTORS = [
+  // Listing detail
+  '.classifiedPriceValue',
   '.classified-price-wrapper',
+  // Search results and favorites. The "Teklif ver" dialog also has a
+  // .classified-price-container, but its price is in <b>, not <span>.
   '.classified-price-container span',
   '.searchResultsPriceValue span',
   '.favorite-feature-price-position',
@@ -93,14 +97,32 @@ const SELECTORS_BY_SITE = Object.freeze({
 });
 
 export const INTERACTIVE_SELECTOR = 'a, button, [role="button"]';
-export const PRICE_BLOCK_SELECTOR = '.price-container, .price-wrapper, .product-price';
-export const COMPACT_CONTAINER_SELECTOR =
-  '.product-card, .product-card-wrapper, .favorites-product-list, .price-info-area, [data-testid="product-card"], .product-card-item, .p_w_v9, .pl_v9';
+// Conversions go after the whole price block. Sahibinden's search result
+// container keeps its line from wrapping, so a badge inside it runs into the
+// next column.
+export const PRICE_BLOCK_SELECTOR =
+  '.price-container, .price-wrapper, .product-price, .classified-price-container';
+export const COMPACT_CONTAINER_SELECTOR = [
+  // Trendyol
+  '.product-card', '.product-card-wrapper', '.favorites-product-list', '.price-info-area',
+  '[data-testid="product-card"]', '.product-card-item',
+  // Akakce merchant grid, favorites, and home page product lists
+  '.p_w_v9', '.pl_v9', 'ul[id^="Hpl_"]', 'ul[id^="PL_Hpl_"]',
+  // Sahibinden search results: the price column is too narrow for every currency
+  '#searchResultsTable',
+].join(', ');
 
 // Place the visual slot inside the price area, preserving the product/seller
 // list's direct children and the order of original/discounted prices.
 const LINKED_PRICE_BLOCKS = {
-  trendyol: ['.price-info-area', '.sanitized-basket-price-wrapper', '.basket-price-display'],
+  // `.ty-plus-price` is a fixed-height, overflow-hidden row: a slot inside it
+  // is clipped, so Plus prices place it under the whole Plus price block.
+  trendyol: [
+    '.price-info-area',
+    '.sanitized-basket-price-wrapper',
+    '.basket-price-display',
+    '.sanitized-ty-plus-price-wrapper',
+  ],
   akakce: ['.pb_v8'],
 };
 
@@ -115,8 +137,8 @@ export function linkedPriceBlock(element, site) {
 export function priceText(element, site) {
   const copy = element.cloneNode(true);
   copy.querySelectorAll('convertili-slot, .convertili-conversion').forEach((node) => node.remove());
-  if (site === 'akakce' && element.matches('.pt_v9')) {
-    // The extra offer count (+13 FİYAT) is metadata, not a second price.
+  if (site === 'akakce' && element.matches('.pt_v8, .pt_v9')) {
+    // The nested offer count (+13 FİYAT) is metadata, not a second price.
     copy.querySelectorAll(':scope > span').forEach((node) => node.remove());
   }
   return copy.textContent;
@@ -124,15 +146,8 @@ export function priceText(element, site) {
 
 /**
  * @param {string} site
- * @returns {string[]}
- */
-export function selectorsForSite(site) {
-  return SELECTORS_BY_SITE[site] ?? [];
-}
-
-/**
- * @param {string} site
+ * @returns {string} a combined selector, or '' for an unknown site
  */
 export function selectorForSite(site) {
-  return selectorsForSite(site).join(',');
+  return (SELECTORS_BY_SITE[site] ?? []).join(',');
 }

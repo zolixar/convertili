@@ -1,11 +1,8 @@
 import { SCAN_DEBOUNCE_MS, STORAGE_KEYS } from '../shared/constants.js';
 import { createTranslator, detectLocale } from '../shared/i18n.js';
 import { findProductPriceFromJsonLd } from '../shared/json-ld.js';
-import { convertAmount, formatMoney, isStale } from '../shared/rates.js';
-import {
-  settingsFromStorage,
-  settingsToStorage,
-} from '../shared/settings.js';
+import { buildConversions, isStale } from '../shared/rates.js';
+import { applySettingsChanges, settingsFromStorage } from '../shared/settings.js';
 import { PriceConverter } from './converter.js';
 import { JsonLdPanel } from './jsonld-panel.js';
 import { selectorForSite } from './selectors.js';
@@ -29,8 +26,6 @@ export async function startContent(siteId) {
   let rates = {};
   /** @type {number|undefined} */
   let ratesUpdatedAt;
-  let converter = null;
-  let jsonLdPanel = null;
   let jsonLdDismissedSignature = '';
   let jsonLdSignature = '';
   let observer = null;
@@ -42,8 +37,19 @@ export async function startContent(siteId) {
   const i18n = createTranslator(detectLocale());
   const locale = i18n.locale;
 
-  await loadStored();
-  converter = new PriceConverter({
+  try {
+    const [sync, local] = await Promise.all([
+      chrome.storage.sync.get(Object.values(STORAGE_KEYS)),
+      chrome.storage.local.get([STORAGE_KEYS.rates, STORAGE_KEYS.ratesUpdatedAt]),
+    ]);
+    settings = settingsFromStorage(sync);
+    rates = local[STORAGE_KEYS.rates] ?? {};
+    ratesUpdatedAt = local[STORAGE_KEYS.ratesUpdatedAt];
+  } catch (error) {
+    console.warn('Convertili: could not load settings', error);
+  }
+
+  const converter = new PriceConverter({
     document,
     site: siteId,
     settings,
@@ -51,37 +57,15 @@ export async function startContent(siteId) {
     ratesUpdatedAt,
     locale,
   });
-  jsonLdPanel = new JsonLdPanel({
-    document,
-    translator: i18n,
-  });
+  const jsonLdPanel = new JsonLdPanel({ document, translator: i18n });
   apply();
   installStorageListener();
   installMessageListener();
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden || !converter?.active) return;
-    if (visibleScanPending) {
-      visibleScanPending = false;
-      scheduleScan();
-    }
+    if (document.hidden || !converter?.active || !visibleScanPending) return;
+    visibleScanPending = false;
+    scheduleScan();
   });
-
-  async function loadStored() {
-    try {
-      const [sync, local] = await Promise.all([
-        chrome.storage.sync.get(Object.values(STORAGE_KEYS)),
-        chrome.storage.local.get([
-          STORAGE_KEYS.rates,
-          STORAGE_KEYS.ratesUpdatedAt,
-        ]),
-      ]);
-      settings = settingsFromStorage(sync);
-      rates = local[STORAGE_KEYS.rates] ?? {};
-      ratesUpdatedAt = local[STORAGE_KEYS.ratesUpdatedAt];
-    } catch (error) {
-      console.warn('Convertili: could not load settings', error);
-    }
-  }
 
   function installMessageListener() {
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -90,25 +74,16 @@ export async function startContent(siteId) {
         ok: true,
         site: siteId,
         enabled: settings.enabled,
-        active: converter?.active === true,
+        active: converter.active,
       });
       return false;
     });
   }
 
-  function shouldRun() {
-    return (
-      settings.enabled &&
-      settings.currencies.length > 0
-    );
-  }
-
   function apply() {
-    if (!converter) return;
-
     converter.setSettings(settings);
 
-    if (shouldRun()) {
+    if (settings.enabled && settings.currencies.length > 0) {
       if (!converter.active) converter.enable();
       startObserver();
       if (Object.keys(rates).length === 0 || isStale(ratesUpdatedAt)) {
@@ -122,50 +97,29 @@ export async function startContent(siteId) {
     updateJsonLdFallback();
   }
 
-  function updateJsonLdFallback() {
-    if (!jsonLdPanel) return;
+  function hideJsonLdPanel() {
+    jsonLdPanel.remove();
+    jsonLdSignature = '';
+  }
 
-    if (!converter?.active || converter.conversionCount > 0) {
-      jsonLdPanel.remove();
-      jsonLdSignature = '';
-      return;
-    }
+  // Show a floating panel only when no on-page price matched but the page
+  // declares a TRY Product price in JSON-LD.
+  function updateJsonLdFallback() {
+    if (!converter.active || converter.conversionCount > 0) return hideJsonLdPanel();
 
     const product = findProductPriceFromJsonLd(document);
-    if (!product) {
-      jsonLdPanel.remove();
-      jsonLdSignature = '';
-      return;
-    }
+    if (!product) return hideJsonLdPanel();
 
-    const conversions = settings.currencies
-      .map((code) => {
-        const value = convertAmount(product.price, rates, code);
-        return value === null
-          ? null
-          : { code, formatted: formatMoney(value, locale) };
-      })
-      .filter(Boolean);
-
-    if (conversions.length === 0) {
-      jsonLdPanel.remove();
-      jsonLdSignature = '';
-      return;
-    }
+    const conversions = buildConversions(product.price, rates, settings.currencies, locale);
+    if (conversions.length === 0) return hideJsonLdPanel();
 
     const signature = JSON.stringify({
       price: product.price,
       name: product.name ?? '',
       conversions,
     });
-    if (jsonLdDismissedSignature === signature) {
-      jsonLdPanel.remove();
-      jsonLdSignature = '';
-      return;
-    }
-    if (jsonLdSignature === signature && jsonLdPanel.element?.isConnected) {
-      return;
-    }
+    if (jsonLdDismissedSignature === signature) return hideJsonLdPanel();
+    if (jsonLdSignature === signature && jsonLdPanel.element?.isConnected) return;
 
     jsonLdSignature = signature;
     jsonLdPanel.render({
@@ -210,26 +164,24 @@ export async function startContent(siteId) {
     });
     if (hostMutations.length === 0) return;
     // Even non-price content (banners, expanded details) can move linked slots.
-    converter?.linked.scheduleLayout();
+    converter.linked.scheduleLayout();
 
     // Detect removed or detached tracked price nodes even when their selector
     // depended on an ancestor that they are no longer attached to.
-    if (converter) {
-      for (const [tracked, state] of converter.states) {
-        if (
-          !tracked.isConnected ||
-          !state.span.isConnected ||
-          !converter.linked.isConnected(state.span)
-        ) {
-          scheduleScan();
-          return;
-        }
+    for (const [tracked, state] of converter.states) {
+      if (
+        !tracked.isConnected ||
+        !state.span.isConnected ||
+        !converter.linked.isConnected(state.span)
+      ) {
+        scheduleScan();
+        return;
       }
     }
 
     for (const mutation of hostMutations) {
       if (mutation.type === 'attributes') {
-        if (converter?.states.has(mutation.target) || isPriceNode(mutation.target)) {
+        if (converter.states.has(mutation.target) || isPriceNode(mutation.target)) {
           scheduleScan();
           return;
         }
@@ -237,7 +189,7 @@ export async function startContent(siteId) {
       }
       if (mutation.type === 'characterData') {
         const element = mutation.target.parentElement;
-        if (element && !element.closest('.convertili-conversion') && isPriceNode(element)) {
+        if (element && isPriceNode(element)) {
           scheduleScan();
           return;
         }
@@ -269,26 +221,21 @@ export async function startContent(siteId) {
   }
 
   /**
-   * @param {Element} element
-   */
-  function isPriceContainer(element) {
-    return element.matches(selector) || Boolean(element.closest(selector));
-  }
-
-  /**
+   * True when the element is, sits inside, or contains a price element.
+   *
    * @param {Element} element
    */
   function isPriceNode(element) {
-    return isPriceContainer(element) || Boolean(element.querySelector(selector));
+    return Boolean(element.closest(selector) || element.querySelector(selector));
   }
 
   function scheduleScan() {
     if (scanTimer) clearTimeout(scanTimer);
     scanTimer = setTimeout(() => {
       scanTimer = null;
-      if (!converter?.active) return;
+      if (!converter.active) return;
       if (document.hidden) {
-        scheduleScanAfterVisible();
+        visibleScanPending = true;
         return;
       }
       converter.scan();
@@ -296,44 +243,23 @@ export async function startContent(siteId) {
     }, SCAN_DEBOUNCE_MS);
   }
 
-  function scheduleScanAfterVisible() {
-    visibleScanPending = true;
-  }
-
   function installStorageListener() {
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName === 'local') {
-        let ratesChanged = false;
-        if (STORAGE_KEYS.rates in changes) {
-          rates = changes[STORAGE_KEYS.rates].newValue ?? {};
-          ratesChanged = true;
-        }
-        if (STORAGE_KEYS.ratesUpdatedAt in changes) {
-          ratesUpdatedAt = changes[STORAGE_KEYS.ratesUpdatedAt].newValue;
-          ratesChanged = true;
-        }
-        if (ratesChanged && converter) {
-          converter.setRates(rates, ratesUpdatedAt);
-          updateJsonLdFallback();
-        }
+        const ratesChange = changes[STORAGE_KEYS.rates];
+        const updatedChange = changes[STORAGE_KEYS.ratesUpdatedAt];
+        if (!ratesChange && !updatedChange) return;
+        if (ratesChange) rates = ratesChange.newValue ?? {};
+        if (updatedChange) ratesUpdatedAt = updatedChange.newValue;
+        converter.setRates(rates, ratesUpdatedAt);
+        updateJsonLdFallback();
         return;
       }
 
       if (areaName !== 'sync') return;
-
-      const relevant =
-        STORAGE_KEYS.enabled in changes ||
-        STORAGE_KEYS.currencies in changes ||
-        STORAGE_KEYS.displayMode in changes;
-      if (!relevant) return;
-
-      const snapshot = {
-        ...settingsToStorage(settings),
-      };
-      for (const [key, change] of Object.entries(changes)) {
-        snapshot[key] = change.newValue;
-      }
-      settings = settingsFromStorage(snapshot);
+      const next = applySettingsChanges(settings, changes);
+      if (!next) return;
+      settings = next;
 
       if (applyScheduled) return;
       applyScheduled = true;
@@ -358,7 +284,7 @@ export async function startContent(siteId) {
           if (Object.keys(nextRates).length > 0) {
             rates = nextRates;
             ratesUpdatedAt = local[STORAGE_KEYS.ratesUpdatedAt];
-            converter?.setRates(rates, ratesUpdatedAt);
+            converter.setRates(rates, ratesUpdatedAt);
             updateJsonLdFallback();
           }
         }

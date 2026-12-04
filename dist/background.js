@@ -19,13 +19,8 @@
   var RATE_ENDPOINT = "https://open.er-api.com/v6/latest/TRY";
   var RATE_SOURCE = "open.er-api.com";
   var RATE_FETCH_TIMEOUT_MS = 1e4;
-  var CURRENCIES = Object.freeze([
-    { code: "EUR", name: "Euro" },
-    { code: "USD", name: "US Dollar" },
-    { code: "TND", name: "Tunisian Dinar" }
-  ]);
-  var CURRENCY_CODES = Object.freeze(CURRENCIES.map((currency) => currency.code));
-  var DEFAULT_CURRENCIES = Object.freeze(["EUR", "USD", "TND"]);
+  var CURRENCY_CODES = Object.freeze(["EUR", "USD", "TND"]);
+  var DEFAULT_CURRENCIES = CURRENCY_CODES;
   var SITES = Object.freeze([
     { id: "trendyol", name: "Trendyol", hostname: "trendyol.com" },
     { id: "akakce", name: "Akakce", hostname: "akakce.com" },
@@ -34,11 +29,6 @@
   var COMMAND_TOGGLE = "toggle-conversion";
 
   // src/shared/settings.js
-  var DEFAULT_SETTINGS = Object.freeze({
-    enabled: true,
-    currencies: Object.freeze([...DEFAULT_CURRENCIES]),
-    displayMode: DEFAULT_DISPLAY_MODE
-  });
   function isValidCurrency(value) {
     return typeof value === "string" && CURRENCY_CODES.includes(value);
   }
@@ -49,8 +39,7 @@
     return {
       enabled: raw[STORAGE_KEYS.enabled] !== false,
       currencies: currencies.length > 0 ? currencies : [...DEFAULT_CURRENCIES],
-      displayMode,
-      version: SETTINGS_VERSION
+      displayMode
     };
   }
   function settingsToStorage(settings) {
@@ -61,6 +50,7 @@
       [STORAGE_KEYS.settingsVersion]: SETTINGS_VERSION
     };
   }
+  var SETTING_KEYS = [STORAGE_KEYS.enabled, STORAGE_KEYS.currencies, STORAGE_KEYS.displayMode];
 
   // src/shared/rates.js
   function normalizeRatesPayload(payload) {
@@ -120,20 +110,16 @@
           STORAGE_KEYS.ratesProviderUpdatedAt,
           STORAGE_KEYS.ratesSource
         ]);
-        const cachedRates = cached[STORAGE_KEYS.rates];
-        const cachedUpdatedAt = cached[STORAGE_KEYS.ratesUpdatedAt];
-        const cachedProviderUpdatedAt = cached[STORAGE_KEYS.ratesProviderUpdatedAt];
-        const cachedSource = cached[STORAGE_KEYS.ratesSource];
-        const hasCache = cachedRates && typeof cachedRates === "object" && Object.keys(cachedRates).length > 0 && Number.isFinite(cachedUpdatedAt);
-        if (!force && hasCache && now() - cachedUpdatedAt < RATE_CACHE_MS) {
-          return {
-            ok: true,
-            cached: true,
-            rates: cachedRates,
-            updatedAt: cachedUpdatedAt,
-            providerUpdatedAt: cachedProviderUpdatedAt,
-            source: cachedSource
-          };
+        const fromCache = {
+          cached: true,
+          rates: cached[STORAGE_KEYS.rates],
+          updatedAt: cached[STORAGE_KEYS.ratesUpdatedAt],
+          providerUpdatedAt: cached[STORAGE_KEYS.ratesProviderUpdatedAt],
+          source: cached[STORAGE_KEYS.ratesSource]
+        };
+        const hasCache = fromCache.rates && typeof fromCache.rates === "object" && Object.keys(fromCache.rates).length > 0 && Number.isFinite(fromCache.updatedAt);
+        if (!force && hasCache && now() - fromCache.updatedAt < RATE_CACHE_MS) {
+          return { ok: true, ...fromCache };
         }
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), RATE_FETCH_TIMEOUT_MS);
@@ -163,33 +149,21 @@
             source: normalized.source
           };
         } catch (error) {
-          const message = error instanceof Error ? error.message : "Unknown rate refresh failure";
-          if (hasCache) {
-            return {
-              ok: false,
-              cached: true,
-              rates: cachedRates,
-              updatedAt: cachedUpdatedAt,
-              providerUpdatedAt: cachedProviderUpdatedAt,
-              source: cachedSource,
-              error: message
-            };
-          }
-          return { ok: false, cached: false, error: message };
+          if (hasCache) return { ok: false, ...fromCache, error: errorMessage(error) };
+          throw error;
         } finally {
           clearTimeout(timeout);
         }
-      })().catch((error) => ({
-        ok: false,
-        cached: false,
-        error: error instanceof Error ? error.message : "Unknown rate refresh failure"
-      })).finally(() => {
+      })().catch((error) => ({ ok: false, cached: false, error: errorMessage(error) })).finally(() => {
         inflight = null;
         inflightForced = false;
       });
       return inflight;
     }
     return { refresh };
+  }
+  function errorMessage(error) {
+    return error instanceof Error ? error.message : "Unknown rate refresh failure";
   }
 
   // src/background/index.js
@@ -204,34 +178,21 @@
     void initialise(false);
   });
   chrome.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === RATE_ALARM) void refreshRates({ force: false });
+    if (alarm.name === RATE_ALARM) void rateService.refresh({ force: false });
   });
   chrome.commands.onCommand.addListener((command) => {
     if (command === COMMAND_TOGGLE) void toggleEnabled();
   });
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (message?.type === "rates:refresh" || message?.type === "rates:ensure") {
-      const force = message.type === "rates:refresh";
-      void (async () => {
-        try {
-          sendResponse(await refreshRates({ force }));
-        } catch (error) {
-          sendResponse({ ok: false, error: error?.message ?? "Rate refresh failed" });
-        }
-      })();
-      return true;
-    }
-    if (message?.type === "ping") {
-      sendResponse({ ok: true });
-      return false;
-    }
-    return false;
+    if (message?.type !== "rates:refresh" && message?.type !== "rates:ensure") return false;
+    void rateService.refresh({ force: message.type === "rates:refresh" }).then(sendResponse);
+    return true;
   });
-  void ensureAlarm();
+  ensureAlarm();
   async function initialise(isInstall) {
     await ensureDefaults();
     ensureAlarm();
-    await refreshRates({ force: isInstall });
+    await rateService.refresh({ force: isInstall });
   }
   async function ensureDefaults() {
     try {
@@ -259,9 +220,6 @@
     } catch (error) {
       console.warn("Convertili: could not create rate alarm", error);
     }
-  }
-  function refreshRates(options) {
-    return rateService.refresh(options);
   }
   async function toggleEnabled() {
     try {

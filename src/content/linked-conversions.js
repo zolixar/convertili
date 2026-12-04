@@ -17,7 +17,13 @@ export class LinkedConversions {
     this.schedule = () => this.scheduleLayout();
   }
 
-  add(element, button) {
+  /**
+   * @param {Element} element
+   * @param {HTMLButtonElement} button
+   * @param {string|null} [fallback] shorter label to use if this one wraps
+   *   and the extra line would be clipped by the card
+   */
+  add(element, button, fallback = null) {
     const interactive = element.closest(INTERACTIVE_SELECTOR);
     let block = linkedPriceBlock(element, this.site);
     if (!interactive.contains(block)) block = element;
@@ -40,7 +46,7 @@ export class LinkedConversions {
     button.classList.add('convertili-conversion--linked');
     button.style.setProperty('visibility', 'hidden', 'important');
     this.layer.appendChild(button);
-    this.entries.set(button, { element, slot });
+    this.entries.set(button, { element, slot, fallback });
     this.resizeObserver?.observe(slot);
     this.scheduleLayout();
     return slot;
@@ -72,7 +78,9 @@ export class LinkedConversions {
   layout() {
     // Measure everything before writing styles to avoid repeated layout work.
     const positions = [];
-    for (const [button, { element, slot }] of this.entries) {
+    let relayout = false;
+    for (const [button, entry] of this.entries) {
+      const { element, slot } = entry;
       if (!element.isConnected || !slot.isConnected) {
         this.remove(button);
         button.remove();
@@ -88,15 +96,26 @@ export class LinkedConversions {
 
       // Don't let a detached visual button escape an overflow-clipped card or
       // scroll container. A partially clipped slot is hidden until it fits.
-      for (let parent = slot.parentElement; visible && parent; parent = parent.parentElement) {
+      let clipped = false;
+      for (let parent = slot.parentElement; visible && !clipped && parent;
+        parent = parent.parentElement) {
         const style = this.window.getComputedStyle(parent);
         if (style.opacity === '0' || style.visibility !== 'visible') visible = false;
         if (parent === this.document.body || parent === this.document.documentElement) continue;
         const bounds = parent.getBoundingClientRect();
         if (/(hidden|clip|auto|scroll)/.test(style.overflowX) &&
-          (rect.left < bounds.left - 1 || rect.right > bounds.right + 1)) visible = false;
+          (rect.left < bounds.left - 1 || rect.right > bounds.right + 1)) clipped = true;
         if (/(hidden|clip|auto|scroll)/.test(style.overflowY) &&
-          (rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1)) visible = false;
+          (rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1)) clipped = true;
+      }
+      if (clipped) {
+        visible = false;
+        // A label that wrapped onto a second line the card can't show gets
+        // its one-line summary instead of disappearing.
+        if (entry.fallback && this.lineCount(slot) > 1) {
+          this.useFallback(button, entry);
+          relayout = true;
+        }
       }
       // Respect sticky headers and dialogs that cover the original price.
       // Ignore our layer when looking for the underlying hit target.
@@ -116,6 +135,24 @@ export class LinkedConversions {
       button.style.setProperty('width', `${rect.width}px`, 'important');
       button.style.setProperty('height', `${rect.height}px`, 'important');
     }
+    if (relayout) this.scheduleLayout();
+  }
+
+  /** @param {Element} slot */
+  lineCount(slot) {
+    const range = this.document.createRange();
+    range.selectNodeContents(slot);
+    return new Set(Array.from(range.getClientRects(), (line) => Math.round(line.top))).size;
+  }
+
+  useFallback(button, entry) {
+    const text = entry.fallback;
+    entry.fallback = null;
+    entry.slot.className = 'convertili-conversion--compact';
+    entry.slot.textContent = text;
+    button.classList.add('convertili-conversion--compact');
+    button.dataset.convertiliLabel = text;
+    button.textContent = text;
   }
 
   isConnected(button) {

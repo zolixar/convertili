@@ -6,7 +6,8 @@ import {
   shouldSkipPrice,
 } from '../shared/price-parser.js';
 import { createTranslator } from '../shared/i18n.js';
-import { convertAmount, formatAge, formatMoney } from '../shared/rates.js';
+import { buildConversions, formatAge, joinConversions } from '../shared/rates.js';
+import { copyToClipboard } from './clipboard.js';
 import { LinkedConversions } from './linked-conversions.js';
 import {
   COMPACT_CONTAINER_SELECTOR,
@@ -45,7 +46,7 @@ export class PriceConverter {
     this.locale = this.i18n.locale;
     this.rtl = this.i18n.rtl;
     this.t = this.i18n.t;
-    this.copyText = options.copyText ?? ((text) => this.defaultCopy(text));
+    this.copyText = options.copyText ?? ((text) => copyToClipboard(this.document, text));
     this.now = options.now ?? (() => Date.now());
     this.selector = selectorForSite(this.site);
 
@@ -56,7 +57,6 @@ export class PriceConverter {
     this.liveRegion = null;
     this.liveTimer = null;
     this.copyTimers = new WeakMap();
-    this.scans = 0;
   }
 
   /** @returns {boolean} */
@@ -71,10 +71,6 @@ export class PriceConverter {
   disable() {
     this.active = false;
     this.removeAll();
-  }
-
-  destroy() {
-    this.disable();
   }
 
   /**
@@ -133,7 +129,6 @@ export class PriceConverter {
       this.processElement(element);
     }
 
-    this.scans += 1;
     this.linked.scheduleLayout();
     return this.spans.size;
   }
@@ -165,27 +160,10 @@ export class PriceConverter {
 
     if (state && state.text === text && state.span.isConnected) return;
 
-    const conversions = this.buildConversions(price);
+    const conversions = buildConversions(price, this.rates, this.settings.currencies, this.locale);
     if (conversions.length === 0) return;
 
     this.insert(element, text, conversions);
-  }
-
-  /**
-   * @param {number} price
-   */
-  buildConversions(price) {
-    const conversions = [];
-    for (const code of this.settings.currencies) {
-      const value = convertAmount(price, this.rates, code);
-      if (value === null) continue;
-      conversions.push({
-        code,
-        value,
-        formatted: formatMoney(value, this.locale),
-      });
-    }
-    return conversions;
   }
 
   /**
@@ -194,13 +172,16 @@ export class PriceConverter {
    * @param {{ code: string, value: number, formatted: string }[]} conversions
    */
   insert(element, text, conversions) {
-    const anchor = this.findAnchor(element);
-    const parent = anchor?.parentNode;
-    if (!anchor || !parent) return false;
+    // Linked prices get a slot plus a detached button (see LinkedConversions).
+    // Unlinked prices insert after the price block so a discounted/original
+    // pair stays together.
+    const interactive = element.closest(INTERACTIVE_SELECTOR);
+    const anchor = interactive ?? element.closest(PRICE_BLOCK_SELECTOR) ?? element;
+    if (!anchor.parentNode) return;
 
     const compact =
       this.settings.displayMode !== 'full' && Boolean(element.closest(COMPACT_CONTAINER_SELECTOR));
-    const label = conversions.map((item) => `${item.formatted} ${item.code}`).join(' | ');
+    const label = joinConversions(conversions, ' | ');
     const button = this.document.createElement('button');
     button.type = 'button';
     button.className = `convertili-conversion${compact ? ' convertili-conversion--compact' : ''}`;
@@ -217,29 +198,15 @@ export class PriceConverter {
       void this.handleCopy(button, conversions);
     });
 
-    if (element.closest(INTERACTIVE_SELECTOR)) {
-      this.linked.add(element, button);
+    if (interactive) {
+      const summary = this.displayText(conversions, true);
+      const fallback = summary === button.dataset.convertiliLabel ? null : summary;
+      this.linked.add(element, button, fallback);
     } else {
-      parent.insertBefore(button, anchor.nextSibling);
+      anchor.after(button);
     }
-    this.states.set(element, { text, span: button, conversions });
+    this.states.set(element, { text, span: button });
     this.spans.add(button);
-    return true;
-  }
-
-  /**
-   * Unlinked prices keep their original/discounted pair together. Linked
-   * prices use a local inert slot and a separate native copy button.
-   *
-   * @param {Element} element
-   */
-  findAnchor(element) {
-    const interactive = element.closest(INTERACTIVE_SELECTOR);
-    if (interactive) return interactive;
-
-    // Keep a discounted/original price pair together: insert after the price
-    // block instead of between its two spans.
-    return element.closest(PRICE_BLOCK_SELECTOR) ?? element;
   }
 
   /**
@@ -247,15 +214,9 @@ export class PriceConverter {
    * @param {boolean} compact
    */
   displayText(conversions, compact) {
-    if (conversions.length === 0) return '';
-    const joined = conversions
-      .map((item) => `${item.formatted} ${item.code}`)
-      .join(' · ');
-    if (!compact) return `(≈ ${joined})`;
-    if (conversions.length === 1) {
-      return `(≈ ${conversions[0].formatted} ${conversions[0].code})`;
-    }
-    return `(≈ ${conversions[0].formatted} ${conversions[0].code} +${conversions.length - 1})`;
+    if (!compact || conversions.length === 1) return `(≈ ${joinConversions(conversions, ' · ')})`;
+    const [first] = conversions;
+    return `(≈ ${first.formatted} ${first.code} +${conversions.length - 1})`;
   }
 
   /**
@@ -274,7 +235,7 @@ export class PriceConverter {
    * @param {{ code: string, value: number, formatted: string }[]} conversions
    */
   async handleCopy(button, conversions) {
-    const text = conversions.map((item) => `${item.formatted} ${item.code}`).join(' | ');
+    const text = joinConversions(conversions, ' | ');
     const copied = await this.copyText(text);
 
     if (!copied) {
@@ -296,34 +257,6 @@ export class PriceConverter {
       button.classList.remove('convertili-conversion--copied');
     }, 1200);
     this.copyTimers.set(button, timer);
-  }
-
-  /**
-   * @param {string} text
-   */
-  async defaultCopy(text) {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-    } catch {
-      // Fall through to the legacy path.
-    }
-
-    try {
-      const textarea = this.document.createElement('textarea');
-      textarea.value = text;
-      textarea.setAttribute('readonly', '');
-      textarea.style.cssText = 'position:fixed;left:-9999px;top:0';
-      this.document.body.appendChild(textarea);
-      textarea.select();
-      const ok = this.document.execCommand('copy');
-      textarea.remove();
-      return ok;
-    } catch {
-      return false;
-    }
   }
 
   ensureLiveRegion() {

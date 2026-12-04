@@ -1,5 +1,6 @@
 import { createTranslator } from '../shared/i18n.js';
-import { formatMoney } from '../shared/rates.js';
+import { formatMoney, joinConversions } from '../shared/rates.js';
+import { copyToClipboard } from './clipboard.js';
 
 /**
  * A small fixed panel used when a generic page has a JSON-LD Product price but
@@ -20,9 +21,8 @@ export class JsonLdPanel {
     this.locale = this.i18n.locale;
     this.rtl = this.i18n.rtl;
     this.t = this.i18n.t;
-    this.copyText = options.copyText ?? ((text) => this.defaultCopy(text));
+    this.copyText = options.copyText ?? ((text) => copyToClipboard(this.document, text));
     this.element = null;
-    this.copyButton = null;
     this.live = null;
     this.copyTimer = null;
     this.onDismiss = null;
@@ -81,9 +81,7 @@ export class JsonLdPanel {
 
     const values = document.createElement('p');
     values.className = 'convertili-jsonld-values';
-    values.textContent = conversions
-      .map((item) => `${item.formatted} ${item.code}`)
-      .join(' · ');
+    values.textContent = joinConversions(conversions, ' · ');
     aside.append(values);
 
     const copy = document.createElement('button');
@@ -101,7 +99,6 @@ export class JsonLdPanel {
 
     document.body.append(aside);
     this.element = aside;
-    this.copyButton = copy;
     this.live = live;
     return aside;
   }
@@ -111,9 +108,7 @@ export class JsonLdPanel {
    * @param {{ code: string, formatted: string }[]} conversions
    */
   async handleCopy(button, conversions) {
-    const text = conversions
-      .map((item) => `${item.formatted} ${item.code}`)
-      .join(' | ');
+    const text = joinConversions(conversions, ' | ');
     const copied = await this.copyText(text);
 
     if (this.live) {
@@ -130,34 +125,6 @@ export class JsonLdPanel {
     }, 1200);
   }
 
-  /**
-   * @param {string} text
-   */
-  async defaultCopy(text) {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-    } catch {
-      // Fall through to the legacy path.
-    }
-
-    try {
-      const textarea = this.document.createElement('textarea');
-      textarea.value = text;
-      textarea.setAttribute('readonly', '');
-      textarea.style.cssText = 'position:fixed;left:-9999px;top:0';
-      this.document.body.appendChild(textarea);
-      textarea.select();
-      const ok = this.document.execCommand('copy');
-      textarea.remove();
-      return ok;
-    } catch {
-      return false;
-    }
-  }
-
   remove() {
     if (this.copyTimer) {
       clearTimeout(this.copyTimer);
@@ -165,7 +132,6 @@ export class JsonLdPanel {
     }
     this.element?.remove();
     this.element = null;
-    this.copyButton = null;
     this.live = null;
   }
 }

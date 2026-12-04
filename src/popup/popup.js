@@ -1,20 +1,16 @@
-import {
-  COMMAND_TOGGLE,
-  CURRENCIES,
-  STORAGE_KEYS,
-} from '../shared/constants.js';
+import { COMMAND_TOGGLE, CURRENCY_CODES, STORAGE_KEYS } from '../shared/constants.js';
 import { createTranslator, detectLocale } from '../shared/i18n.js';
 import { parseAmountInput } from '../shared/price-parser.js';
 import {
-  convertAmount,
+  buildConversions,
   crossRate,
   formatAge,
   formatMoney,
-  formatRate,
   isStale,
   tryPerUnit,
 } from '../shared/rates.js';
 import {
+  applySettingsChanges,
   settingsFromStorage,
   settingsToStorage,
 } from '../shared/settings.js';
@@ -94,23 +90,23 @@ function localizeStatic() {
 function buildCurrencies() {
   const fragment = document.createDocumentFragment();
 
-  for (const currency of CURRENCIES) {
+  for (const currencyCode of CURRENCY_CODES) {
     const label = document.createElement('label');
     label.className = 'currency-option';
 
     const input = document.createElement('input');
     input.type = 'checkbox';
-    input.value = currency.code;
+    input.value = currencyCode;
     input.name = 'convertili-currency';
     input.addEventListener('change', onCurrencyChange);
 
     const code = document.createElement('span');
     code.className = 'currency-code';
-    code.textContent = currency.code;
+    code.textContent = currencyCode;
 
     const name = document.createElement('span');
     name.className = 'currency-name';
-    name.textContent = t(`currency.${currency.code}`);
+    name.textContent = t(`currency.${currencyCode}`);
 
     const check = document.createElement('span');
     check.className = 'check';
@@ -119,7 +115,7 @@ function buildCurrencies() {
 
     label.append(input, code, name, check);
     fragment.append(label);
-    currencyInputs.set(currency.code, input);
+    currencyInputs.set(currencyCode, input);
   }
 
   elements.currencyOptions.append(fragment);
@@ -180,25 +176,25 @@ function renderRates() {
   list.replaceChildren();
 
   // Reference rates stay visible independently of conversion preferences.
-  const available = CURRENCIES
-    .map(({ code }) => ({ code, rate: tryPerUnit(state.rates, code) }))
+  const available = CURRENCY_CODES
+    .map((code) => ({ code, rate: tryPerUnit(state.rates, code) }))
     .filter((entry) => entry.rate !== null);
 
   if (available.length === 0) {
-    appendEmptyRow(list, t('rates.unavailable'));
+    appendRateRow(list, t('rates.unavailable'));
   } else {
     for (const entry of available) {
       appendRateRow(
         list,
         `1 ${entry.code}`,
-        `= ${formatRate(entry.rate, locale)} TRY`,
+        `= ${formatMoney(entry.rate, locale)} TRY`,
       );
     }
 
     for (const code of ['EUR', 'USD']) {
       const rate = crossRate(state.rates, code, 'TND');
       if (rate !== null) {
-        appendRateRow(list, `1 ${code}`, `= ${formatRate(rate, locale)} TND`);
+        appendRateRow(list, `1 ${code}`, `= ${formatMoney(rate, locale)} TND`);
       }
     }
   }
@@ -229,49 +225,36 @@ function renderQuickConvert() {
 
   const amount = parseAmountInput(raw);
   if (amount === null) {
-    appendEmptyRow(list, t('quick.invalid'));
+    appendRateRow(list, t('quick.invalid'));
     return;
   }
 
-  let added = 0;
-  for (const code of state.settings.currencies) {
-    const value = convertAmount(amount, state.rates, code);
-    if (value === null) continue;
-    appendRateRow(
-      list,
-      `₺${formatMoney(amount, locale)}`,
-      `≈ ${formatMoney(value, locale)} ${code}`,
-    );
-    added += 1;
+  const conversions = buildConversions(amount, state.rates, state.settings.currencies, locale);
+  if (conversions.length === 0) {
+    appendRateRow(list, t('quick.unavailable'));
+    return;
   }
-
-  if (added === 0) {
-    appendEmptyRow(list, t('quick.unavailable'));
+  for (const { code, formatted } of conversions) {
+    appendRateRow(list, `₺${formatMoney(amount, locale)}`, `≈ ${formatted} ${code}`);
   }
 }
 
+/**
+ * @param {HTMLElement} list
+ * @param {string} label
+ * @param {string} [value] omitted for a message-only row
+ */
 function appendRateRow(list, label, value) {
   const row = document.createElement('div');
-  row.className = 'rate-row';
-
+  row.className = value === undefined ? 'rate-row empty' : 'rate-row';
   const term = document.createElement('dt');
   term.textContent = label;
-
-  const description = document.createElement('dd');
-  description.textContent = value;
-
-  row.append(term, description);
-  list.append(row);
-}
-
-function appendEmptyRow(list, text) {
-  const row = document.createElement('div');
-  row.className = 'rate-row empty';
-
-  const term = document.createElement('dt');
-  term.textContent = text;
-
   row.append(term);
+  if (value !== undefined) {
+    const description = document.createElement('dd');
+    description.textContent = value;
+    row.append(description);
+  }
   list.append(row);
 }
 
@@ -309,9 +292,7 @@ function onDisplayModeChange(event) {
 }
 
 function selectedCurrencies() {
-  return CURRENCIES.map((currency) => currency.code).filter(
-    (code) => currencyInputs.get(code)?.checked,
-  );
+  return CURRENCY_CODES.filter((code) => currencyInputs.get(code)?.checked);
 }
 
 async function persistSettings() {
@@ -332,14 +313,7 @@ function applyRates({ rates, updatedAt, source }) {
 }
 
 async function ensureRates() {
-  if (
-    state.rates &&
-    Object.keys(state.rates).length > 0 &&
-    !isStale(state.ratesUpdatedAt)
-  ) {
-    return;
-  }
-
+  if (Object.keys(state.rates).length > 0 && !isStale(state.ratesUpdatedAt)) return;
   await refreshRates(false, { silent: true });
 }
 
@@ -369,7 +343,7 @@ async function refreshRates(force, options = {}) {
         response?.error ? t('rates.refreshFailed') : t('rates.refreshError'),
         'error',
       );
-    } else if (!state.rates || Object.keys(state.rates).length === 0) {
+    } else if (Object.keys(state.rates).length === 0) {
       showStatus(t('rates.noConnection'), 'warning');
     }
   } catch (error) {
@@ -384,42 +358,22 @@ async function refreshRates(force, options = {}) {
 function installStorageListener() {
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName === 'local') {
-      let changed = false;
-      const next = {
-        rates: state.rates,
-        updatedAt: state.ratesUpdatedAt,
-        source: state.ratesSource,
-      };
-
-      if (STORAGE_KEYS.rates in changes) {
-        next.rates = changes[STORAGE_KEYS.rates].newValue ?? {};
-        changed = true;
-      }
-      if (STORAGE_KEYS.ratesUpdatedAt in changes) {
-        next.updatedAt = changes[STORAGE_KEYS.ratesUpdatedAt].newValue;
-        changed = true;
-      }
-      if (STORAGE_KEYS.ratesSource in changes) {
-        next.source = changes[STORAGE_KEYS.ratesSource].newValue ?? '';
-        changed = true;
-      }
-      if (changed) applyRates(next);
+      const rates = changes[STORAGE_KEYS.rates];
+      const updatedAt = changes[STORAGE_KEYS.ratesUpdatedAt];
+      const source = changes[STORAGE_KEYS.ratesSource];
+      if (!rates && !updatedAt && !source) return;
+      applyRates({
+        rates: rates ? rates.newValue : state.rates,
+        updatedAt: updatedAt ? updatedAt.newValue : state.ratesUpdatedAt,
+        source: source ? source.newValue : state.ratesSource,
+      });
       return;
     }
 
     if (areaName !== 'sync') return;
-
-    const relevant =
-      STORAGE_KEYS.enabled in changes ||
-      STORAGE_KEYS.currencies in changes ||
-      STORAGE_KEYS.displayMode in changes;
-    if (!relevant) return;
-
-    const snapshot = settingsToStorage(state.settings);
-    for (const [key, change] of Object.entries(changes)) {
-      snapshot[key] = change.newValue;
-    }
-    state.settings = settingsFromStorage(snapshot);
+    const next = applySettingsChanges(state.settings, changes);
+    if (!next) return;
+    state.settings = next;
     renderSettings();
     renderRates();
     renderQuickConvert();
@@ -438,14 +392,9 @@ async function updateSiteStatus() {
       return false;
     }
 
-    let response = null;
-    try {
-      response = await chrome.tabs.sendMessage(state.activeTabId, {
-        type: 'site:status',
-      });
-    } catch {
-      response = null;
-    }
+    const response = await chrome.tabs
+      .sendMessage(state.activeTabId, { type: 'site:status' })
+      .catch(() => null);
 
     if (response?.site) {
       setConvertPageVisible(false);
@@ -461,13 +410,11 @@ async function updateSiteStatus() {
       return true;
     }
 
-    let knownSite = null;
     try {
-      knownSite = detectSite(new URL(tab.url).hostname);
+      state.activeTabSite = detectSite(new URL(tab.url).hostname);
     } catch {
-      knownSite = null;
+      state.activeTabSite = null;
     }
-    state.activeTabSite = knownSite;
 
     setSiteStatus(t('sites.notActive'), '');
     setConvertPageVisible(

@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildConversions,
   convertAmount,
   crossRate,
   formatAge,
   formatMoney,
-  formatRate,
   isStale,
+  joinConversions,
   normalizeRatesPayload,
   tryPerUnit,
 } from '../src/shared/rates.js';
@@ -69,7 +70,7 @@ test('isStale uses the 24 hour threshold', () => {
 
 test('formatting helpers produce stable two-decimal output', () => {
   assert.equal(formatMoney(1234.5, 'en-US'), '1,234.50');
-  assert.equal(formatRate(16.6, 'en-US'), '16.60');
+  assert.equal(formatMoney(16.6, 'en-US'), '16.60');
   assert.equal(formatMoney(null, 'en-US'), '—');
   assert.equal(formatAge(Date.now(), Date.now(), 'en-US'), 'this minute');
   assert.equal(
@@ -79,5 +80,14 @@ test('formatting helpers produce stable two-decimal output', () => {
   assert.equal(
     formatAge(Date.now() - 5 * 60_000, Date.now(), 'tr-TR'),
     '5 dakika önce',
+  );
+});
+
+test('buildConversions skips currencies without a usable rate', () => {
+  const conversions = buildConversions(100, { EUR: 50, USD: 0 }, ['EUR', 'USD', 'TND'], 'en-US');
+  assert.deepEqual(conversions, [{ code: 'EUR', value: 2, formatted: '2.00' }]);
+  assert.equal(
+    joinConversions([...conversions, { code: 'TND', formatted: '6.00' }], ' | '),
+    '2.00 EUR | 6.00 TND',
   );
 });

@@ -46,25 +46,21 @@ export function createRateService(options) {
         STORAGE_KEYS.ratesSource,
       ]);
 
-      const cachedRates = cached[STORAGE_KEYS.rates];
-      const cachedUpdatedAt = cached[STORAGE_KEYS.ratesUpdatedAt];
-      const cachedProviderUpdatedAt = cached[STORAGE_KEYS.ratesProviderUpdatedAt];
-      const cachedSource = cached[STORAGE_KEYS.ratesSource];
+      const fromCache = {
+        cached: true,
+        rates: cached[STORAGE_KEYS.rates],
+        updatedAt: cached[STORAGE_KEYS.ratesUpdatedAt],
+        providerUpdatedAt: cached[STORAGE_KEYS.ratesProviderUpdatedAt],
+        source: cached[STORAGE_KEYS.ratesSource],
+      };
       const hasCache =
-        cachedRates &&
-        typeof cachedRates === 'object' &&
-        Object.keys(cachedRates).length > 0 &&
-        Number.isFinite(cachedUpdatedAt);
+        fromCache.rates &&
+        typeof fromCache.rates === 'object' &&
+        Object.keys(fromCache.rates).length > 0 &&
+        Number.isFinite(fromCache.updatedAt);
 
-      if (!force && hasCache && now() - cachedUpdatedAt < RATE_CACHE_MS) {
-        return {
-          ok: true,
-          cached: true,
-          rates: cachedRates,
-          updatedAt: cachedUpdatedAt,
-          providerUpdatedAt: cachedProviderUpdatedAt,
-          source: cachedSource,
-        };
+      if (!force && hasCache && now() - fromCache.updatedAt < RATE_CACHE_MS) {
+        return { ok: true, ...fromCache };
       }
 
       const controller = new AbortController();
@@ -99,32 +95,14 @@ export function createRateService(options) {
           source: normalized.source,
         };
       } catch (error) {
-        const message =
-          error instanceof Error ? error.message : 'Unknown rate refresh failure';
-
-        if (hasCache) {
-          return {
-            ok: false,
-            cached: true,
-            rates: cachedRates,
-            updatedAt: cachedUpdatedAt,
-            providerUpdatedAt: cachedProviderUpdatedAt,
-            source: cachedSource,
-            error: message,
-          };
-        }
-
-        return { ok: false, cached: false, error: message };
+        // Keep serving the last known good rates when the provider fails.
+        if (hasCache) return { ok: false, ...fromCache, error: errorMessage(error) };
+        throw error;
       } finally {
         clearTimeout(timeout);
       }
     })()
-      .catch((error) => ({
-        ok: false,
-        cached: false,
-        error:
-          error instanceof Error ? error.message : 'Unknown rate refresh failure',
-      }))
+      .catch((error) => ({ ok: false, cached: false, error: errorMessage(error) }))
       .finally(() => {
         inflight = null;
         inflightForced = false;
@@ -134,4 +112,9 @@ export function createRateService(options) {
   }
 
   return { refresh };
+}
+
+/** @param {unknown} error */
+function errorMessage(error) {
+  return error instanceof Error ? error.message : 'Unknown rate refresh failure';
 }

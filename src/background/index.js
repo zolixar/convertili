@@ -1,12 +1,5 @@
-import {
-  COMMAND_TOGGLE,
-  RATE_ALARM,
-  STORAGE_KEYS,
-} from '../shared/constants.js';
-import {
-  settingsFromStorage,
-  settingsToStorage,
-} from '../shared/settings.js';
+import { COMMAND_TOGGLE, RATE_ALARM, STORAGE_KEYS } from '../shared/constants.js';
+import { settingsFromStorage, settingsToStorage } from '../shared/settings.js';
 import { createRateService } from './rate-service.js';
 
 const rateService = createRateService({
@@ -23,7 +16,7 @@ chrome.runtime.onStartup.addListener(() => {
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === RATE_ALARM) void refreshRates({ force: false });
+  if (alarm.name === RATE_ALARM) void rateService.refresh({ force: false });
 });
 
 chrome.commands.onCommand.addListener((command) => {
@@ -31,32 +24,18 @@ chrome.commands.onCommand.addListener((command) => {
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message?.type === 'rates:refresh' || message?.type === 'rates:ensure') {
-    const force = message.type === 'rates:refresh';
-    void (async () => {
-      try {
-        sendResponse(await refreshRates({ force }));
-      } catch (error) {
-        sendResponse({ ok: false, error: error?.message ?? 'Rate refresh failed' });
-      }
-    })();
-    return true;
-  }
-
-  if (message?.type === 'ping') {
-    sendResponse({ ok: true });
-    return false;
-  }
-
-  return false;
+  if (message?.type !== 'rates:refresh' && message?.type !== 'rates:ensure') return false;
+  // refresh() never rejects; it reports failures as { ok: false }.
+  void rateService.refresh({ force: message.type === 'rates:refresh' }).then(sendResponse);
+  return true;
 });
 
-void ensureAlarm();
+ensureAlarm();
 
 async function initialise(isInstall) {
   await ensureDefaults();
   ensureAlarm();
-  await refreshRates({ force: isInstall });
+  await rateService.refresh({ force: isInstall });
 }
 
 async function ensureDefaults() {
@@ -87,10 +66,6 @@ function ensureAlarm() {
   } catch (error) {
     console.warn('Convertili: could not create rate alarm', error);
   }
-}
-
-function refreshRates(options) {
-  return rateService.refresh(options);
 }
 
 async function toggleEnabled() {

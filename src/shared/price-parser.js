@@ -1,4 +1,8 @@
-import { MAX_CONVERTIBLE_PRICE, MAX_PRICE_TEXT_LENGTH } from './constants.js';
+import {
+  MAX_CONVERTIBLE_PRICE,
+  MAX_PRICE_TEXT_LENGTH,
+  MIN_CONVERTIBLE_PRICE,
+} from './constants.js';
 
 // Unicode letter boundaries ensure glued tokens ("1.234,50TL", "TL1.234,50")
 // match while words containing Turkish letters next to "tl"/"try" do not.
@@ -66,94 +70,57 @@ export function amountTokens(value) {
  * @returns {number|null}
  */
 export function parseAmountToken(token) {
-  let value = String(token)
+  const value = String(token)
     .trim()
     .replace(/[\s\u00A0\u202F\u2007\u2009]/g, '')
     .replace(/[^\d.,]/g, '');
 
   if (!value || !/\d/.test(value)) return null;
 
-  const dotCount = (value.match(/\./g) ?? []).length;
-  const commaCount = (value.match(/,/g) ?? []).length;
-
-  if (dotCount > 0 && commaCount > 0) {
-    const lastDot = value.lastIndexOf('.');
-    const lastComma = value.lastIndexOf(',');
-
-    if (lastComma > lastDot) {
-      // Comma is the decimal separator.
-      value = value.replace(/\./g, '');
-      const commaIndex = value.lastIndexOf(',');
-      value = `${value.slice(0, commaIndex).replace(/,/g, '')}.${value.slice(commaIndex + 1)}`;
-    } else {
-      // Dot is the decimal separator.
-      value = value.replace(/,/g, '');
-      const dotIndex = value.lastIndexOf('.');
-      value = `${value.slice(0, dotIndex).replace(/\./g, '')}.${value.slice(dotIndex + 1)}`;
-    }
-    return toFiniteNumber(value);
+  if (value.includes('.') && value.includes(',')) {
+    // Whichever separator comes last is the decimal separator.
+    const decimal = value.lastIndexOf(',') > value.lastIndexOf('.') ? ',' : '.';
+    const index = value.lastIndexOf(decimal);
+    return toFiniteNumber(
+      `${value.slice(0, index).replace(/[.,]/g, '')}.${value.slice(index + 1)}`,
+    );
   }
 
-  if (commaCount > 0) {
-    if (commaCount === 1) {
-      const [integer, decimals] = value.split(',');
-      if (!integer || !decimals) return null;
-      if (decimals.length <= 2) return toFiniteNumber(`${integer}.${decimals}`);
-      if (decimals.length === 3 && integer.length <= 3 && !integer.startsWith('0')) {
-        return toFiniteNumber(`${integer}${decimals}`);
-      }
-      if (decimals.length > 3) return null;
-      return toFiniteNumber(`${integer}.${decimals}`);
-    }
+  const separator = value.includes(',') ? ',' : value.includes('.') ? '.' : '';
+  if (!separator) return toFiniteNumber(value);
 
-    const parts = value.split(',');
-    if (
-      parts.every((part, index) =>
-        index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith('0') : part.length === 3,
-      )
-    ) {
-      return toFiniteNumber(parts.join(''));
+  const parts = value.split(separator);
+  if (parts.length === 2) {
+    const [integer, decimals] = parts;
+    if (!integer || !decimals || decimals.length > 3) return null;
+    // "1.299" / "12,345" are thousands; "1.29" / "1234.567" are decimals.
+    if (decimals.length === 3 && isThousandsGrouping(parts)) {
+      return toFiniteNumber(`${integer}${decimals}`);
     }
-    return null;
+    return toFiniteNumber(`${integer}.${decimals}`);
   }
 
-  if (dotCount > 0) {
-    if (dotCount === 1) {
-      const [integer, decimals] = value.split('.');
-      if (!integer || !decimals) return null;
-      if (decimals.length <= 2) return toFiniteNumber(`${integer}.${decimals}`);
-      if (decimals.length === 3 && integer.length <= 3 && !integer.startsWith('0')) {
-        return toFiniteNumber(`${integer}${decimals}`);
-      }
-      if (decimals.length > 3) return null;
-      return toFiniteNumber(`${integer}.${decimals}`);
-    }
+  if (isThousandsGrouping(parts)) return toFiniteNumber(parts.join(''));
 
-    const parts = value.split('.');
-    if (
-      parts.every((part, index) =>
-        index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith('0') : part.length === 3,
-      )
-    ) {
-      return toFiniteNumber(parts.join(''));
-    }
-
-    // Tolerate "1.234.56" as 1234.56, but reject other ambiguous groupings.
-    const last = parts.pop();
-    if (
-      last &&
-      last.length <= 2 &&
-      parts.every((part, index) =>
-        index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith('0') : part.length === 3,
-      )
-    ) {
-      return toFiniteNumber(`${parts.join('')}.${last}`);
-    }
-
-    return null;
+  // Tolerate "1.234.56" as 1234.56, but reject other ambiguous groupings.
+  const last = parts.pop();
+  if (separator === '.' && last.length <= 2 && isThousandsGrouping(parts)) {
+    return toFiniteNumber(`${parts.join('')}.${last}`);
   }
 
-  return toFiniteNumber(value);
+  return null;
+}
+
+/**
+ * "1.234.567" style grouping: a 1-3 digit head without a leading zero
+ * followed by 3-digit groups.
+ *
+ * @param {string[]} parts
+ */
+function isThousandsGrouping(parts) {
+  return parts.every((part, index) =>
+    index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith('0') : part.length === 3,
+  );
 }
 
 /**
@@ -177,8 +144,7 @@ export function parseAmountInput(text) {
   const tokens = amountTokens(normalized);
   if (tokens.length !== 1) return null;
   const parsed = parseAmountToken(tokens[0]);
-  if (parsed === null || parsed <= 0) return null;
-  return parsed;
+  return parsed !== null && parsed > 0 ? parsed : null;
 }
 
 /**
@@ -198,8 +164,8 @@ export function extractPrice(text) {
   if (tokens.length !== 1) return null;
 
   const parsed = parseAmountToken(tokens[0]);
-  if (parsed === null || !Number.isFinite(parsed)) return null;
-  if (parsed < 1 || parsed > MAX_CONVERTIBLE_PRICE) return null;
+  if (parsed === null) return null;
+  if (parsed < MIN_CONVERTIBLE_PRICE || parsed > MAX_CONVERTIBLE_PRICE) return null;
 
   return parsed;
 }

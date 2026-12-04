@@ -15,18 +15,14 @@
   var DEFAULT_DISPLAY_MODE = "compact";
   var RATE_CACHE_MS = 60 * 60 * 1e3;
   var RATE_STALE_MS = 24 * 60 * 60 * 1e3;
-  var CURRENCIES = Object.freeze([
-    { code: "EUR", name: "Euro" },
-    { code: "USD", name: "US Dollar" },
-    { code: "TND", name: "Tunisian Dinar" }
-  ]);
-  var CURRENCY_CODES = Object.freeze(CURRENCIES.map((currency) => currency.code));
-  var DEFAULT_CURRENCIES = Object.freeze(["EUR", "USD", "TND"]);
+  var CURRENCY_CODES = Object.freeze(["EUR", "USD", "TND"]);
+  var DEFAULT_CURRENCIES = CURRENCY_CODES;
   var SITES = Object.freeze([
     { id: "trendyol", name: "Trendyol", hostname: "trendyol.com" },
     { id: "akakce", name: "Akakce", hostname: "akakce.com" },
     { id: "sahibinden", name: "Sahibinden", hostname: "sahibinden.com" }
   ]);
+  var MIN_CONVERTIBLE_PRICE = 1;
   var MAX_CONVERTIBLE_PRICE = 1e10;
   var MAX_PRICE_TEXT_LENGTH = 500;
   var SCAN_DEBOUNCE_MS = 300;
@@ -353,69 +349,37 @@
     return (normalized.match(NUMBER_CANDIDATE) ?? []).map((token) => token.trim()).filter((token) => token.length > 0 && /\d/.test(token));
   }
   function parseAmountToken(token) {
-    let value = String(token).trim().replace(/[\s\u00A0\u202F\u2007\u2009]/g, "").replace(/[^\d.,]/g, "");
+    const value = String(token).trim().replace(/[\s\u00A0\u202F\u2007\u2009]/g, "").replace(/[^\d.,]/g, "");
     if (!value || !/\d/.test(value)) return null;
-    const dotCount = (value.match(/\./g) ?? []).length;
-    const commaCount = (value.match(/,/g) ?? []).length;
-    if (dotCount > 0 && commaCount > 0) {
-      const lastDot = value.lastIndexOf(".");
-      const lastComma = value.lastIndexOf(",");
-      if (lastComma > lastDot) {
-        value = value.replace(/\./g, "");
-        const commaIndex = value.lastIndexOf(",");
-        value = `${value.slice(0, commaIndex).replace(/,/g, "")}.${value.slice(commaIndex + 1)}`;
-      } else {
-        value = value.replace(/,/g, "");
-        const dotIndex = value.lastIndexOf(".");
-        value = `${value.slice(0, dotIndex).replace(/\./g, "")}.${value.slice(dotIndex + 1)}`;
-      }
-      return toFiniteNumber(value);
+    if (value.includes(".") && value.includes(",")) {
+      const decimal = value.lastIndexOf(",") > value.lastIndexOf(".") ? "," : ".";
+      const index = value.lastIndexOf(decimal);
+      return toFiniteNumber(
+        `${value.slice(0, index).replace(/[.,]/g, "")}.${value.slice(index + 1)}`
+      );
     }
-    if (commaCount > 0) {
-      if (commaCount === 1) {
-        const [integer, decimals] = value.split(",");
-        if (!integer || !decimals) return null;
-        if (decimals.length <= 2) return toFiniteNumber(`${integer}.${decimals}`);
-        if (decimals.length === 3 && integer.length <= 3 && !integer.startsWith("0")) {
-          return toFiniteNumber(`${integer}${decimals}`);
-        }
-        if (decimals.length > 3) return null;
-        return toFiniteNumber(`${integer}.${decimals}`);
+    const separator = value.includes(",") ? "," : value.includes(".") ? "." : "";
+    if (!separator) return toFiniteNumber(value);
+    const parts = value.split(separator);
+    if (parts.length === 2) {
+      const [integer, decimals] = parts;
+      if (!integer || !decimals || decimals.length > 3) return null;
+      if (decimals.length === 3 && isThousandsGrouping(parts)) {
+        return toFiniteNumber(`${integer}${decimals}`);
       }
-      const parts = value.split(",");
-      if (parts.every(
-        (part, index) => index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith("0") : part.length === 3
-      )) {
-        return toFiniteNumber(parts.join(""));
-      }
-      return null;
+      return toFiniteNumber(`${integer}.${decimals}`);
     }
-    if (dotCount > 0) {
-      if (dotCount === 1) {
-        const [integer, decimals] = value.split(".");
-        if (!integer || !decimals) return null;
-        if (decimals.length <= 2) return toFiniteNumber(`${integer}.${decimals}`);
-        if (decimals.length === 3 && integer.length <= 3 && !integer.startsWith("0")) {
-          return toFiniteNumber(`${integer}${decimals}`);
-        }
-        if (decimals.length > 3) return null;
-        return toFiniteNumber(`${integer}.${decimals}`);
-      }
-      const parts = value.split(".");
-      if (parts.every(
-        (part, index) => index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith("0") : part.length === 3
-      )) {
-        return toFiniteNumber(parts.join(""));
-      }
-      const last = parts.pop();
-      if (last && last.length <= 2 && parts.every(
-        (part, index) => index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith("0") : part.length === 3
-      )) {
-        return toFiniteNumber(`${parts.join("")}.${last}`);
-      }
-      return null;
+    if (isThousandsGrouping(parts)) return toFiniteNumber(parts.join(""));
+    const last = parts.pop();
+    if (separator === "." && last.length <= 2 && isThousandsGrouping(parts)) {
+      return toFiniteNumber(`${parts.join("")}.${last}`);
     }
-    return toFiniteNumber(value);
+    return null;
+  }
+  function isThousandsGrouping(parts) {
+    return parts.every(
+      (part, index) => index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith("0") : part.length === 3
+    );
   }
   function toFiniteNumber(value) {
     if (!/^\d+(?:\.\d+)?$/.test(value)) return null;
@@ -429,8 +393,8 @@
     const tokens = amountTokens(normalized);
     if (tokens.length !== 1) return null;
     const parsed = parseAmountToken(tokens[0]);
-    if (parsed === null || !Number.isFinite(parsed)) return null;
-    if (parsed < 1 || parsed > MAX_CONVERTIBLE_PRICE) return null;
+    if (parsed === null) return null;
+    if (parsed < MIN_CONVERTIBLE_PRICE || parsed > MAX_CONVERTIBLE_PRICE) return null;
     return parsed;
   }
   function shouldSkipPrice(text, site2 = "") {
@@ -548,12 +512,23 @@
   function isStale(updatedAt, now = Date.now()) {
     return !Number.isFinite(updatedAt) || now - Number(updatedAt) > RATE_STALE_MS;
   }
-  function formatMoney(value, locale = "en-US", options = {}) {
+  function formatMoney(value, locale = "en-US") {
     if (typeof value !== "number" || !Number.isFinite(value)) return "—";
     return new Intl.NumberFormat(locale, {
-      minimumFractionDigits: options.minimumFractionDigits ?? 2,
-      maximumFractionDigits: options.maximumFractionDigits ?? 2
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
     }).format(value);
+  }
+  function buildConversions(amount, rates, codes, locale) {
+    const conversions = [];
+    for (const code of codes) {
+      const value = convertAmount(amount, rates, code);
+      if (value !== null) conversions.push({ code, value, formatted: formatMoney(value, locale) });
+    }
+    return conversions;
+  }
+  function joinConversions(conversions, separator) {
+    return conversions.map((item) => `${item.formatted} ${item.code}`).join(separator);
   }
   function formatAge(timestamp, now = Date.now(), locale = "en-US") {
     if (!Number.isFinite(timestamp)) return "unknown";
@@ -569,11 +544,6 @@
   }
 
   // src/shared/settings.js
-  var DEFAULT_SETTINGS = Object.freeze({
-    enabled: true,
-    currencies: Object.freeze([...DEFAULT_CURRENCIES]),
-    displayMode: DEFAULT_DISPLAY_MODE
-  });
   function isValidCurrency(value) {
     return typeof value === "string" && CURRENCY_CODES.includes(value);
   }
@@ -584,8 +554,7 @@
     return {
       enabled: raw[STORAGE_KEYS.enabled] !== false,
       currencies: currencies.length > 0 ? currencies : [...DEFAULT_CURRENCIES],
-      displayMode,
-      version: SETTINGS_VERSION
+      displayMode
     };
   }
   function settingsToStorage(settings) {
@@ -595,6 +564,37 @@
       [STORAGE_KEYS.displayMode]: settings.displayMode ?? DEFAULT_DISPLAY_MODE,
       [STORAGE_KEYS.settingsVersion]: SETTINGS_VERSION
     };
+  }
+  var SETTING_KEYS = [STORAGE_KEYS.enabled, STORAGE_KEYS.currencies, STORAGE_KEYS.displayMode];
+  function applySettingsChanges(current, changes) {
+    if (!SETTING_KEYS.some((key) => key in changes)) return null;
+    const raw = settingsToStorage(current);
+    for (const [key, change] of Object.entries(changes)) raw[key] = change.newValue;
+    return settingsFromStorage(raw);
+  }
+
+  // src/content/clipboard.js
+  async function copyToClipboard(document2, text) {
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+    }
+    try {
+      const textarea = document2.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.cssText = "position:fixed;left:-9999px;top:0";
+      document2.body.appendChild(textarea);
+      textarea.select();
+      const ok = document2.execCommand("copy");
+      textarea.remove();
+      return ok;
+    } catch {
+      return false;
+    }
   }
 
   // src/content/selectors.js
@@ -636,7 +636,11 @@
   ];
   var AKAKCE_SELECTORS = [".pt_v8", ".pt_v9", ".pb_v8"];
   var SAHIBINDEN_SELECTORS = [
+    // Listing detail
+    ".classifiedPriceValue",
     ".classified-price-wrapper",
+    // Search results and favorites. The "Teklif ver" dialog also has a
+    // .classified-price-container, but its price is in <b>, not <span>.
     ".classified-price-container span",
     ".searchResultsPriceValue span",
     ".favorite-feature-price-position"
@@ -677,10 +681,32 @@
     generic: GENERIC_SELECTORS
   });
   var INTERACTIVE_SELECTOR = 'a, button, [role="button"]';
-  var PRICE_BLOCK_SELECTOR = ".price-container, .price-wrapper, .product-price";
-  var COMPACT_CONTAINER_SELECTOR = '.product-card, .product-card-wrapper, .favorites-product-list, .price-info-area, [data-testid="product-card"], .product-card-item, .p_w_v9, .pl_v9';
+  var PRICE_BLOCK_SELECTOR = ".price-container, .price-wrapper, .product-price, .classified-price-container";
+  var COMPACT_CONTAINER_SELECTOR = [
+    // Trendyol
+    ".product-card",
+    ".product-card-wrapper",
+    ".favorites-product-list",
+    ".price-info-area",
+    '[data-testid="product-card"]',
+    ".product-card-item",
+    // Akakce merchant grid, favorites, and home page product lists
+    ".p_w_v9",
+    ".pl_v9",
+    'ul[id^="Hpl_"]',
+    'ul[id^="PL_Hpl_"]',
+    // Sahibinden search results: the price column is too narrow for every currency
+    "#searchResultsTable"
+  ].join(", ");
   var LINKED_PRICE_BLOCKS = {
-    trendyol: [".price-info-area", ".sanitized-basket-price-wrapper", ".basket-price-display"],
+    // `.ty-plus-price` is a fixed-height, overflow-hidden row: a slot inside it
+    // is clipped, so Plus prices place it under the whole Plus price block.
+    trendyol: [
+      ".price-info-area",
+      ".sanitized-basket-price-wrapper",
+      ".basket-price-display",
+      ".sanitized-ty-plus-price-wrapper"
+    ],
     akakce: [".pb_v8"]
   };
   function linkedPriceBlock(element, site2) {
@@ -693,16 +719,13 @@
   function priceText(element, site2) {
     const copy = element.cloneNode(true);
     copy.querySelectorAll("convertili-slot, .convertili-conversion").forEach((node) => node.remove());
-    if (site2 === "akakce" && element.matches(".pt_v9")) {
+    if (site2 === "akakce" && element.matches(".pt_v8, .pt_v9")) {
       copy.querySelectorAll(":scope > span").forEach((node) => node.remove());
     }
     return copy.textContent;
   }
-  function selectorsForSite(site2) {
-    return SELECTORS_BY_SITE[site2] ?? [];
-  }
   function selectorForSite(site2) {
-    return selectorsForSite(site2).join(",");
+    return (SELECTORS_BY_SITE[site2] ?? []).join(",");
   }
 
   // src/content/linked-conversions.js
@@ -717,7 +740,13 @@
       this.resizeObserver = null;
       this.schedule = () => this.scheduleLayout();
     }
-    add(element, button) {
+    /**
+     * @param {Element} element
+     * @param {HTMLButtonElement} button
+     * @param {string|null} [fallback] shorter label to use if this one wraps
+     *   and the extra line would be clipped by the card
+     */
+    add(element, button, fallback = null) {
       const interactive = element.closest(INTERACTIVE_SELECTOR);
       let block = linkedPriceBlock(element, this.site);
       if (!interactive.contains(block)) block = element;
@@ -736,7 +765,7 @@
       button.classList.add("convertili-conversion--linked");
       button.style.setProperty("visibility", "hidden", "important");
       this.layer.appendChild(button);
-      this.entries.set(button, { element, slot });
+      this.entries.set(button, { element, slot, fallback });
       this.resizeObserver?.observe(slot);
       this.scheduleLayout();
       return slot;
@@ -764,7 +793,9 @@
     }
     layout() {
       const positions = [];
-      for (const [button, { element, slot }] of this.entries) {
+      let relayout = false;
+      for (const [button, entry] of this.entries) {
+        const { element, slot } = entry;
         if (!element.isConnected || !slot.isConnected) {
           this.remove(button);
           button.remove();
@@ -773,13 +804,21 @@
         const rect = slot.getBoundingClientRect();
         const sourceStyle = this.window.getComputedStyle(element);
         let visible = element.getClientRects().length > 0 && rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < this.window.innerHeight && rect.right > 0 && rect.left < this.window.innerWidth && sourceStyle.visibility === "visible" && sourceStyle.opacity !== "0" && this.window.getComputedStyle(slot).visibility === "visible";
-        for (let parent = slot.parentElement; visible && parent; parent = parent.parentElement) {
+        let clipped = false;
+        for (let parent = slot.parentElement; visible && !clipped && parent; parent = parent.parentElement) {
           const style = this.window.getComputedStyle(parent);
           if (style.opacity === "0" || style.visibility !== "visible") visible = false;
           if (parent === this.document.body || parent === this.document.documentElement) continue;
           const bounds = parent.getBoundingClientRect();
-          if (/(hidden|clip|auto|scroll)/.test(style.overflowX) && (rect.left < bounds.left - 1 || rect.right > bounds.right + 1)) visible = false;
-          if (/(hidden|clip|auto|scroll)/.test(style.overflowY) && (rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1)) visible = false;
+          if (/(hidden|clip|auto|scroll)/.test(style.overflowX) && (rect.left < bounds.left - 1 || rect.right > bounds.right + 1)) clipped = true;
+          if (/(hidden|clip|auto|scroll)/.test(style.overflowY) && (rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1)) clipped = true;
+        }
+        if (clipped) {
+          visible = false;
+          if (entry.fallback && this.lineCount(slot) > 1) {
+            this.useFallback(button, entry);
+            relayout = true;
+          }
         }
         if (visible && this.document.elementsFromPoint) {
           const x = Math.max(0, Math.min(this.window.innerWidth - 1, rect.left + rect.width / 2));
@@ -796,6 +835,22 @@
         button.style.setProperty("width", `${rect.width}px`, "important");
         button.style.setProperty("height", `${rect.height}px`, "important");
       }
+      if (relayout) this.scheduleLayout();
+    }
+    /** @param {Element} slot */
+    lineCount(slot) {
+      const range = this.document.createRange();
+      range.selectNodeContents(slot);
+      return new Set(Array.from(range.getClientRects(), (line) => Math.round(line.top))).size;
+    }
+    useFallback(button, entry) {
+      const text = entry.fallback;
+      entry.fallback = null;
+      entry.slot.className = "convertili-conversion--compact";
+      entry.slot.textContent = text;
+      button.classList.add("convertili-conversion--compact");
+      button.dataset.convertiliLabel = text;
+      button.textContent = text;
     }
     isConnected(button) {
       const entry = this.entries.get(button);
@@ -849,7 +904,7 @@
       this.locale = this.i18n.locale;
       this.rtl = this.i18n.rtl;
       this.t = this.i18n.t;
-      this.copyText = options.copyText ?? ((text) => this.defaultCopy(text));
+      this.copyText = options.copyText ?? ((text) => copyToClipboard(this.document, text));
       this.now = options.now ?? (() => Date.now());
       this.selector = selectorForSite(this.site);
       this.active = false;
@@ -859,7 +914,6 @@
       this.liveRegion = null;
       this.liveTimer = null;
       this.copyTimers = /* @__PURE__ */ new WeakMap();
-      this.scans = 0;
     }
     /** @returns {boolean} */
     enable() {
@@ -872,9 +926,6 @@
     disable() {
       this.active = false;
       this.removeAll();
-    }
-    destroy() {
-      this.disable();
     }
     /**
      * @param {{ enabled: boolean, currencies: string[], displayMode?: string }} settings
@@ -918,7 +969,6 @@
         if (this.hasMatchedDescendant(element)) continue;
         this.processElement(element);
       }
-      this.scans += 1;
       this.linked.scheduleLayout();
       return this.spans.size;
     }
@@ -945,25 +995,9 @@
       const price = extractPrice(text);
       if (price === null) return;
       if (state && state.text === text && state.span.isConnected) return;
-      const conversions = this.buildConversions(price);
+      const conversions = buildConversions(price, this.rates, this.settings.currencies, this.locale);
       if (conversions.length === 0) return;
       this.insert(element, text, conversions);
-    }
-    /**
-     * @param {number} price
-     */
-    buildConversions(price) {
-      const conversions = [];
-      for (const code of this.settings.currencies) {
-        const value = convertAmount(price, this.rates, code);
-        if (value === null) continue;
-        conversions.push({
-          code,
-          value,
-          formatted: formatMoney(value, this.locale)
-        });
-      }
-      return conversions;
     }
     /**
      * @param {Element} element
@@ -971,11 +1005,11 @@
      * @param {{ code: string, value: number, formatted: string }[]} conversions
      */
     insert(element, text, conversions) {
-      const anchor = this.findAnchor(element);
-      const parent = anchor?.parentNode;
-      if (!anchor || !parent) return false;
+      const interactive = element.closest(INTERACTIVE_SELECTOR);
+      const anchor = interactive ?? element.closest(PRICE_BLOCK_SELECTOR) ?? element;
+      if (!anchor.parentNode) return;
       const compact = this.settings.displayMode !== "full" && Boolean(element.closest(COMPACT_CONTAINER_SELECTOR));
-      const label = conversions.map((item) => `${item.formatted} ${item.code}`).join(" | ");
+      const label = joinConversions(conversions, " | ");
       const button = this.document.createElement("button");
       button.type = "button";
       button.className = `convertili-conversion${compact ? " convertili-conversion--compact" : ""}`;
@@ -990,38 +1024,24 @@
         event.stopPropagation();
         void this.handleCopy(button, conversions);
       });
-      if (element.closest(INTERACTIVE_SELECTOR)) {
-        this.linked.add(element, button);
+      if (interactive) {
+        const summary = this.displayText(conversions, true);
+        const fallback = summary === button.dataset.convertiliLabel ? null : summary;
+        this.linked.add(element, button, fallback);
       } else {
-        parent.insertBefore(button, anchor.nextSibling);
+        anchor.after(button);
       }
-      this.states.set(element, { text, span: button, conversions });
+      this.states.set(element, { text, span: button });
       this.spans.add(button);
-      return true;
-    }
-    /**
-     * Unlinked prices keep their original/discounted pair together. Linked
-     * prices use a local inert slot and a separate native copy button.
-     *
-     * @param {Element} element
-     */
-    findAnchor(element) {
-      const interactive = element.closest(INTERACTIVE_SELECTOR);
-      if (interactive) return interactive;
-      return element.closest(PRICE_BLOCK_SELECTOR) ?? element;
     }
     /**
      * @param {{ formatted: string, code: string }[]} conversions
      * @param {boolean} compact
      */
     displayText(conversions, compact) {
-      if (conversions.length === 0) return "";
-      const joined = conversions.map((item) => `${item.formatted} ${item.code}`).join(" · ");
-      if (!compact) return `(≈ ${joined})`;
-      if (conversions.length === 1) {
-        return `(≈ ${conversions[0].formatted} ${conversions[0].code})`;
-      }
-      return `(≈ ${conversions[0].formatted} ${conversions[0].code} +${conversions.length - 1})`;
+      if (!compact || conversions.length === 1) return `(≈ ${joinConversions(conversions, " · ")})`;
+      const [first] = conversions;
+      return `(≈ ${first.formatted} ${first.code} +${conversions.length - 1})`;
     }
     /**
      * @param {string} label
@@ -1038,7 +1058,7 @@
      * @param {{ code: string, value: number, formatted: string }[]} conversions
      */
     async handleCopy(button, conversions) {
-      const text = conversions.map((item) => `${item.formatted} ${item.code}`).join(" | ");
+      const text = joinConversions(conversions, " | ");
       const copied = await this.copyText(text);
       if (!copied) {
         this.announce(this.t("conversion.copyFailed"));
@@ -1056,31 +1076,6 @@
         button.classList.remove("convertili-conversion--copied");
       }, 1200);
       this.copyTimers.set(button, timer);
-    }
-    /**
-     * @param {string} text
-     */
-    async defaultCopy(text) {
-      try {
-        if (typeof navigator !== "undefined" && navigator.clipboard) {
-          await navigator.clipboard.writeText(text);
-          return true;
-        }
-      } catch {
-      }
-      try {
-        const textarea = this.document.createElement("textarea");
-        textarea.value = text;
-        textarea.setAttribute("readonly", "");
-        textarea.style.cssText = "position:fixed;left:-9999px;top:0";
-        this.document.body.appendChild(textarea);
-        textarea.select();
-        const ok = this.document.execCommand("copy");
-        textarea.remove();
-        return ok;
-      } catch {
-        return false;
-      }
     }
     ensureLiveRegion() {
       if (this.liveRegion?.isConnected) return;
@@ -1162,9 +1157,8 @@
       this.locale = this.i18n.locale;
       this.rtl = this.i18n.rtl;
       this.t = this.i18n.t;
-      this.copyText = options.copyText ?? ((text) => this.defaultCopy(text));
+      this.copyText = options.copyText ?? ((text) => copyToClipboard(this.document, text));
       this.element = null;
-      this.copyButton = null;
       this.live = null;
       this.copyTimer = null;
       this.onDismiss = null;
@@ -1214,7 +1208,7 @@
       aside.append(original);
       const values = document2.createElement("p");
       values.className = "convertili-jsonld-values";
-      values.textContent = conversions.map((item) => `${item.formatted} ${item.code}`).join(" · ");
+      values.textContent = joinConversions(conversions, " · ");
       aside.append(values);
       const copy = document2.createElement("button");
       copy.type = "button";
@@ -1229,7 +1223,6 @@
       aside.append(live);
       document2.body.append(aside);
       this.element = aside;
-      this.copyButton = copy;
       this.live = live;
       return aside;
     }
@@ -1238,7 +1231,7 @@
      * @param {{ code: string, formatted: string }[]} conversions
      */
     async handleCopy(button, conversions) {
-      const text = conversions.map((item) => `${item.formatted} ${item.code}`).join(" | ");
+      const text = joinConversions(conversions, " | ");
       const copied = await this.copyText(text);
       if (this.live) {
         this.live.textContent = copied ? this.t("conversion.copyAnnounce", { prices: text }) : this.t("jsonld.copyFailed");
@@ -1250,31 +1243,6 @@
         if (button.isConnected) button.textContent = this.t("jsonld.copy");
       }, 1200);
     }
-    /**
-     * @param {string} text
-     */
-    async defaultCopy(text) {
-      try {
-        if (typeof navigator !== "undefined" && navigator.clipboard) {
-          await navigator.clipboard.writeText(text);
-          return true;
-        }
-      } catch {
-      }
-      try {
-        const textarea = this.document.createElement("textarea");
-        textarea.value = text;
-        textarea.setAttribute("readonly", "");
-        textarea.style.cssText = "position:fixed;left:-9999px;top:0";
-        this.document.body.appendChild(textarea);
-        textarea.select();
-        const ok = this.document.execCommand("copy");
-        textarea.remove();
-        return ok;
-      } catch {
-        return false;
-      }
-    }
     remove() {
       if (this.copyTimer) {
         clearTimeout(this.copyTimer);
@@ -1282,7 +1250,6 @@
       }
       this.element?.remove();
       this.element = null;
-      this.copyButton = null;
       this.live = null;
     }
   };
@@ -1298,8 +1265,6 @@
     let settings = settingsFromStorage({});
     let rates = {};
     let ratesUpdatedAt;
-    let converter = null;
-    let jsonLdPanel = null;
     let jsonLdDismissedSignature = "";
     let jsonLdSignature = "";
     let observer = null;
@@ -1309,8 +1274,18 @@
     let visibleScanPending = false;
     const i18n = createTranslator(detectLocale());
     const locale = i18n.locale;
-    await loadStored();
-    converter = new PriceConverter({
+    try {
+      const [sync, local] = await Promise.all([
+        chrome.storage.sync.get(Object.values(STORAGE_KEYS)),
+        chrome.storage.local.get([STORAGE_KEYS.rates, STORAGE_KEYS.ratesUpdatedAt])
+      ]);
+      settings = settingsFromStorage(sync);
+      rates = local[STORAGE_KEYS.rates] ?? {};
+      ratesUpdatedAt = local[STORAGE_KEYS.ratesUpdatedAt];
+    } catch (error) {
+      console.warn("Convertili: could not load settings", error);
+    }
+    const converter = new PriceConverter({
       document,
       site: siteId,
       settings,
@@ -1318,36 +1293,15 @@
       ratesUpdatedAt,
       locale
     });
-    jsonLdPanel = new JsonLdPanel({
-      document,
-      translator: i18n
-    });
+    const jsonLdPanel = new JsonLdPanel({ document, translator: i18n });
     apply();
     installStorageListener();
     installMessageListener();
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden || !converter?.active) return;
-      if (visibleScanPending) {
-        visibleScanPending = false;
-        scheduleScan();
-      }
+      if (document.hidden || !converter?.active || !visibleScanPending) return;
+      visibleScanPending = false;
+      scheduleScan();
     });
-    async function loadStored() {
-      try {
-        const [sync, local] = await Promise.all([
-          chrome.storage.sync.get(Object.values(STORAGE_KEYS)),
-          chrome.storage.local.get([
-            STORAGE_KEYS.rates,
-            STORAGE_KEYS.ratesUpdatedAt
-          ])
-        ]);
-        settings = settingsFromStorage(sync);
-        rates = local[STORAGE_KEYS.rates] ?? {};
-        ratesUpdatedAt = local[STORAGE_KEYS.ratesUpdatedAt];
-      } catch (error) {
-        console.warn("Convertili: could not load settings", error);
-      }
-    }
     function installMessageListener() {
       chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         if (message?.type !== "site:status") return false;
@@ -1355,18 +1309,14 @@
           ok: true,
           site: siteId,
           enabled: settings.enabled,
-          active: converter?.active === true
+          active: converter.active
         });
         return false;
       });
     }
-    function shouldRun() {
-      return settings.enabled && settings.currencies.length > 0;
-    }
     function apply() {
-      if (!converter) return;
       converter.setSettings(settings);
-      if (shouldRun()) {
+      if (settings.enabled && settings.currencies.length > 0) {
         if (!converter.active) converter.enable();
         startObserver();
         if (Object.keys(rates).length === 0 || isStale(ratesUpdatedAt)) {
@@ -1378,41 +1328,23 @@
       }
       updateJsonLdFallback();
     }
+    function hideJsonLdPanel() {
+      jsonLdPanel.remove();
+      jsonLdSignature = "";
+    }
     function updateJsonLdFallback() {
-      if (!jsonLdPanel) return;
-      if (!converter?.active || converter.conversionCount > 0) {
-        jsonLdPanel.remove();
-        jsonLdSignature = "";
-        return;
-      }
+      if (!converter.active || converter.conversionCount > 0) return hideJsonLdPanel();
       const product = findProductPriceFromJsonLd(document);
-      if (!product) {
-        jsonLdPanel.remove();
-        jsonLdSignature = "";
-        return;
-      }
-      const conversions = settings.currencies.map((code) => {
-        const value = convertAmount(product.price, rates, code);
-        return value === null ? null : { code, formatted: formatMoney(value, locale) };
-      }).filter(Boolean);
-      if (conversions.length === 0) {
-        jsonLdPanel.remove();
-        jsonLdSignature = "";
-        return;
-      }
+      if (!product) return hideJsonLdPanel();
+      const conversions = buildConversions(product.price, rates, settings.currencies, locale);
+      if (conversions.length === 0) return hideJsonLdPanel();
       const signature = JSON.stringify({
         price: product.price,
         name: product.name ?? "",
         conversions
       });
-      if (jsonLdDismissedSignature === signature) {
-        jsonLdPanel.remove();
-        jsonLdSignature = "";
-        return;
-      }
-      if (jsonLdSignature === signature && jsonLdPanel.element?.isConnected) {
-        return;
-      }
+      if (jsonLdDismissedSignature === signature) return hideJsonLdPanel();
+      if (jsonLdSignature === signature && jsonLdPanel.element?.isConnected) return;
       jsonLdSignature = signature;
       jsonLdPanel.render({
         product,
@@ -1447,18 +1379,16 @@
         );
       });
       if (hostMutations.length === 0) return;
-      converter?.linked.scheduleLayout();
-      if (converter) {
-        for (const [tracked, state] of converter.states) {
-          if (!tracked.isConnected || !state.span.isConnected || !converter.linked.isConnected(state.span)) {
-            scheduleScan();
-            return;
-          }
+      converter.linked.scheduleLayout();
+      for (const [tracked, state] of converter.states) {
+        if (!tracked.isConnected || !state.span.isConnected || !converter.linked.isConnected(state.span)) {
+          scheduleScan();
+          return;
         }
       }
       for (const mutation of hostMutations) {
         if (mutation.type === "attributes") {
-          if (converter?.states.has(mutation.target) || isPriceNode(mutation.target)) {
+          if (converter.states.has(mutation.target) || isPriceNode(mutation.target)) {
             scheduleScan();
             return;
           }
@@ -1466,7 +1396,7 @@
         }
         if (mutation.type === "characterData") {
           const element = mutation.target.parentElement;
-          if (element && !element.closest(".convertili-conversion") && isPriceNode(element)) {
+          if (element && isPriceNode(element)) {
             scheduleScan();
             return;
           }
@@ -1496,56 +1426,38 @@
         }
       }
     }
-    function isPriceContainer(element) {
-      return element.matches(selector) || Boolean(element.closest(selector));
-    }
     function isPriceNode(element) {
-      return isPriceContainer(element) || Boolean(element.querySelector(selector));
+      return Boolean(element.closest(selector) || element.querySelector(selector));
     }
     function scheduleScan() {
       if (scanTimer) clearTimeout(scanTimer);
       scanTimer = setTimeout(() => {
         scanTimer = null;
-        if (!converter?.active) return;
+        if (!converter.active) return;
         if (document.hidden) {
-          scheduleScanAfterVisible();
+          visibleScanPending = true;
           return;
         }
         converter.scan();
         updateJsonLdFallback();
       }, SCAN_DEBOUNCE_MS);
     }
-    function scheduleScanAfterVisible() {
-      visibleScanPending = true;
-    }
     function installStorageListener() {
       chrome.storage.onChanged.addListener((changes, areaName) => {
         if (areaName === "local") {
-          let ratesChanged = false;
-          if (STORAGE_KEYS.rates in changes) {
-            rates = changes[STORAGE_KEYS.rates].newValue ?? {};
-            ratesChanged = true;
-          }
-          if (STORAGE_KEYS.ratesUpdatedAt in changes) {
-            ratesUpdatedAt = changes[STORAGE_KEYS.ratesUpdatedAt].newValue;
-            ratesChanged = true;
-          }
-          if (ratesChanged && converter) {
-            converter.setRates(rates, ratesUpdatedAt);
-            updateJsonLdFallback();
-          }
+          const ratesChange = changes[STORAGE_KEYS.rates];
+          const updatedChange = changes[STORAGE_KEYS.ratesUpdatedAt];
+          if (!ratesChange && !updatedChange) return;
+          if (ratesChange) rates = ratesChange.newValue ?? {};
+          if (updatedChange) ratesUpdatedAt = updatedChange.newValue;
+          converter.setRates(rates, ratesUpdatedAt);
+          updateJsonLdFallback();
           return;
         }
         if (areaName !== "sync") return;
-        const relevant = STORAGE_KEYS.enabled in changes || STORAGE_KEYS.currencies in changes || STORAGE_KEYS.displayMode in changes;
-        if (!relevant) return;
-        const snapshot = {
-          ...settingsToStorage(settings)
-        };
-        for (const [key, change] of Object.entries(changes)) {
-          snapshot[key] = change.newValue;
-        }
-        settings = settingsFromStorage(snapshot);
+        const next = applySettingsChanges(settings, changes);
+        if (!next) return;
+        settings = next;
         if (applyScheduled) return;
         applyScheduled = true;
         queueMicrotask(() => {
@@ -1568,7 +1480,7 @@
             if (Object.keys(nextRates).length > 0) {
               rates = nextRates;
               ratesUpdatedAt = local[STORAGE_KEYS.ratesUpdatedAt];
-              converter?.setRates(rates, ratesUpdatedAt);
+              converter.setRates(rates, ratesUpdatedAt);
               updateJsonLdFallback();
             }
           }

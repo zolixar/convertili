@@ -1,17 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DEFAULT_SETTINGS,
-  mergeSettings,
+  applySettingsChanges,
   settingsFromStorage,
   settingsToStorage,
 } from '../src/shared/settings.js';
-import { STORAGE_KEYS } from '../src/shared/constants.js';
+import { DEFAULT_CURRENCIES, STORAGE_KEYS } from '../src/shared/constants.js';
 
 test('settingsFromStorage returns safe defaults for empty storage', () => {
   const settings = settingsFromStorage({});
   assert.equal(settings.enabled, true);
-  assert.deepEqual(settings.currencies, [...DEFAULT_SETTINGS.currencies]);
+  assert.deepEqual(settings.currencies, [...DEFAULT_CURRENCIES]);
   assert.equal('sites' in settings, false);
   assert.equal(settings.displayMode, 'compact');
 });
@@ -29,7 +28,7 @@ test('settingsFromStorage preserves valid custom values', () => {
 
 test('settingsFromStorage falls back when currencies are empty or invalid', () => {
   const empty = settingsFromStorage({ [STORAGE_KEYS.currencies]: [] });
-  assert.deepEqual(empty.currencies, [...DEFAULT_SETTINGS.currencies]);
+  assert.deepEqual(empty.currencies, [...DEFAULT_CURRENCIES]);
 
   const invalid = settingsFromStorage({ [STORAGE_KEYS.currencies]: ['XXX', 'EUR'] });
   assert.deepEqual(invalid.currencies, ['EUR']);
@@ -59,10 +58,18 @@ test('settingsToStorage emits flat chrome.storage keys', () => {
   assert.equal(raw[STORAGE_KEYS.displayMode], 'compact');
 });
 
-test('mergeSettings updates one field without losing the others', () => {
+test('applySettingsChanges updates changed fields without losing the others', () => {
   const current = settingsFromStorage({});
-  const updated = mergeSettings(current, { enabled: false, displayMode: 'full' });
+  const updated = applySettingsChanges(current, {
+    [STORAGE_KEYS.enabled]: { newValue: false },
+    [STORAGE_KEYS.displayMode]: { newValue: 'full' },
+  });
   assert.equal(updated.enabled, false);
   assert.equal(updated.displayMode, 'full');
   assert.deepEqual(updated.currencies, current.currencies);
+});
+
+test('applySettingsChanges ignores unrelated sync keys', () => {
+  const current = settingsFromStorage({});
+  assert.equal(applySettingsChanges(current, { other_key: { newValue: 1 } }), null);
 });

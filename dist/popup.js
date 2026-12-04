@@ -15,13 +15,8 @@
   var DEFAULT_DISPLAY_MODE = "compact";
   var RATE_CACHE_MS = 60 * 60 * 1e3;
   var RATE_STALE_MS = 24 * 60 * 60 * 1e3;
-  var CURRENCIES = Object.freeze([
-    { code: "EUR", name: "Euro" },
-    { code: "USD", name: "US Dollar" },
-    { code: "TND", name: "Tunisian Dinar" }
-  ]);
-  var CURRENCY_CODES = Object.freeze(CURRENCIES.map((currency) => currency.code));
-  var DEFAULT_CURRENCIES = Object.freeze(["EUR", "USD", "TND"]);
+  var CURRENCY_CODES = Object.freeze(["EUR", "USD", "TND"]);
+  var DEFAULT_CURRENCIES = CURRENCY_CODES;
   var SITES = Object.freeze([
     { id: "trendyol", name: "Trendyol", hostname: "trendyol.com" },
     { id: "akakce", name: "Akakce", hostname: "akakce.com" },
@@ -336,69 +331,37 @@
     return (normalized.match(NUMBER_CANDIDATE) ?? []).map((token) => token.trim()).filter((token) => token.length > 0 && /\d/.test(token));
   }
   function parseAmountToken(token) {
-    let value = String(token).trim().replace(/[\s\u00A0\u202F\u2007\u2009]/g, "").replace(/[^\d.,]/g, "");
+    const value = String(token).trim().replace(/[\s\u00A0\u202F\u2007\u2009]/g, "").replace(/[^\d.,]/g, "");
     if (!value || !/\d/.test(value)) return null;
-    const dotCount = (value.match(/\./g) ?? []).length;
-    const commaCount = (value.match(/,/g) ?? []).length;
-    if (dotCount > 0 && commaCount > 0) {
-      const lastDot = value.lastIndexOf(".");
-      const lastComma = value.lastIndexOf(",");
-      if (lastComma > lastDot) {
-        value = value.replace(/\./g, "");
-        const commaIndex = value.lastIndexOf(",");
-        value = `${value.slice(0, commaIndex).replace(/,/g, "")}.${value.slice(commaIndex + 1)}`;
-      } else {
-        value = value.replace(/,/g, "");
-        const dotIndex = value.lastIndexOf(".");
-        value = `${value.slice(0, dotIndex).replace(/\./g, "")}.${value.slice(dotIndex + 1)}`;
-      }
-      return toFiniteNumber(value);
+    if (value.includes(".") && value.includes(",")) {
+      const decimal = value.lastIndexOf(",") > value.lastIndexOf(".") ? "," : ".";
+      const index = value.lastIndexOf(decimal);
+      return toFiniteNumber(
+        `${value.slice(0, index).replace(/[.,]/g, "")}.${value.slice(index + 1)}`
+      );
     }
-    if (commaCount > 0) {
-      if (commaCount === 1) {
-        const [integer, decimals] = value.split(",");
-        if (!integer || !decimals) return null;
-        if (decimals.length <= 2) return toFiniteNumber(`${integer}.${decimals}`);
-        if (decimals.length === 3 && integer.length <= 3 && !integer.startsWith("0")) {
-          return toFiniteNumber(`${integer}${decimals}`);
-        }
-        if (decimals.length > 3) return null;
-        return toFiniteNumber(`${integer}.${decimals}`);
+    const separator = value.includes(",") ? "," : value.includes(".") ? "." : "";
+    if (!separator) return toFiniteNumber(value);
+    const parts = value.split(separator);
+    if (parts.length === 2) {
+      const [integer, decimals] = parts;
+      if (!integer || !decimals || decimals.length > 3) return null;
+      if (decimals.length === 3 && isThousandsGrouping(parts)) {
+        return toFiniteNumber(`${integer}${decimals}`);
       }
-      const parts = value.split(",");
-      if (parts.every(
-        (part, index) => index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith("0") : part.length === 3
-      )) {
-        return toFiniteNumber(parts.join(""));
-      }
-      return null;
+      return toFiniteNumber(`${integer}.${decimals}`);
     }
-    if (dotCount > 0) {
-      if (dotCount === 1) {
-        const [integer, decimals] = value.split(".");
-        if (!integer || !decimals) return null;
-        if (decimals.length <= 2) return toFiniteNumber(`${integer}.${decimals}`);
-        if (decimals.length === 3 && integer.length <= 3 && !integer.startsWith("0")) {
-          return toFiniteNumber(`${integer}${decimals}`);
-        }
-        if (decimals.length > 3) return null;
-        return toFiniteNumber(`${integer}.${decimals}`);
-      }
-      const parts = value.split(".");
-      if (parts.every(
-        (part, index) => index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith("0") : part.length === 3
-      )) {
-        return toFiniteNumber(parts.join(""));
-      }
-      const last = parts.pop();
-      if (last && last.length <= 2 && parts.every(
-        (part, index) => index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith("0") : part.length === 3
-      )) {
-        return toFiniteNumber(`${parts.join("")}.${last}`);
-      }
-      return null;
+    if (isThousandsGrouping(parts)) return toFiniteNumber(parts.join(""));
+    const last = parts.pop();
+    if (separator === "." && last.length <= 2 && isThousandsGrouping(parts)) {
+      return toFiniteNumber(`${parts.join("")}.${last}`);
     }
-    return toFiniteNumber(value);
+    return null;
+  }
+  function isThousandsGrouping(parts) {
+    return parts.every(
+      (part, index) => index === 0 ? part.length >= 1 && part.length <= 3 && !part.startsWith("0") : part.length === 3
+    );
   }
   function toFiniteNumber(value) {
     if (!/^\d+(?:\.\d+)?$/.test(value)) return null;
@@ -411,8 +374,7 @@
     const tokens = amountTokens(normalized);
     if (tokens.length !== 1) return null;
     const parsed = parseAmountToken(tokens[0]);
-    if (parsed === null || parsed <= 0) return null;
-    return parsed;
+    return parsed !== null && parsed > 0 ? parsed : null;
   }
 
   // src/shared/rates.js
@@ -435,15 +397,20 @@
   function isStale(updatedAt, now = Date.now()) {
     return !Number.isFinite(updatedAt) || now - Number(updatedAt) > RATE_STALE_MS;
   }
-  function formatMoney(value, locale2 = "en-US", options = {}) {
+  function formatMoney(value, locale2 = "en-US") {
     if (typeof value !== "number" || !Number.isFinite(value)) return "—";
     return new Intl.NumberFormat(locale2, {
-      minimumFractionDigits: options.minimumFractionDigits ?? 2,
-      maximumFractionDigits: options.maximumFractionDigits ?? 2
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
     }).format(value);
   }
-  function formatRate(value, locale2 = "en-US") {
-    return formatMoney(value, locale2, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function buildConversions(amount, rates, codes, locale2) {
+    const conversions = [];
+    for (const code of codes) {
+      const value = convertAmount(amount, rates, code);
+      if (value !== null) conversions.push({ code, value, formatted: formatMoney(value, locale2) });
+    }
+    return conversions;
   }
   function formatAge(timestamp, now = Date.now(), locale2 = "en-US") {
     if (!Number.isFinite(timestamp)) return "unknown";
@@ -459,11 +426,6 @@
   }
 
   // src/shared/settings.js
-  var DEFAULT_SETTINGS = Object.freeze({
-    enabled: true,
-    currencies: Object.freeze([...DEFAULT_CURRENCIES]),
-    displayMode: DEFAULT_DISPLAY_MODE
-  });
   function isValidCurrency(value) {
     return typeof value === "string" && CURRENCY_CODES.includes(value);
   }
@@ -474,8 +436,7 @@
     return {
       enabled: raw[STORAGE_KEYS.enabled] !== false,
       currencies: currencies.length > 0 ? currencies : [...DEFAULT_CURRENCIES],
-      displayMode,
-      version: SETTINGS_VERSION
+      displayMode
     };
   }
   function settingsToStorage(settings) {
@@ -485,6 +446,13 @@
       [STORAGE_KEYS.displayMode]: settings.displayMode ?? DEFAULT_DISPLAY_MODE,
       [STORAGE_KEYS.settingsVersion]: SETTINGS_VERSION
     };
+  }
+  var SETTING_KEYS = [STORAGE_KEYS.enabled, STORAGE_KEYS.currencies, STORAGE_KEYS.displayMode];
+  function applySettingsChanges(current, changes) {
+    if (!SETTING_KEYS.some((key) => key in changes)) return null;
+    const raw = settingsToStorage(current);
+    for (const [key, change] of Object.entries(changes)) raw[key] = change.newValue;
+    return settingsFromStorage(raw);
   }
 
   // src/shared/sites.js
@@ -567,27 +535,27 @@
   }
   function buildCurrencies() {
     const fragment = document.createDocumentFragment();
-    for (const currency of CURRENCIES) {
+    for (const currencyCode of CURRENCY_CODES) {
       const label = document.createElement("label");
       label.className = "currency-option";
       const input = document.createElement("input");
       input.type = "checkbox";
-      input.value = currency.code;
+      input.value = currencyCode;
       input.name = "convertili-currency";
       input.addEventListener("change", onCurrencyChange);
       const code = document.createElement("span");
       code.className = "currency-code";
-      code.textContent = currency.code;
+      code.textContent = currencyCode;
       const name = document.createElement("span");
       name.className = "currency-name";
-      name.textContent = t(`currency.${currency.code}`);
+      name.textContent = t(`currency.${currencyCode}`);
       const check = document.createElement("span");
       check.className = "check";
       check.setAttribute("aria-hidden", "true");
       check.textContent = "✓";
       label.append(input, code, name, check);
       fragment.append(label);
-      currencyInputs.set(currency.code, input);
+      currencyInputs.set(currencyCode, input);
     }
     elements.currencyOptions.append(fragment);
   }
@@ -636,21 +604,21 @@
   function renderRates() {
     const list = elements.exchanges;
     list.replaceChildren();
-    const available = CURRENCIES.map(({ code }) => ({ code, rate: tryPerUnit(state.rates, code) })).filter((entry) => entry.rate !== null);
+    const available = CURRENCY_CODES.map((code) => ({ code, rate: tryPerUnit(state.rates, code) })).filter((entry) => entry.rate !== null);
     if (available.length === 0) {
-      appendEmptyRow(list, t("rates.unavailable"));
+      appendRateRow(list, t("rates.unavailable"));
     } else {
       for (const entry of available) {
         appendRateRow(
           list,
           `1 ${entry.code}`,
-          `= ${formatRate(entry.rate, locale)} TRY`
+          `= ${formatMoney(entry.rate, locale)} TRY`
         );
       }
       for (const code of ["EUR", "USD"]) {
         const rate = crossRate(state.rates, code, "TND");
         if (rate !== null) {
-          appendRateRow(list, `1 ${code}`, `= ${formatRate(rate, locale)} TND`);
+          appendRateRow(list, `1 ${code}`, `= ${formatMoney(rate, locale)} TND`);
         }
       }
     }
@@ -674,40 +642,29 @@
     if (!raw) return;
     const amount = parseAmountInput(raw);
     if (amount === null) {
-      appendEmptyRow(list, t("quick.invalid"));
+      appendRateRow(list, t("quick.invalid"));
       return;
     }
-    let added = 0;
-    for (const code of state.settings.currencies) {
-      const value = convertAmount(amount, state.rates, code);
-      if (value === null) continue;
-      appendRateRow(
-        list,
-        `₺${formatMoney(amount, locale)}`,
-        `≈ ${formatMoney(value, locale)} ${code}`
-      );
-      added += 1;
+    const conversions = buildConversions(amount, state.rates, state.settings.currencies, locale);
+    if (conversions.length === 0) {
+      appendRateRow(list, t("quick.unavailable"));
+      return;
     }
-    if (added === 0) {
-      appendEmptyRow(list, t("quick.unavailable"));
+    for (const { code, formatted } of conversions) {
+      appendRateRow(list, `₺${formatMoney(amount, locale)}`, `≈ ${formatted} ${code}`);
     }
   }
   function appendRateRow(list, label, value) {
     const row = document.createElement("div");
-    row.className = "rate-row";
+    row.className = value === void 0 ? "rate-row empty" : "rate-row";
     const term = document.createElement("dt");
     term.textContent = label;
-    const description = document.createElement("dd");
-    description.textContent = value;
-    row.append(term, description);
-    list.append(row);
-  }
-  function appendEmptyRow(list, text) {
-    const row = document.createElement("div");
-    row.className = "rate-row empty";
-    const term = document.createElement("dt");
-    term.textContent = text;
     row.append(term);
+    if (value !== void 0) {
+      const description = document.createElement("dd");
+      description.textContent = value;
+      row.append(description);
+    }
     list.append(row);
   }
   function onToggleChange() {
@@ -739,9 +696,7 @@
     void persistSettings();
   }
   function selectedCurrencies() {
-    return CURRENCIES.map((currency) => currency.code).filter(
-      (code) => currencyInputs.get(code)?.checked
-    );
+    return CURRENCY_CODES.filter((code) => currencyInputs.get(code)?.checked);
   }
   async function persistSettings() {
     try {
@@ -759,9 +714,7 @@
     renderQuickConvert();
   }
   async function ensureRates() {
-    if (state.rates && Object.keys(state.rates).length > 0 && !isStale(state.ratesUpdatedAt)) {
-      return;
-    }
+    if (Object.keys(state.rates).length > 0 && !isStale(state.ratesUpdatedAt)) return;
     await refreshRates(false, { silent: true });
   }
   async function refreshRates(force, options = {}) {
@@ -786,7 +739,7 @@
           response?.error ? t("rates.refreshFailed") : t("rates.refreshError"),
           "error"
         );
-      } else if (!state.rates || Object.keys(state.rates).length === 0) {
+      } else if (Object.keys(state.rates).length === 0) {
         showStatus(t("rates.noConnection"), "warning");
       }
     } catch (error) {
@@ -800,35 +753,21 @@
   function installStorageListener() {
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName === "local") {
-        let changed = false;
-        const next = {
-          rates: state.rates,
-          updatedAt: state.ratesUpdatedAt,
-          source: state.ratesSource
-        };
-        if (STORAGE_KEYS.rates in changes) {
-          next.rates = changes[STORAGE_KEYS.rates].newValue ?? {};
-          changed = true;
-        }
-        if (STORAGE_KEYS.ratesUpdatedAt in changes) {
-          next.updatedAt = changes[STORAGE_KEYS.ratesUpdatedAt].newValue;
-          changed = true;
-        }
-        if (STORAGE_KEYS.ratesSource in changes) {
-          next.source = changes[STORAGE_KEYS.ratesSource].newValue ?? "";
-          changed = true;
-        }
-        if (changed) applyRates(next);
+        const rates = changes[STORAGE_KEYS.rates];
+        const updatedAt = changes[STORAGE_KEYS.ratesUpdatedAt];
+        const source = changes[STORAGE_KEYS.ratesSource];
+        if (!rates && !updatedAt && !source) return;
+        applyRates({
+          rates: rates ? rates.newValue : state.rates,
+          updatedAt: updatedAt ? updatedAt.newValue : state.ratesUpdatedAt,
+          source: source ? source.newValue : state.ratesSource
+        });
         return;
       }
       if (areaName !== "sync") return;
-      const relevant = STORAGE_KEYS.enabled in changes || STORAGE_KEYS.currencies in changes || STORAGE_KEYS.displayMode in changes;
-      if (!relevant) return;
-      const snapshot = settingsToStorage(state.settings);
-      for (const [key, change] of Object.entries(changes)) {
-        snapshot[key] = change.newValue;
-      }
-      state.settings = settingsFromStorage(snapshot);
+      const next = applySettingsChanges(state.settings, changes);
+      if (!next) return;
+      state.settings = next;
       renderSettings();
       renderRates();
       renderQuickConvert();
@@ -845,14 +784,7 @@
         setSiteStatus(t("sites.notActive"), "");
         return false;
       }
-      let response = null;
-      try {
-        response = await chrome.tabs.sendMessage(state.activeTabId, {
-          type: "site:status"
-        });
-      } catch {
-        response = null;
-      }
+      const response = await chrome.tabs.sendMessage(state.activeTabId, { type: "site:status" }).catch(() => null);
       if (response?.site) {
         setConvertPageVisible(false);
         const name = response.site === "generic" ? t("sites.generic") : siteName(response.site);
@@ -863,13 +795,11 @@
         }
         return true;
       }
-      let knownSite = null;
       try {
-        knownSite = detectSite(new URL(tab.url).hostname);
+        state.activeTabSite = detectSite(new URL(tab.url).hostname);
       } catch {
-        knownSite = null;
+        state.activeTabSite = null;
       }
-      state.activeTabSite = knownSite;
       setSiteStatus(t("sites.notActive"), "");
       setConvertPageVisible(
         Boolean(
