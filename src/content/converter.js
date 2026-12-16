@@ -16,6 +16,7 @@ import {
   priceText,
   selectorForSite,
 } from './selectors.js';
+import { ANNOUNCE_CLEAR_MS, COPY_FEEDBACK_MS, UI_CLASS } from './ui.js';
 
 const LIVE_REGION_SELECTOR = '[data-convertili-live]';
 
@@ -184,7 +185,8 @@ export class PriceConverter {
     const label = joinConversions(conversions, ' | ');
     const button = this.document.createElement('button');
     button.type = 'button';
-    button.className = `convertili-conversion${compact ? ' convertili-conversion--compact' : ''}`;
+    button.classList.add(UI_CLASS, 'convertili-conversion');
+    button.classList.toggle('convertili-conversion--compact', compact);
     button.dataset.convertiliLabel = this.displayText(conversions, compact);
     button.textContent = button.dataset.convertiliLabel;
     button.lang = this.locale;
@@ -255,7 +257,7 @@ export class PriceConverter {
       if (!button.isConnected) return;
       button.textContent = original;
       button.classList.remove('convertili-conversion--copied');
-    }, 1200);
+    }, COPY_FEEDBACK_MS);
     this.copyTimers.set(button, timer);
   }
 
@@ -267,7 +269,7 @@ export class PriceConverter {
       return;
     }
     const region = this.document.createElement('div');
-    region.className = 'convertili-sr-only';
+    region.classList.add(UI_CLASS, 'convertili-sr-only');
     region.dataset.convertiliLive = '';
     region.setAttribute('role', 'status');
     region.setAttribute('aria-live', 'polite');
@@ -285,7 +287,7 @@ export class PriceConverter {
     if (this.liveTimer) clearTimeout(this.liveTimer);
     this.liveTimer = setTimeout(() => {
       if (this.liveRegion) this.liveRegion.textContent = '';
-    }, 2500);
+    }, ANNOUNCE_CLEAR_MS);
   }
 
   /**

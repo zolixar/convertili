@@ -1,3 +1,5 @@
+import { UI_SELECTOR } from './ui.js';
+
 /**
  * Site-specific price selectors. Keep only "final selling price" elements:
  * crossed-out original prices are intentionally not converted because they
@@ -126,6 +128,11 @@ const LINKED_PRICE_BLOCKS = {
   akakce: ['.pb_v8'],
 };
 
+/**
+ * @param {Element} element a matched price element inside a link or button
+ * @param {string} site
+ * @returns {Element} where the linked conversion's sizing slot belongs
+ */
 export function linkedPriceBlock(element, site) {
   for (const selector of LINKED_PRICE_BLOCKS[site] ?? []) {
     const block = element.closest(selector);
@@ -134,14 +141,21 @@ export function linkedPriceBlock(element, site) {
   return element.closest(PRICE_BLOCK_SELECTOR) ?? element;
 }
 
+/**
+ * Text of a price element without Convertili's own UI or site metadata.
+ *
+ * @param {Element} element
+ * @param {string} site
+ * @returns {string}
+ */
 export function priceText(element, site) {
   const copy = element.cloneNode(true);
-  copy.querySelectorAll('convertili-slot, .convertili-conversion').forEach((node) => node.remove());
+  copy.querySelectorAll(UI_SELECTOR).forEach((node) => node.remove());
   if (site === 'akakce' && element.matches('.pt_v8, .pt_v9')) {
     // The nested offer count (+13 FİYAT) is metadata, not a second price.
     copy.querySelectorAll(':scope > span').forEach((node) => node.remove());
   }
-  return copy.textContent;
+  return copy.textContent ?? '';
 }
 
 /**

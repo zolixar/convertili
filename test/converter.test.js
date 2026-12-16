@@ -551,7 +551,8 @@ test('a linked full label that wraps past its card falls back to the one-line su
     const left = cards.indexOf(node.closest('li')) * 200;
     return { left, right: left + 180, width: 180, top, height, bottom: top + height };
   };
-  const wraps = (slot) => !slot.className && slot.textContent.length > 36;
+  const wraps = (slot) =>
+    !slot.classList.contains('convertili-conversion--compact') && slot.textContent.length > 36;
   win.Element.prototype.getBoundingClientRect = function () {
     if (this.localName !== 'convertili-slot') return box(this, 0, 110);
     return wraps(this) ? box(this, 80, 40) : box(this, 80, 24);
@@ -573,7 +574,7 @@ test('a linked full label that wraps past its card falls back to the one-line su
   ]);
   assert.ok(buttons.every((button) => button.style.getPropertyValue('visibility') === 'visible'));
   assert.ok(buttons[0].classList.contains('convertili-conversion--compact'));
-  assert.equal(document.querySelector('convertili-slot').className, 'convertili-conversion--compact');
+  assert.ok(document.querySelector('convertili-slot').classList.contains('convertili-conversion--compact'));
   // The summary still copies and announces every currency.
   assert.match(buttons[0].getAttribute('aria-label'), /50\.00 EUR \| 40\.00 USD \| 100\.00 TND/);
 });

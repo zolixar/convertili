@@ -1,0 +1,190 @@
+/*
+ * Convertili design tokens: the single source of truth for colour, type,
+ * spacing, shape, elevation and motion. See DESIGN.md.
+ *
+ * Two layers:
+ *   1. Primitives (--cv-green-600, --cv-space-100, ...) hold raw values.
+ *      Only this file may reference palette primitives.
+ *   2. Semantic tokens (--cv-color-text, --cv-color-accent, ...) say what a
+ *      value is for. Themes remap them; components use only these and the
+ *      scales (space, font, radius, shadow, motion, z).
+ *
+ * Tokens are scoped to `.convertili-ui` instead of `:root` so injected UI
+ * carries them without leaking variables into host pages. Every element
+ * Convertili renders, and the popup's <html>, has that class.
+ * `.convertili-ui--adaptive` follows the OS colour scheme (popup). Injected UI
+ * stays light because most host shops are light.
+ *
+ * test/design-tokens.test.js checks that components use tokens only, that
+ * every token they use exists, and that text pairs meet WCAG AA in each theme.
+ */
+
+.convertili-ui {
+  /* Primitives: palette */
+  --cv-neutral-0: #ffffff;
+  --cv-neutral-50: #f4f4f5;
+  --cv-neutral-100: #ededef;
+  --cv-neutral-200: #d4d4d8;
+  --cv-neutral-300: #b8b8c0;
+  --cv-neutral-400: #a1a1aa;
+  --cv-neutral-450: #85868e;
+  --cv-neutral-500: #6b6b74;
+  --cv-neutral-600: #52525b;
+  --cv-neutral-700: #3f3f46;
+  --cv-neutral-800: #27272a;
+  --cv-neutral-850: #1a1b1f;
+  --cv-neutral-900: #18181b;
+  --cv-neutral-950: #0f1012;
+
+  --cv-green-50: #f0fdf4;
+  --cv-green-100: #dcfce7;
+  --cv-green-200: #bbf7d0;
+  --cv-green-300: #86efac;
+  --cv-green-400: #3ecf6e;
+  --cv-green-700: #15803d;
+  --cv-green-800: #166534;
+  --cv-green-900: #14532d;
+  --cv-green-950: #052e14;
+
+  --cv-amber-400: #f5b544;
+  --cv-amber-700: #b45309;
+
+  --cv-red-400: #f87171;
+  --cv-red-700: #b91c1c;
+
+  /* Scale: spacing (100 = 8px) */
+  --cv-space-px: 1px;
+  --cv-space-025: 2px;
+  --cv-space-050: 4px;
+  --cv-space-075: 6px;
+  --cv-space-100: 8px;
+  --cv-space-125: 10px;
+  --cv-space-150: 12px;
+  --cv-space-175: 14px;
+  --cv-space-200: 16px;
+  --cv-space-300: 24px;
+
+  /* Scale: typography */
+  --cv-font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --cv-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --cv-font-size-2xs: 10px;
+  --cv-font-size-xs: 11px;
+  --cv-font-size-sm: 12px;
+  --cv-font-size-md: 13px;
+  --cv-font-size-lg: 15px;
+  --cv-font-size-xl: 16px;
+  --cv-font-size-2xl: 20px;
+  --cv-font-weight-regular: 400;
+  --cv-font-weight-medium: 500;
+  --cv-font-weight-semibold: 600;
+  --cv-font-weight-bold: 650;
+  --cv-line-height-none: 1;
+  --cv-line-height-tight: 1.35;
+  --cv-line-height-base: 1.4;
+  --cv-letter-spacing-tight: -0.01em;
+  --cv-letter-spacing-normal: normal;
+
+  /* Scale: shape */
+  --cv-radius-xs: 4px;
+  --cv-radius-sm: 6px;
+  --cv-radius-md: 8px;
+  --cv-radius-lg: 10px;
+  --cv-radius-xl: 12px;
+  --cv-radius-full: 999px;
+  --cv-border-width: 1px;
+  --cv-focus-width: 2px;
+  --cv-focus-offset: 2px;
+
+  /* Scale: elevation */
+  --cv-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.12);
+  --cv-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --cv-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.24);
+  --cv-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+
+  /* Scale: motion */
+  --cv-duration-fast: 150ms;
+  --cv-duration-base: 200ms;
+  --cv-duration-spin: 800ms;
+  --cv-ease-standard: ease;
+  --cv-ease-out: ease-out;
+
+  /* Scale: stacking */
+  --cv-z-toast: 10;
+  --cv-z-overlay: 2147483646;
+
+  /* Semantic colours: light theme (default) */
+  --cv-color-bg: var(--cv-neutral-0);
+  --cv-color-surface: var(--cv-neutral-50);
+  --cv-color-border: rgba(0, 0, 0, 0.08);
+  --cv-color-border-strong: rgba(0, 0, 0, 0.16);
+  --cv-color-text: var(--cv-neutral-900);
+  --cv-color-text-muted: var(--cv-neutral-600);
+  --cv-color-text-subtle: var(--cv-neutral-500);
+  --cv-color-accent: var(--cv-green-700);
+  --cv-color-accent-hover: var(--cv-green-800);
+  --cv-color-on-accent: var(--cv-neutral-0);
+  --cv-color-accent-subtle: var(--cv-green-50);
+  --cv-color-accent-subtle-hover: var(--cv-green-100);
+  --cv-color-accent-border: var(--cv-green-200);
+  --cv-color-accent-border-hover: var(--cv-green-300);
+  --cv-color-accent-text: var(--cv-green-800);
+  --cv-color-accent-text-hover: var(--cv-green-900);
+  --cv-color-success: var(--cv-green-700);
+  --cv-color-warning: var(--cv-amber-700);
+  --cv-color-danger: var(--cv-red-700);
+  --cv-color-inverse-bg: var(--cv-neutral-900);
+  --cv-color-inverse-text: var(--cv-neutral-0);
+  --cv-color-knob: var(--cv-neutral-0);
+  --cv-color-focus: var(--cv-color-accent);
+
+  /* Composite tokens */
+  --cv-focus-ring: var(--cv-focus-width) solid var(--cv-color-focus);
+  --cv-transition-colors:
+    background-color var(--cv-duration-fast) var(--cv-ease-standard),
+    border-color var(--cv-duration-fast) var(--cv-ease-standard),
+    color var(--cv-duration-fast) var(--cv-ease-standard);
+}
+
+@media (prefers-color-scheme: dark) {
+  .convertili-ui--adaptive {
+    --cv-color-bg: var(--cv-neutral-950);
+    --cv-color-surface: var(--cv-neutral-850);
+    --cv-color-border: rgba(255, 255, 255, 0.08);
+    --cv-color-border-strong: rgba(255, 255, 255, 0.16);
+    --cv-color-text: var(--cv-neutral-100);
+    --cv-color-text-muted: var(--cv-neutral-400);
+    --cv-color-text-subtle: var(--cv-neutral-450);
+    --cv-color-accent: var(--cv-green-400);
+    --cv-color-accent-hover: var(--cv-green-300);
+    --cv-color-on-accent: var(--cv-green-950);
+    --cv-color-accent-subtle: rgba(62, 207, 110, 0.12);
+    --cv-color-accent-subtle-hover: rgba(62, 207, 110, 0.2);
+    --cv-color-accent-border: rgba(62, 207, 110, 0.4);
+    --cv-color-accent-border-hover: var(--cv-green-400);
+    --cv-color-accent-text: var(--cv-green-300);
+    --cv-color-accent-text-hover: var(--cv-green-200);
+    --cv-color-success: var(--cv-green-400);
+    --cv-color-warning: var(--cv-amber-400);
+    --cv-color-danger: var(--cv-red-400);
+    --cv-color-inverse-bg: var(--cv-neutral-100);
+    --cv-color-inverse-text: var(--cv-neutral-950);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .convertili-ui {
+    --cv-color-border: rgba(0, 0, 0, 0.45);
+    --cv-color-border-strong: var(--cv-neutral-900);
+    --cv-color-text-muted: var(--cv-neutral-800);
+    --cv-color-text-subtle: var(--cv-neutral-700);
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  .convertili-ui--adaptive {
+    --cv-color-border: rgba(255, 255, 255, 0.35);
+    --cv-color-border-strong: var(--cv-neutral-0);
+    --cv-color-text-muted: var(--cv-neutral-200);
+    --cv-color-text-subtle: var(--cv-neutral-300);
+  }
+}

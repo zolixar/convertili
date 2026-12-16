@@ -44,7 +44,6 @@ export default {
   'status.initError': 'تعذّر على Convertili تحميل إعداداته',
   'shortcut.notSet': 'لم يتم تعيين اختصار',
   'shortcut.change': 'غيّر هذا الاختصار من chrome://extensions/shortcuts',
-  'noscript': 'يحتاج Convertili إلى تفعيل JavaScript لتغيير الإعدادات.',
   'currency.EUR': 'يورو',
   'currency.USD': 'دولار أمريكي',
   'currency.TND': 'دينار تونسي',

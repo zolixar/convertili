@@ -16,7 +16,12 @@ const bundle = await build({
   logLevel: 'silent',
 });
 
-async function openPopup(t, { sync = {}, rates = { EUR: 56, USD: 50, TND: 16 }, generic = false } = {}) {
+async function openPopup(t, {
+  sync = {},
+  rates = { EUR: 56, USD: 50, TND: 16 },
+  generic = false,
+  refreshResponse = { ok: false },
+} = {}) {
   const dom = new JSDOM(html, { runScripts: 'outside-only' });
   t.after(() => dom.window.close());
   const saved = [];
@@ -36,7 +41,7 @@ async function openPopup(t, { sync = {}, rates = { EUR: 56, USD: 50, TND: 16 }, 
     },
     runtime: {
       getManifest: () => ({ version: '2.1.0' }),
-      sendMessage: async () => ({ ok: false }),
+      sendMessage: async () => refreshResponse,
     },
     tabs: {
       query: async () => [{ id: 1, url: generic ? 'https://example.com/shop' : 'https://www.trendyol.com' }],
@@ -123,6 +128,21 @@ test('missing rates show an unavailable message instead of invalid numbers', asy
   assert.doesNotMatch(document.querySelector('main').textContent, /NaN|Infinity/);
 });
 
+test('a failed refresh only mentions last good rates when it returned some', async (t) => {
+  const cases = [
+    [{ ok: false, error: 'offline' }, 'Could not refresh rates'],
+    [{ ok: false, error: 'offline', rates: { EUR: 56 } }, 'Refresh failed; showing last good rates'],
+  ];
+  for (const [refreshResponse, message] of cases) {
+    const { document } = await openPopup(t, { refreshResponse });
+    document.getElementById('refreshRates').click();
+    await nextTurn();
+    const toast = document.getElementById('statusNotification');
+    assert.equal(toast.textContent, message);
+    assert.equal(toast.dataset.tone, 'danger');
+  }
+});
+
 test('background upgrade cleans unsupported saved currencies and retired site switches', async (t) => {
   const background = await build({
     entryPoints: [fileURLToPath(new URL('../src/background/index.js', import.meta.url))],
@@ -154,7 +174,7 @@ test('background upgrade cleans unsupported saved currencies and retired site sw
       sync: {
         get: async () => stored,
         set: async (values) => { Object.assign(stored, values); },
-        remove: async (key) => { delete stored[key]; },
+        remove: async (keys) => { for (const key of [keys].flat()) delete stored[key]; },
       },
       local: { get: async () => ({
         [STORAGE_KEYS.rates]: { EUR: 56, USD: 50, TND: 16 },

@@ -1,4 +1,13 @@
-/* Convertili injected UI — kept small and isolated from host page CSS. */
+/*
+ * Convertili UI injected into host pages. Every root element carries
+ * `.convertili-ui` (the token scope) and resets inherited host styles with
+ * `all: initial`, which leaves custom properties intact. Declarations are
+ * `!important` so host stylesheets cannot restyle them.
+ */
+
+@import './tokens.css';
+
+/* Conversion chip (and its invisible sizing slot) */
 
 .convertili-conversion,
 convertili-slot {
@@ -6,18 +15,18 @@ convertili-slot {
   display: inline-block !important;
   box-sizing: border-box !important;
   max-width: 100% !important;
-  margin: 3px 0 0 6px !important;
-  padding: 3px 8px !important;
-  border: 1px solid #bbf7d0 !important;
-  border-radius: 6px !important;
-  background: #f0fdf4 !important;
-  color: #166534 !important;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
+  margin: var(--cv-space-025) 0 0 var(--cv-space-075) !important;
+  padding: var(--cv-space-025) var(--cv-space-100) !important;
+  border: var(--cv-border-width) solid var(--cv-color-accent-border) !important;
+  border-radius: var(--cv-radius-sm) !important;
+  background: var(--cv-color-accent-subtle) !important;
+  color: var(--cv-color-accent-text) !important;
+  font-family: var(--cv-font-sans) !important;
+  font-size: var(--cv-font-size-sm) !important;
+  font-weight: var(--cv-font-weight-semibold) !important;
   font-variant-numeric: tabular-nums !important;
-  line-height: 1.35 !important;
-  letter-spacing: normal !important;
+  line-height: var(--cv-line-height-tight) !important;
+  letter-spacing: var(--cv-letter-spacing-normal) !important;
   text-align: left !important;
   text-decoration: none !important;
   text-transform: none !important;
@@ -29,16 +38,15 @@ convertili-slot {
   appearance: none !important;
   -webkit-appearance: none !important;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    transform 0.15s ease !important;
-  animation: convertili-fade-in 0.18s ease-out !important;
+    var(--cv-transition-colors),
+    transform var(--cv-duration-fast) var(--cv-ease-standard) !important;
+  animation: convertili-fade-in var(--cv-duration-base) var(--cv-ease-out) !important;
 }
 
 .convertili-conversion:hover {
-  background: #dcfce7 !important;
-  border-color: #86efac !important;
-  color: #14532d !important;
+  border-color: var(--cv-color-accent-border-hover) !important;
+  background: var(--cv-color-accent-subtle-hover) !important;
+  color: var(--cv-color-accent-text-hover) !important;
 }
 
 .convertili-conversion:active {
@@ -46,22 +54,22 @@ convertili-slot {
 }
 
 .convertili-conversion:focus-visible {
-  outline: 2px solid #16a34a !important;
-  outline-offset: 2px !important;
+  outline: var(--cv-focus-ring) !important;
+  outline-offset: var(--cv-focus-offset) !important;
 }
 
 .convertili-conversion--copied,
 .convertili-conversion--copied:hover {
-  background: #16a34a !important;
-  border-color: #16a34a !important;
-  color: #ffffff !important;
+  border-color: var(--cv-color-accent) !important;
+  background: var(--cv-color-accent) !important;
+  color: var(--cv-color-on-accent) !important;
 }
 
 .convertili-conversion--compact {
-  margin: 2px 0 0 4px !important;
-  padding: 1px 6px !important;
-  border-radius: 5px !important;
-  font-size: 11px !important;
+  margin: var(--cv-space-025) 0 0 var(--cv-space-050) !important;
+  padding: var(--cv-space-px) var(--cv-space-075) !important;
+  border-radius: var(--cv-radius-sm) !important;
+  font-size: var(--cv-font-size-xs) !important;
   animation: none !important;
 }
 
@@ -70,25 +78,9 @@ convertili-slot,
 convertili-slot.convertili-conversion--compact {
   display: block !important;
   width: fit-content !important;
-  margin: 3px 0 0 !important;
+  margin: var(--cv-space-025) 0 0 !important;
   opacity: 0 !important;
   pointer-events: none !important;
-  animation: none !important;
-}
-
-.convertili-layer {
-  all: initial !important;
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 2147483646 !important;
-  pointer-events: none !important;
-}
-
-.convertili-conversion--linked {
-  position: fixed !important;
-  margin: 0 !important;
-  max-width: none !important;
-  pointer-events: auto !important;
   animation: none !important;
 }
 
@@ -99,17 +91,154 @@ convertili-slot::after {
   content: none !important;
 }
 
+/* Fixed layer holding the copy buttons of linked prices */
+
+.convertili-layer {
+  all: initial !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: var(--cv-z-overlay) !important;
+  pointer-events: none !important;
+}
+
+.convertili-conversion--linked {
+  position: fixed !important;
+  max-width: none !important;
+  margin: 0 !important;
+  pointer-events: auto !important;
+  animation: none !important;
+}
+
+/* JSON-LD fallback panel (generic pages) */
+
+.convertili-jsonld-panel {
+  all: initial !important;
+  position: fixed !important;
+  right: var(--cv-space-200) !important;
+  bottom: var(--cv-space-200) !important;
+  z-index: var(--cv-z-overlay) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: var(--cv-space-075) !important;
+  box-sizing: border-box !important;
+  width: min(320px, calc(100vw - 2 * var(--cv-space-200))) !important;
+  padding: var(--cv-space-150) var(--cv-space-175) !important;
+  border: var(--cv-border-width) solid var(--cv-color-border) !important;
+  border-radius: var(--cv-radius-xl) !important;
+  background: var(--cv-color-bg) !important;
+  color: var(--cv-color-text) !important;
+  box-shadow: var(--cv-shadow-lg) !important;
+  font-family: var(--cv-font-sans) !important;
+  font-size: var(--cv-font-size-sm) !important;
+  font-weight: var(--cv-font-weight-medium) !important;
+  line-height: var(--cv-line-height-base) !important;
+  text-align: start !important;
+}
+
+.convertili-jsonld-panel[dir='rtl'] {
+  right: auto !important;
+  left: var(--cv-space-200) !important;
+}
+
+.convertili-jsonld-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: var(--cv-space-125) !important;
+}
+
+.convertili-jsonld-title,
+.convertili-jsonld-name,
+.convertili-jsonld-original {
+  margin: 0 !important;
+  font-size: var(--cv-font-size-sm) !important;
+  font-weight: var(--cv-font-weight-medium) !important;
+}
+
+.convertili-jsonld-title {
+  color: var(--cv-color-text-subtle) !important;
+  font-weight: var(--cv-font-weight-semibold) !important;
+}
+
+.convertili-jsonld-name {
+  overflow: hidden !important;
+  color: var(--cv-color-text-muted) !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.convertili-jsonld-original {
+  color: var(--cv-color-text-subtle) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.convertili-jsonld-values {
+  margin: 0 0 var(--cv-space-050) !important;
+  color: var(--cv-color-text) !important;
+  font-size: var(--cv-font-size-xl) !important;
+  font-weight: var(--cv-font-weight-bold) !important;
+  font-variant-numeric: tabular-nums !important;
+  overflow-wrap: anywhere !important;
+}
+
+/* Buttons inside the panel reset host button styles first. */
+.convertili-jsonld-close,
+.convertili-jsonld-copy {
+  all: initial !important;
+  font-family: var(--cv-font-sans) !important;
+  cursor: pointer !important;
+  transition: var(--cv-transition-colors) !important;
+}
+
+.convertili-jsonld-close {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: var(--cv-radius-sm) !important;
+  color: var(--cv-color-text-subtle) !important;
+  font-size: var(--cv-font-size-xl) !important;
+  line-height: var(--cv-line-height-none) !important;
+}
+
+.convertili-jsonld-close:hover {
+  background: var(--cv-color-surface) !important;
+  color: var(--cv-color-text) !important;
+}
+
+.convertili-jsonld-copy {
+  align-self: flex-start !important;
+  padding: var(--cv-space-075) var(--cv-space-150) !important;
+  border-radius: var(--cv-radius-md) !important;
+  background: var(--cv-color-accent) !important;
+  color: var(--cv-color-on-accent) !important;
+  font-size: var(--cv-font-size-sm) !important;
+  font-weight: var(--cv-font-weight-semibold) !important;
+}
+
+.convertili-jsonld-copy:hover {
+  background: var(--cv-color-accent-hover) !important;
+}
+
+.convertili-jsonld-close:focus-visible,
+.convertili-jsonld-copy:focus-visible {
+  outline: var(--cv-focus-ring) !important;
+  outline-offset: var(--cv-focus-offset) !important;
+}
+
+/* Screen-reader-only live regions */
+
 .convertili-sr-only {
   position: absolute !important;
   width: 1px !important;
   height: 1px !important;
-  margin: -1px !important;
+  margin: calc(-1 * var(--cv-space-px)) !important;
   padding: 0 !important;
-  border: 0 !important;
   overflow: hidden !important;
-  clip: rect(0 0 0 0) !important;
   clip-path: inset(50%) !important;
   white-space: nowrap !important;
+  border: 0 !important;
 }
 
 @keyframes convertili-fade-in {
@@ -117,6 +246,7 @@ convertili-slot::after {
     opacity: 0;
     transform: translateY(-2px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -124,149 +254,24 @@ convertili-slot::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .convertili-conversion {
+  .convertili-conversion,
+  .convertili-jsonld-close,
+  .convertili-jsonld-copy {
     animation: none !important;
     transition: none !important;
   }
 }
 
 @media (forced-colors: active) {
-  .convertili-conversion {
-    border: 1px solid ButtonText !important;
-    background: ButtonFace !important;
-    color: ButtonText !important;
-  }
-}
-
-/* ========================================
-   JSON-LD fallback panel (generic pages)
-   ======================================== */
-
-.convertili-jsonld-panel {
-  all: initial !important;
-  position: fixed !important;
-  right: 16px !important;
-  bottom: 16px !important;
-  z-index: 2147483646 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 5px !important;
-  box-sizing: border-box !important;
-  width: min(320px, calc(100vw - 32px)) !important;
-  padding: 12px 14px !important;
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
-  border-radius: 12px !important;
-  background: #ffffff !important;
-  color: #18181b !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06) !important;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  line-height: 1.4 !important;
-  text-align: start !important;
-}
-
-.convertili-jsonld-panel[dir='rtl'] {
-  right: auto !important;
-  left: 16px !important;
-}
-
-.convertili-jsonld-header {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 10px !important;
-}
-
-.convertili-jsonld-title {
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  color: #71717a !important;
-}
-
-.convertili-jsonld-close {
-  all: initial !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 22px !important;
-  height: 22px !important;
-  border: 0 !important;
-  border-radius: 6px !important;
-  background: transparent !important;
-  color: #71717a !important;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-  font-size: 16px !important;
-  line-height: 1 !important;
-  cursor: pointer !important;
-}
-
-.convertili-jsonld-close:hover {
-  background: #f4f4f5 !important;
-  color: #18181b !important;
-}
-
-.convertili-jsonld-close:focus-visible,
-.convertili-jsonld-copy:focus-visible {
-  outline: 2px solid #16a34a !important;
-  outline-offset: 2px !important;
-}
-
-.convertili-jsonld-name {
-  margin: 0 !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-  color: #52525b !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-}
-
-.convertili-jsonld-original {
-  margin: 0 !important;
-  color: #71717a !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  font-variant-numeric: tabular-nums !important;
-}
-
-.convertili-jsonld-values {
-  margin: 0 0 4px !important;
-  color: #18181b !important;
-  font-size: 16px !important;
-  font-weight: 650 !important;
-  font-variant-numeric: tabular-nums !important;
-  overflow-wrap: anywhere !important;
-}
-
-.convertili-jsonld-copy {
-  all: initial !important;
-  align-self: flex-start !important;
-  padding: 6px 12px !important;
-  border: 0 !important;
-  border-radius: 8px !important;
-  background: #16a34a !important;
-  color: #ffffff !important;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  cursor: pointer !important;
-}
-
-.convertili-jsonld-copy:hover {
-  background: #15803d !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .convertili-jsonld-panel {
-    transition: none !important;
-  }
-}
-
-@media (forced-colors: active) {
+  .convertili-conversion,
   .convertili-jsonld-panel {
     border: 1px solid ButtonText !important;
     background: Canvas !important;
     color: CanvasText !important;
+  }
+
+  .convertili-conversion {
+    background: ButtonFace !important;
+    color: ButtonText !important;
   }
 }

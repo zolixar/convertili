@@ -44,7 +44,6 @@ export default {
   'status.initError': 'Convertili n’a pas pu charger ses paramètres',
   'shortcut.notSet': 'Raccourci non défini',
   'shortcut.change': 'Modifiez ce raccourci sur chrome://extensions/shortcuts',
-  'noscript': 'Convertili nécessite JavaScript pour modifier les paramètres.',
   'currency.EUR': 'Euro',
   'currency.USD': 'Dollar américain',
   'currency.TND': 'Dinar tunisien',

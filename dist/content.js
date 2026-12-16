@@ -10,6 +10,7 @@
     ratesProviderUpdatedAt: "convertili_rates_provider_updated_at",
     ratesSource: "convertili_rates_source"
   });
+  var LEGACY_SYNC_KEYS = Object.freeze(["convertili_sites"]);
   var SETTINGS_VERSION = 4;
   var DISPLAY_MODES = Object.freeze(["compact", "full"]);
   var DEFAULT_DISPLAY_MODE = "compact";
@@ -17,11 +18,18 @@
   var RATE_STALE_MS = 24 * 60 * 60 * 1e3;
   var CURRENCY_CODES = Object.freeze(["EUR", "USD", "TND"]);
   var DEFAULT_CURRENCIES = CURRENCY_CODES;
+  var CURRENCY_SYMBOLS = Object.freeze({ EUR: "€", USD: "$", TND: "DT" });
+  var CROSS_RATES = Object.freeze([["EUR", "TND"], ["USD", "TND"]]);
   var SITES = Object.freeze([
     { id: "trendyol", name: "Trendyol", hostname: "trendyol.com" },
     { id: "akakce", name: "Akakce", hostname: "akakce.com" },
     { id: "sahibinden", name: "Sahibinden", hostname: "sahibinden.com" }
   ]);
+  var MESSAGES = Object.freeze({
+    ensureRates: "rates:ensure",
+    refreshRates: "rates:refresh",
+    siteStatus: "site:status"
+  });
   var MIN_CONVERTIBLE_PRICE = 1;
   var MAX_CONVERTIBLE_PRICE = 1e10;
   var MAX_PRICE_TEXT_LENGTH = 500;
@@ -85,7 +93,6 @@
     "status.initError": "تعذّر على Convertili تحميل إعداداته",
     "shortcut.notSet": "لم يتم تعيين اختصار",
     "shortcut.change": "غيّر هذا الاختصار من chrome://extensions/shortcuts",
-    "noscript": "يحتاج Convertili إلى تفعيل JavaScript لتغيير الإعدادات.",
     "currency.EUR": "يورو",
     "currency.USD": "دولار أمريكي",
     "currency.TND": "دينار تونسي",
@@ -148,7 +155,6 @@
     "status.initError": "Convertili could not load its settings",
     "shortcut.notSet": "Shortcut not set",
     "shortcut.change": "Change this shortcut at chrome://extensions/shortcuts",
-    "noscript": "Convertili needs JavaScript enabled to change settings.",
     "currency.EUR": "Euro",
     "currency.USD": "US Dollar",
     "currency.TND": "Tunisian Dinar",
@@ -211,7 +217,6 @@
     "status.initError": "Convertili n’a pas pu charger ses paramètres",
     "shortcut.notSet": "Raccourci non défini",
     "shortcut.change": "Modifiez ce raccourci sur chrome://extensions/shortcuts",
-    "noscript": "Convertili nécessite JavaScript pour modifier les paramètres.",
     "currency.EUR": "Euro",
     "currency.USD": "Dollar américain",
     "currency.TND": "Dinar tunisien",
@@ -274,7 +279,6 @@
     "status.initError": "Convertili ayarlarını yükleyemedi",
     "shortcut.notSet": "Kısayol atanmadı",
     "shortcut.change": "Bu kısayolu chrome://extensions/shortcuts adresinden değiştirin",
-    "noscript": "Convertili ayarlarını değiştirmek için JavaScript’i etkinleştirin.",
     "currency.EUR": "Euro",
     "currency.USD": "ABD Doları",
     "currency.TND": "Tunus Dinarı",
@@ -597,6 +601,12 @@
     }
   }
 
+  // src/content/ui.js
+  var UI_CLASS = "convertili-ui";
+  var UI_SELECTOR = `.${UI_CLASS}`;
+  var COPY_FEEDBACK_MS = 1200;
+  var ANNOUNCE_CLEAR_MS = 2500;
+
   // src/content/selectors.js
   var TRENDYOL_SELECTORS = [
     // Product cards and product detail
@@ -718,17 +728,18 @@
   }
   function priceText(element, site2) {
     const copy = element.cloneNode(true);
-    copy.querySelectorAll("convertili-slot, .convertili-conversion").forEach((node) => node.remove());
+    copy.querySelectorAll(UI_SELECTOR).forEach((node) => node.remove());
     if (site2 === "akakce" && element.matches(".pt_v8, .pt_v9")) {
       copy.querySelectorAll(":scope > span").forEach((node) => node.remove());
     }
-    return copy.textContent;
+    return copy.textContent ?? "";
   }
   function selectorForSite(site2) {
     return (SELECTORS_BY_SITE[site2] ?? []).join(",");
   }
 
   // src/content/linked-conversions.js
+  var COMPACT_CLASS = "convertili-conversion--compact";
   var LinkedConversions = class {
     constructor(document2, site2) {
       this.document = document2;
@@ -751,7 +762,8 @@
       let block = linkedPriceBlock(element, this.site);
       if (!interactive.contains(block)) block = element;
       const slot = this.document.createElement("convertili-slot");
-      slot.className = button.classList.contains("convertili-conversion--compact") ? "convertili-conversion--compact" : "";
+      slot.classList.add(UI_CLASS);
+      slot.classList.toggle(COMPACT_CLASS, button.classList.contains(COMPACT_CLASS));
       slot.textContent = button.textContent;
       slot.setAttribute("aria-hidden", "true");
       slot.lang = button.lang;
@@ -773,7 +785,7 @@
     ensureLayer() {
       if (this.layer?.isConnected) return;
       const layer = this.document.createElement("div");
-      layer.className = "convertili-layer";
+      layer.classList.add(UI_CLASS, "convertili-layer");
       this.document.body.appendChild(layer);
       this.layer = layer;
       this.window.addEventListener("scroll", this.schedule, true);
@@ -846,9 +858,9 @@
     useFallback(button, entry) {
       const text = entry.fallback;
       entry.fallback = null;
-      entry.slot.className = "convertili-conversion--compact";
+      entry.slot.classList.add(COMPACT_CLASS);
       entry.slot.textContent = text;
-      button.classList.add("convertili-conversion--compact");
+      button.classList.add(COMPACT_CLASS);
       button.dataset.convertiliLabel = text;
       button.textContent = text;
     }
@@ -1012,7 +1024,8 @@
       const label = joinConversions(conversions, " | ");
       const button = this.document.createElement("button");
       button.type = "button";
-      button.className = `convertili-conversion${compact ? " convertili-conversion--compact" : ""}`;
+      button.classList.add(UI_CLASS, "convertili-conversion");
+      button.classList.toggle("convertili-conversion--compact", compact);
       button.dataset.convertiliLabel = this.displayText(conversions, compact);
       button.textContent = button.dataset.convertiliLabel;
       button.lang = this.locale;
@@ -1074,7 +1087,7 @@
         if (!button.isConnected) return;
         button.textContent = original;
         button.classList.remove("convertili-conversion--copied");
-      }, 1200);
+      }, COPY_FEEDBACK_MS);
       this.copyTimers.set(button, timer);
     }
     ensureLiveRegion() {
@@ -1085,7 +1098,7 @@
         return;
       }
       const region = this.document.createElement("div");
-      region.className = "convertili-sr-only";
+      region.classList.add(UI_CLASS, "convertili-sr-only");
       region.dataset.convertiliLive = "";
       region.setAttribute("role", "status");
       region.setAttribute("aria-live", "polite");
@@ -1102,7 +1115,7 @@
       if (this.liveTimer) clearTimeout(this.liveTimer);
       this.liveTimer = setTimeout(() => {
         if (this.liveRegion) this.liveRegion.textContent = "";
-      }, 2500);
+      }, ANNOUNCE_CLEAR_MS);
     }
     /**
      * @param {Element} element
@@ -1141,6 +1154,17 @@
     }
   };
 
+  // src/shared/dom.js
+  function createElement(document2, tagName, options = {}, children = []) {
+    const { className, text, attrs = {} } = options;
+    const element = document2.createElement(tagName);
+    if (className) element.className = className;
+    if (text !== void 0) element.textContent = text;
+    for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
+    element.append(...children);
+    return element;
+  }
+
   // src/content/jsonld-panel.js
   var JsonLdPanel = class {
     /**
@@ -1174,54 +1198,48 @@
       this.remove();
       this.onDismiss = onDismiss ?? null;
       if (!product || conversions.length === 0) return null;
-      const document2 = this.document;
-      const aside = document2.createElement("aside");
-      aside.className = "convertili-jsonld-panel";
-      aside.setAttribute("aria-label", this.t("jsonld.heading"));
-      aside.lang = this.locale;
-      aside.dir = this.rtl ? "rtl" : "ltr";
-      const header = document2.createElement("div");
-      header.className = "convertili-jsonld-header";
-      const title = document2.createElement("span");
-      title.className = "convertili-jsonld-title";
-      title.textContent = this.t("jsonld.heading");
-      const close = document2.createElement("button");
-      close.type = "button";
-      close.className = "convertili-jsonld-close";
-      close.setAttribute("aria-label", this.t("jsonld.close"));
-      close.textContent = "×";
+      const el = (tag, options, children) => createElement(this.document, tag, options, children);
+      const close = el("button", {
+        className: "convertili-jsonld-close",
+        text: "×",
+        attrs: { type: "button", "aria-label": this.t("jsonld.close") }
+      });
       close.addEventListener("click", () => {
         this.remove();
         this.onDismiss?.();
       });
-      header.append(title, close);
-      aside.append(header);
-      if (product.name) {
-        const name = document2.createElement("p");
-        name.className = "convertili-jsonld-name";
-        name.textContent = product.name;
-        aside.append(name);
-      }
-      const original = document2.createElement("p");
-      original.className = "convertili-jsonld-original";
-      original.textContent = `${formatMoney(product.price, this.locale)} TL`;
-      aside.append(original);
-      const values = document2.createElement("p");
-      values.className = "convertili-jsonld-values";
-      values.textContent = joinConversions(conversions, " · ");
-      aside.append(values);
-      const copy = document2.createElement("button");
-      copy.type = "button";
-      copy.className = "convertili-jsonld-copy";
-      copy.textContent = this.t("jsonld.copy");
+      const copy = el("button", {
+        className: "convertili-jsonld-copy",
+        text: this.t("jsonld.copy"),
+        attrs: { type: "button" }
+      });
       copy.addEventListener("click", () => void this.handleCopy(copy, conversions));
-      aside.append(copy);
-      const live = document2.createElement("span");
-      live.className = "convertili-sr-only";
-      live.setAttribute("role", "status");
-      live.setAttribute("aria-live", "polite");
-      aside.append(live);
-      document2.body.append(aside);
+      const live = el("span", {
+        className: "convertili-sr-only",
+        attrs: { role: "status", "aria-live": "polite" }
+      });
+      const aside = el(
+        "aside",
+        {
+          className: `${UI_CLASS} convertili-jsonld-panel`,
+          attrs: { "aria-label": this.t("jsonld.heading"), lang: this.locale, dir: this.rtl ? "rtl" : "ltr" }
+        },
+        [
+          el("div", { className: "convertili-jsonld-header" }, [
+            el("span", { className: "convertili-jsonld-title", text: this.t("jsonld.heading") }),
+            close
+          ]),
+          ...product.name ? [el("p", { className: "convertili-jsonld-name", text: product.name })] : [],
+          el("p", {
+            className: "convertili-jsonld-original",
+            text: `${formatMoney(product.price, this.locale)} TL`
+          }),
+          el("p", { className: "convertili-jsonld-values", text: joinConversions(conversions, " · ") }),
+          copy,
+          live
+        ]
+      );
+      this.document.body.append(aside);
       this.element = aside;
       this.live = live;
       return aside;
@@ -1241,7 +1259,7 @@
       button.textContent = this.t("jsonld.copied");
       this.copyTimer = setTimeout(() => {
         if (button.isConnected) button.textContent = this.t("jsonld.copy");
-      }, 1200);
+      }, COPY_FEEDBACK_MS);
     }
     remove() {
       if (this.copyTimer) {
@@ -1255,6 +1273,7 @@
   };
 
   // src/content/runtime.js
+  var RATE_KEYS = [STORAGE_KEYS.rates, STORAGE_KEYS.ratesUpdatedAt];
   async function startContent(siteId) {
     if (!document.body) {
       document.addEventListener("DOMContentLoaded", () => startContent(siteId), { once: true });
@@ -1277,7 +1296,7 @@
     try {
       const [sync, local] = await Promise.all([
         chrome.storage.sync.get(Object.values(STORAGE_KEYS)),
-        chrome.storage.local.get([STORAGE_KEYS.rates, STORAGE_KEYS.ratesUpdatedAt])
+        chrome.storage.local.get(RATE_KEYS)
       ]);
       settings = settingsFromStorage(sync);
       rates = local[STORAGE_KEYS.rates] ?? {};
@@ -1298,13 +1317,13 @@
     installStorageListener();
     installMessageListener();
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden || !converter?.active || !visibleScanPending) return;
+      if (document.hidden || !converter.active || !visibleScanPending) return;
       visibleScanPending = false;
       scheduleScan();
     });
     function installMessageListener() {
       chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-        if (message?.type !== "site:status") return false;
+        if (message?.type !== MESSAGES.siteStatus) return false;
         sendResponse({
           ok: true,
           site: siteId,
@@ -1374,9 +1393,7 @@
     function onMutations(mutations) {
       const hostMutations = mutations.filter((mutation) => {
         const element = mutation.target.nodeType === Node.ELEMENT_NODE ? mutation.target : mutation.target.parentElement;
-        return !element?.closest(
-          ".convertili-conversion, convertili-slot, .convertili-layer, [data-convertili-live], .convertili-jsonld-panel"
-        );
+        return !element?.closest(UI_SELECTOR);
       });
       if (hostMutations.length === 0) return;
       converter.linked.scheduleLayout();
@@ -1418,7 +1435,7 @@
             /** @type {Element} */
             node
           );
-          if (element.closest(".convertili-conversion")) continue;
+          if (element.closest(UI_SELECTOR)) continue;
           if (isPriceNode(element)) {
             scheduleScan();
             return;
@@ -1470,12 +1487,9 @@
       if (ratesRequest) return ratesRequest;
       ratesRequest = (async () => {
         try {
-          const response = await chrome.runtime.sendMessage({ type: "rates:ensure" });
+          const response = await chrome.runtime.sendMessage({ type: MESSAGES.ensureRates });
           if (response?.ok) {
-            const local = await chrome.storage.local.get([
-              STORAGE_KEYS.rates,
-              STORAGE_KEYS.ratesUpdatedAt
-            ]);
+            const local = await chrome.storage.local.get(RATE_KEYS);
             const nextRates = local[STORAGE_KEYS.rates] ?? {};
             if (Object.keys(nextRates).length > 0) {
               rates = nextRates;

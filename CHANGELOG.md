@@ -5,7 +5,29 @@ All notable changes to Convertili are documented here. The project follows
 
 ## [Unreleased]
 
+### Added
+
+- **Design system**: `src/styles/tokens.css` defines palette primitives,
+  spacing, type, shape, elevation, motion and stacking scales, and semantic
+  colours with light, dark and high-contrast themes. The popup and the
+  injected chips and panel share it; `DESIGN.md` documents it.
+- `test/design-tokens.test.js` rejects raw colours, undefined or primitive
+  tokens and off-scale spacing in component CSS, and checks WCAG AA text
+  contrast in light and dark themes.
+
 ### Changed
+
+- The build bundles stylesheets with esbuild, so tokens are inlined into
+  `popup.css` and `styles.css`.
+- Tokens are scoped to `.convertili-ui` instead of `:root`. Every injected root
+  element carries that class, which also lets the content runtime recognise
+  its own UI through one selector.
+- Popup markup uses BEM component names, `data-tone` status colours and
+  native-input `:has(:checked)` selection, so JavaScript no longer toggles
+  selection classes. Reference-rate tiles lay out for any number of currencies.
+- Runtime message types, currency symbols, cross rates, the alarm period and
+  legacy sync keys moved to shared constants. A `createElement` helper builds
+  popup and panel DOM.
 
 - Limit conversion currencies to EUR, USD and TND, including saved preferences,
   bundled translations and newly cached rates.
@@ -40,6 +62,11 @@ All notable changes to Convertili are documented here. The project follows
   are applied consecutively.
 - Allow **Convert this page** in the popup to activate already-open tabs on
   supported sites where the content script had not been injected yet.
+- Raise light-theme contrast to WCAG AA: the accent green (white text on
+  buttons and copied chips was 3.3:1) and subtle text on surfaces.
+- A failed rate refresh no longer claims to show the last good rates when it
+  returned none.
+- The active-site halo in the popup footer is no longer clipped.
 
 ## [2.1.0] — 2026-11-04
 

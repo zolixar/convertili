@@ -1,0 +1,12 @@
+/**
+ * Shared names and timings for the UI Convertili injects into host pages.
+ */
+
+// Every root element Convertili injects carries this class. It scopes the
+// design tokens (src/styles/tokens.css) and marks nodes the content runtime
+// must ignore when it reads prices or watches mutations.
+export const UI_CLASS = 'convertili-ui';
+export const UI_SELECTOR = `.${UI_CLASS}`;
+
+export const COPY_FEEDBACK_MS = 1200;
+export const ANNOUNCE_CLEAR_MS = 2500;

@@ -44,7 +44,6 @@ export default {
   'status.initError': 'Convertili ayarlarını yükleyemedi',
   'shortcut.notSet': 'Kısayol atanmadı',
   'shortcut.change': 'Bu kısayolu chrome://extensions/shortcuts adresinden değiştirin',
-  'noscript': 'Convertili ayarlarını değiştirmek için JavaScript’i etkinleştirin.',
   'currency.EUR': 'Euro',
   'currency.USD': 'ABD Doları',
   'currency.TND': 'Tunus Dinarı',

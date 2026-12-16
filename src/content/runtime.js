@@ -1,4 +1,4 @@
-import { SCAN_DEBOUNCE_MS, STORAGE_KEYS } from '../shared/constants.js';
+import { MESSAGES, SCAN_DEBOUNCE_MS, STORAGE_KEYS } from '../shared/constants.js';
 import { createTranslator, detectLocale } from '../shared/i18n.js';
 import { findProductPriceFromJsonLd } from '../shared/json-ld.js';
 import { buildConversions, isStale } from '../shared/rates.js';
@@ -6,6 +6,9 @@ import { applySettingsChanges, settingsFromStorage } from '../shared/settings.js
 import { PriceConverter } from './converter.js';
 import { JsonLdPanel } from './jsonld-panel.js';
 import { selectorForSite } from './selectors.js';
+import { UI_SELECTOR } from './ui.js';
+
+const RATE_KEYS = [STORAGE_KEYS.rates, STORAGE_KEYS.ratesUpdatedAt];
 
 /**
  * Start the content runtime for a supported site or an on-demand generic page.
@@ -40,7 +43,7 @@ export async function startContent(siteId) {
   try {
     const [sync, local] = await Promise.all([
       chrome.storage.sync.get(Object.values(STORAGE_KEYS)),
-      chrome.storage.local.get([STORAGE_KEYS.rates, STORAGE_KEYS.ratesUpdatedAt]),
+      chrome.storage.local.get(RATE_KEYS),
     ]);
     settings = settingsFromStorage(sync);
     rates = local[STORAGE_KEYS.rates] ?? {};
@@ -62,14 +65,14 @@ export async function startContent(siteId) {
   installStorageListener();
   installMessageListener();
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden || !converter?.active || !visibleScanPending) return;
+    if (document.hidden || !converter.active || !visibleScanPending) return;
     visibleScanPending = false;
     scheduleScan();
   });
 
   function installMessageListener() {
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-      if (message?.type !== 'site:status') return false;
+      if (message?.type !== MESSAGES.siteStatus) return false;
       sendResponse({
         ok: true,
         site: siteId,
@@ -158,9 +161,7 @@ export async function startContent(siteId) {
       const element = mutation.target.nodeType === Node.ELEMENT_NODE
         ? mutation.target
         : mutation.target.parentElement;
-      return !element?.closest(
-        '.convertili-conversion, convertili-slot, .convertili-layer, [data-convertili-live], .convertili-jsonld-panel',
-      );
+      return !element?.closest(UI_SELECTOR);
     });
     if (hostMutations.length === 0) return;
     // Even non-price content (banners, expanded details) can move linked slots.
@@ -211,7 +212,7 @@ export async function startContent(siteId) {
       for (const node of [...mutation.addedNodes, ...mutation.removedNodes]) {
         if (node.nodeType !== Node.ELEMENT_NODE) continue;
         const element = /** @type {Element} */ (node);
-        if (element.closest('.convertili-conversion')) continue;
+        if (element.closest(UI_SELECTOR)) continue;
         if (isPriceNode(element)) {
           scheduleScan();
           return;
@@ -274,12 +275,9 @@ export async function startContent(siteId) {
     if (ratesRequest) return ratesRequest;
     ratesRequest = (async () => {
       try {
-        const response = await chrome.runtime.sendMessage({ type: 'rates:ensure' });
+        const response = await chrome.runtime.sendMessage({ type: MESSAGES.ensureRates });
         if (response?.ok) {
-          const local = await chrome.storage.local.get([
-            STORAGE_KEYS.rates,
-            STORAGE_KEYS.ratesUpdatedAt,
-          ]);
+          const local = await chrome.storage.local.get(RATE_KEYS);
           const nextRates = local[STORAGE_KEYS.rates] ?? {};
           if (Object.keys(nextRates).length > 0) {
             rates = nextRates;

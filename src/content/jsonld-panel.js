@@ -1,6 +1,8 @@
 import { createTranslator } from '../shared/i18n.js';
+import { createElement } from '../shared/dom.js';
 import { formatMoney, joinConversions } from '../shared/rates.js';
 import { copyToClipboard } from './clipboard.js';
+import { COPY_FEEDBACK_MS, UI_CLASS } from './ui.js';
 
 /**
  * A small fixed panel used when a generic page has a JSON-LD Product price but
@@ -40,64 +42,53 @@ export class JsonLdPanel {
     this.onDismiss = onDismiss ?? null;
     if (!product || conversions.length === 0) return null;
 
-    const document = this.document;
-    const aside = document.createElement('aside');
-    aside.className = 'convertili-jsonld-panel';
-    aside.setAttribute('aria-label', this.t('jsonld.heading'));
-    aside.lang = this.locale;
-    aside.dir = this.rtl ? 'rtl' : 'ltr';
+    const el = (tag, options, children) => createElement(this.document, tag, options, children);
 
-    const header = document.createElement('div');
-    header.className = 'convertili-jsonld-header';
-
-    const title = document.createElement('span');
-    title.className = 'convertili-jsonld-title';
-    title.textContent = this.t('jsonld.heading');
-
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'convertili-jsonld-close';
-    close.setAttribute('aria-label', this.t('jsonld.close'));
-    close.textContent = '×';
+    const close = el('button', {
+      className: 'convertili-jsonld-close',
+      text: '×',
+      attrs: { type: 'button', 'aria-label': this.t('jsonld.close') },
+    });
     close.addEventListener('click', () => {
       this.remove();
       this.onDismiss?.();
     });
 
-    header.append(title, close);
-    aside.append(header);
-
-    if (product.name) {
-      const name = document.createElement('p');
-      name.className = 'convertili-jsonld-name';
-      name.textContent = product.name;
-      aside.append(name);
-    }
-
-    const original = document.createElement('p');
-    original.className = 'convertili-jsonld-original';
-    original.textContent = `${formatMoney(product.price, this.locale)} TL`;
-    aside.append(original);
-
-    const values = document.createElement('p');
-    values.className = 'convertili-jsonld-values';
-    values.textContent = joinConversions(conversions, ' · ');
-    aside.append(values);
-
-    const copy = document.createElement('button');
-    copy.type = 'button';
-    copy.className = 'convertili-jsonld-copy';
-    copy.textContent = this.t('jsonld.copy');
+    const copy = el('button', {
+      className: 'convertili-jsonld-copy',
+      text: this.t('jsonld.copy'),
+      attrs: { type: 'button' },
+    });
     copy.addEventListener('click', () => void this.handleCopy(copy, conversions));
-    aside.append(copy);
 
-    const live = document.createElement('span');
-    live.className = 'convertili-sr-only';
-    live.setAttribute('role', 'status');
-    live.setAttribute('aria-live', 'polite');
-    aside.append(live);
+    const live = el('span', {
+      className: 'convertili-sr-only',
+      attrs: { role: 'status', 'aria-live': 'polite' },
+    });
 
-    document.body.append(aside);
+    const aside = el(
+      'aside',
+      {
+        className: `${UI_CLASS} convertili-jsonld-panel`,
+        attrs: { 'aria-label': this.t('jsonld.heading'), lang: this.locale, dir: this.rtl ? 'rtl' : 'ltr' },
+      },
+      [
+        el('div', { className: 'convertili-jsonld-header' }, [
+          el('span', { className: 'convertili-jsonld-title', text: this.t('jsonld.heading') }),
+          close,
+        ]),
+        ...(product.name ? [el('p', { className: 'convertili-jsonld-name', text: product.name })] : []),
+        el('p', {
+          className: 'convertili-jsonld-original',
+          text: `${formatMoney(product.price, this.locale)} TL`,
+        }),
+        el('p', { className: 'convertili-jsonld-values', text: joinConversions(conversions, ' · ') }),
+        copy,
+        live,
+      ],
+    );
+
+    this.document.body.append(aside);
     this.element = aside;
     this.live = live;
     return aside;
@@ -122,7 +113,7 @@ export class JsonLdPanel {
     button.textContent = this.t('jsonld.copied');
     this.copyTimer = setTimeout(() => {
       if (button.isConnected) button.textContent = this.t('jsonld.copy');
-    }, 1200);
+    }, COPY_FEEDBACK_MS);
   }
 
   remove() {

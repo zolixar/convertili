@@ -22,8 +22,8 @@ Convertili converts TL prices on Trendyol, Akakce and Sahibinden automatically. 
 - **Display mode**: compact product cards show the first currency plus a count; full mode shows every selected currency.
 - **Reliable rate delivery**: the background service worker owns the rate request, caches it for an hour and never replaces a good cache with a failed fetch.
 - **Clear freshness**: the popup shows when rates were last fetched and marks them stale after 24 hours.
-- **Accessible by design**: native checkboxes and radios, a real switch, visible focus states, labelled groups, screen-reader copy confirmation and reduced-motion support.
-- **Light and dark themes** that follow the operating system preference.
+- **Accessible by design**: native checkboxes and radios, a real switch, visible focus states, labelled groups, screen-reader copy confirmation, reduced-motion, high-contrast and forced-colours support. Text colours are tested against WCAG AA.
+- **Light and dark themes** that follow the operating system preference, built on one token-based design system shared by the popup and the on-page UI. See [DESIGN.md](DESIGN.md).
 - **Privacy first**: no analytics, no tracking, and no page content leaves the browser. The only network request is the exchange-rate fetch.
 
 > Rates come from the free [open.er-api.com](https://open.er-api.com/) v6 endpoint. The provider publishes daily reference rates, so this is an indicative converter, not a trading or checkout rate.
@@ -74,7 +74,7 @@ Then:
 5. Click a conversion to copy it. A screen-reader status message confirms the copy.
 6. Toggle conversion with `Alt+Shift+C`, or change the shortcut at `chrome://extensions/shortcuts`.
 
-Compact product cards show the first selected currency plus the number of additional currencies. Hover or focus a conversion to see the full list, or switch **Display → Product cards → Show every currency**.
+Compact product cards show the first selected currency plus the number of additional currencies. Hover or focus a conversion to see the full list, or set **Display** to **All** to show every currency.
 
 ### Generic pages and JSON-LD
 
@@ -105,7 +105,8 @@ There is no `tabs` permission, no broad host access, no page-content upload and 
 src/
 ├── manifest.json              # MV3 manifest (version injected at build time)
 ├── shared/
-│   ├── constants.js           # storage keys, currencies, sites, limits
+│   ├── constants.js           # storage keys, message types, currencies, sites, limits
+│   ├── dom.js                 # createElement helper (textContent only)
 │   ├── i18n.js                # locale resolution and message lookup
 │   ├── locales/               # en, tr, fr, ar dictionaries
 │   ├── json-ld.js             # Product JSON-LD fallback parser
@@ -120,6 +121,7 @@ src/
 │   ├── index.js               # built-in content-script entry
 │   ├── generic.js             # on-demand injection entry
 │   ├── runtime.js             # shared lifecycle, observer and fallback wiring
+│   ├── ui.js                  # UI_CLASS scope/marker and feedback timings
 │   ├── converter.js           # idempotent conversion rendering and copy
 │   ├── linked-conversions.js  # price slots and detached accessible copy buttons
 │   ├── jsonld-panel.js        # floating JSON-LD fallback panel
@@ -129,6 +131,7 @@ src/
 │   ├── popup.css
 │   └── popup.js
 └── styles/
+    ├── tokens.css             # design tokens: palette, scales, semantic colours, themes
     └── content.css            # isolated styles for injected conversions and panel
 ```
 
@@ -138,7 +141,7 @@ Data flow:
 2. A content runtime reads settings and cached rates, renders conversions and listens for DOM, settings and rate changes.
 3. The popup reads the same storage, writes settings, and asks the background to refresh rates when requested.
 4. On an unsupported page, the popup injects `generic.js` and `styles.css` only after the user clicks **Convert this page**.
-5. No content script talks to the rate provider directly.
+5. No content script talks to the rate provider directly. Message types (`rates:ensure`, `rates:refresh`, `site:status`) are defined once in `MESSAGES` in `constants.js`.
 
 ### Price handling
 
@@ -162,6 +165,10 @@ It rejects containers with multiple amounts instead of concatenating them into a
 - Scans are debounced and deferred while the tab is hidden.
 - If no DOM price is found, a `Product` JSON-LD offer in TRY can provide the fallback price panel.
 
+### Design system
+
+Both stylesheets import [`src/styles/tokens.css`](src/styles/tokens.css), and the build bundles the tokens into each one. Components use semantic tokens such as `--cv-color-accent` and scales such as `--cv-space-100`, never raw values. Tokens are scoped to `.convertili-ui`, so injected UI never leaks variables into a host page. The popup follows the OS theme; injected UI stays light. A test enforces these rules and checks WCAG AA contrast. [DESIGN.md](DESIGN.md) documents every token and component and explains how to extend them.
+
 ### Localization
 
 The UI follows Chrome's UI language. English, Turkish, French and Arabic dictionaries are included; Arabic switches the popup and injected panel to RTL. Number and relative-time formatting use the resolved locale.
@@ -172,10 +179,10 @@ The UI follows Chrome's UI language. English, Turkish, French and Arabic diction
 
 ```bash
 npm ci              # install exact dependencies
-npm test            # unit + jsdom DOM tests (79 tests)
+npm test            # unit, jsdom DOM and design-token tests
 npm run lint        # ESLint
 npm run check       # lint + tests
-npm run build       # development build → dist/
+npm run build       # development build → dist/ (JS and CSS bundled by esbuild)
 npm run build:prod  # minified build → release/unpacked/
 npm run package     # minified build + release/convertili-<version>.zip
 npm run stats       # source line counts
@@ -189,7 +196,8 @@ npm run stats       # source line counts
 - [`test/rate-service.test.js`](test/rate-service.test.js) covers cache hits, force refresh, single-flight requests, storage failures and last-known-good behavior.
 - [`test/converter.test.js`](test/converter.test.js) covers duplicate prevention, nested selectors, prefix prices, stale text updates, disable/enable, compact/full display, generic selectors, Turkish/Arabic output, link safety, copy feedback and site detection.
 - [`test/content-runtime.test.js`](test/content-runtime.test.js) checks layout-change observation, avoiding observer loops and cleanup when the last product disappears.
-- [`test/popup.test.js`](test/popup.test.js) checks section order, supported currencies, reference rates, quick conversion and upgrades from older settings.
+- [`test/popup.test.js`](test/popup.test.js) checks section order, supported currencies, reference rates, quick conversion, refresh-failure messages and upgrades from older settings.
+- [`test/design-tokens.test.js`](test/design-tokens.test.js) checks that stylesheets use only defined tokens with no raw colours or off-scale values, and that text colour pairs meet WCAG AA in light and dark themes.
 - [`test/i18n.test.js`](test/i18n.test.js) verifies locale resolution, interpolation, RTL and key parity across all four dictionaries.
 - [`test/json-ld.test.js`](test/json-ld.test.js) verifies Product/Offer extraction, `@graph`, offers arrays, currency safety and malformed scripts.
 - [`test/jsonld-panel.test.js`](test/jsonld-panel.test.js) verifies the fallback panel, close control, copy feedback and RTL rendering.
@@ -202,6 +210,10 @@ CI runs lint, tests, build and packaging on every push and pull request. Store s
 2. Add its URL pattern to [`src/manifest.json`](src/manifest.json).
 3. Add selectors in [`src/content/selectors.js`](src/content/selectors.js).
 4. Add a jsdom fixture to [`test/converter.test.js`](test/converter.test.js).
+
+### Changing the design
+
+Edit tokens in [`src/styles/tokens.css`](src/styles/tokens.css), not component colours or sizes, then run `npm test`. See [DESIGN.md](DESIGN.md) for adding components, tokens and injected elements.
 
 ### Adding a locale
 

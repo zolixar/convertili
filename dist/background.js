@@ -10,23 +10,32 @@
     ratesProviderUpdatedAt: "convertili_rates_provider_updated_at",
     ratesSource: "convertili_rates_source"
   });
+  var LEGACY_SYNC_KEYS = Object.freeze(["convertili_sites"]);
   var SETTINGS_VERSION = 4;
   var DISPLAY_MODES = Object.freeze(["compact", "full"]);
   var DEFAULT_DISPLAY_MODE = "compact";
   var RATE_CACHE_MS = 60 * 60 * 1e3;
   var RATE_STALE_MS = 24 * 60 * 60 * 1e3;
   var RATE_ALARM = "convertili-rates";
+  var RATE_ALARM_PERIOD_MINUTES = 15;
   var RATE_ENDPOINT = "https://open.er-api.com/v6/latest/TRY";
   var RATE_SOURCE = "open.er-api.com";
   var RATE_FETCH_TIMEOUT_MS = 1e4;
   var CURRENCY_CODES = Object.freeze(["EUR", "USD", "TND"]);
   var DEFAULT_CURRENCIES = CURRENCY_CODES;
+  var CURRENCY_SYMBOLS = Object.freeze({ EUR: "€", USD: "$", TND: "DT" });
+  var CROSS_RATES = Object.freeze([["EUR", "TND"], ["USD", "TND"]]);
   var SITES = Object.freeze([
     { id: "trendyol", name: "Trendyol", hostname: "trendyol.com" },
     { id: "akakce", name: "Akakce", hostname: "akakce.com" },
     { id: "sahibinden", name: "Sahibinden", hostname: "sahibinden.com" }
   ]);
   var COMMAND_TOGGLE = "toggle-conversion";
+  var MESSAGES = Object.freeze({
+    ensureRates: "rates:ensure",
+    refreshRates: "rates:refresh",
+    siteStatus: "site:status"
+  });
 
   // src/shared/settings.js
   function isValidCurrency(value) {
@@ -167,6 +176,11 @@
   }
 
   // src/background/index.js
+  var BADGE = Object.freeze({
+    on: { text: "ON", color: "#15803d" },
+    off: { text: "OFF", color: "#b91c1c" },
+    durationMs: 2e3
+  });
   var rateService = createRateService({
     storage: chrome.storage,
     fetchImpl: fetch
@@ -184,8 +198,9 @@
     if (command === COMMAND_TOGGLE) void toggleEnabled();
   });
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (message?.type !== "rates:refresh" && message?.type !== "rates:ensure") return false;
-    void rateService.refresh({ force: message.type === "rates:refresh" }).then(sendResponse);
+    const type = message?.type;
+    if (type !== MESSAGES.refreshRates && type !== MESSAGES.ensureRates) return false;
+    void rateService.refresh({ force: type === MESSAGES.refreshRates }).then(sendResponse);
     return true;
   });
   ensureAlarm();
@@ -197,15 +212,14 @@
   async function ensureDefaults() {
     try {
       const stored = await chrome.storage.sync.get(Object.values(STORAGE_KEYS));
-      const defaults = settingsToStorage(settingsFromStorage(stored));
-      const changes = {};
-      for (const [key, value] of Object.entries(defaults)) {
-        if (JSON.stringify(stored[key]) !== JSON.stringify(value)) changes[key] = value;
-      }
-      if (Object.keys(changes).length > 0) {
-        await chrome.storage.sync.set(changes);
-      }
-      await chrome.storage.sync.remove("convertili_sites");
+      const normalized = settingsToStorage(settingsFromStorage(stored));
+      const changes = Object.fromEntries(
+        Object.entries(normalized).filter(
+          ([key, value]) => JSON.stringify(stored[key]) !== JSON.stringify(value)
+        )
+      );
+      if (Object.keys(changes).length > 0) await chrome.storage.sync.set(changes);
+      await chrome.storage.sync.remove([...LEGACY_SYNC_KEYS]);
     } catch (error) {
       console.warn("Convertili: could not initialise settings", error);
     }
@@ -213,8 +227,8 @@
   function ensureAlarm() {
     try {
       chrome.alarms.get(RATE_ALARM, (alarm) => {
-        if (!alarm || alarm.periodInMinutes !== 15) {
-          chrome.alarms.create(RATE_ALARM, { periodInMinutes: 15 });
+        if (alarm?.periodInMinutes !== RATE_ALARM_PERIOD_MINUTES) {
+          chrome.alarms.create(RATE_ALARM, { periodInMinutes: RATE_ALARM_PERIOD_MINUTES });
         }
       });
     } catch (error) {
@@ -223,26 +237,21 @@
   }
   async function toggleEnabled() {
     try {
-      const stored = await chrome.storage.sync.get(Object.values(STORAGE_KEYS));
-      const settings = settingsFromStorage(stored);
-      const enabled = !settings.enabled;
-      await chrome.storage.sync.set(
-        settingsToStorage({ ...settings, enabled })
+      const settings = settingsFromStorage(
+        await chrome.storage.sync.get(Object.values(STORAGE_KEYS))
       );
-      showBadge(enabled);
+      const enabled = !settings.enabled;
+      await chrome.storage.sync.set(settingsToStorage({ ...settings, enabled }));
+      showBadge(enabled ? BADGE.on : BADGE.off);
     } catch (error) {
       console.warn("Convertili: could not toggle conversion", error);
     }
   }
-  function showBadge(enabled) {
+  function showBadge({ text, color }) {
     try {
-      chrome.action.setBadgeText({ text: enabled ? "ON" : "OFF" });
-      chrome.action.setBadgeBackgroundColor({
-        color: enabled ? "#1f8f4e" : "#b42318"
-      });
-      setTimeout(() => {
-        chrome.action.setBadgeText({ text: "" });
-      }, 2e3);
+      chrome.action.setBadgeText({ text });
+      chrome.action.setBadgeBackgroundColor({ color });
+      setTimeout(() => chrome.action.setBadgeText({ text: "" }), BADGE.durationMs);
     } catch {
     }
   }

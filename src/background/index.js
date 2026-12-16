@@ -1,6 +1,21 @@
-import { COMMAND_TOGGLE, RATE_ALARM, STORAGE_KEYS } from '../shared/constants.js';
+import {
+  COMMAND_TOGGLE,
+  LEGACY_SYNC_KEYS,
+  MESSAGES,
+  RATE_ALARM,
+  RATE_ALARM_PERIOD_MINUTES,
+  STORAGE_KEYS,
+} from '../shared/constants.js';
 import { settingsFromStorage, settingsToStorage } from '../shared/settings.js';
 import { createRateService } from './rate-service.js';
+
+// Toolbar badge shown briefly after the keyboard toggle. These mirror the
+// --cv-green-700 / --cv-red-700 design tokens; chrome.action cannot read CSS.
+const BADGE = Object.freeze({
+  on: { text: 'ON', color: '#15803d' },
+  off: { text: 'OFF', color: '#b91c1c' },
+  durationMs: 2000,
+});
 
 const rateService = createRateService({
   storage: chrome.storage,
@@ -24,9 +39,10 @@ chrome.commands.onCommand.addListener((command) => {
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message?.type !== 'rates:refresh' && message?.type !== 'rates:ensure') return false;
+  const type = message?.type;
+  if (type !== MESSAGES.refreshRates && type !== MESSAGES.ensureRates) return false;
   // refresh() never rejects; it reports failures as { ok: false }.
-  void rateService.refresh({ force: message.type === 'rates:refresh' }).then(sendResponse);
+  void rateService.refresh({ force: type === MESSAGES.refreshRates }).then(sendResponse);
   return true;
 });
 
@@ -38,19 +54,18 @@ async function initialise(isInstall) {
   await rateService.refresh({ force: isInstall });
 }
 
+/** Write normalized settings and drop keys from older schemas. */
 async function ensureDefaults() {
   try {
     const stored = await chrome.storage.sync.get(Object.values(STORAGE_KEYS));
-    const defaults = settingsToStorage(settingsFromStorage(stored));
-    const changes = {};
-    for (const [key, value] of Object.entries(defaults)) {
-      if (JSON.stringify(stored[key]) !== JSON.stringify(value)) changes[key] = value;
-    }
-    if (Object.keys(changes).length > 0) {
-      await chrome.storage.sync.set(changes);
-    }
-    // Retire the old per-site switches when upgrading existing installations.
-    await chrome.storage.sync.remove('convertili_sites');
+    const normalized = settingsToStorage(settingsFromStorage(stored));
+    const changes = Object.fromEntries(
+      Object.entries(normalized).filter(
+        ([key, value]) => JSON.stringify(stored[key]) !== JSON.stringify(value),
+      ),
+    );
+    if (Object.keys(changes).length > 0) await chrome.storage.sync.set(changes);
+    await chrome.storage.sync.remove([...LEGACY_SYNC_KEYS]);
   } catch (error) {
     console.warn('Convertili: could not initialise settings', error);
   }
@@ -59,8 +74,8 @@ async function ensureDefaults() {
 function ensureAlarm() {
   try {
     chrome.alarms.get(RATE_ALARM, (alarm) => {
-      if (!alarm || alarm.periodInMinutes !== 15) {
-        chrome.alarms.create(RATE_ALARM, { periodInMinutes: 15 });
+      if (alarm?.periodInMinutes !== RATE_ALARM_PERIOD_MINUTES) {
+        chrome.alarms.create(RATE_ALARM, { periodInMinutes: RATE_ALARM_PERIOD_MINUTES });
       }
     });
   } catch (error) {
@@ -70,31 +85,24 @@ function ensureAlarm() {
 
 async function toggleEnabled() {
   try {
-    const stored = await chrome.storage.sync.get(Object.values(STORAGE_KEYS));
-    const settings = settingsFromStorage(stored);
-    const enabled = !settings.enabled;
-    await chrome.storage.sync.set(
-      settingsToStorage({ ...settings, enabled }),
+    const settings = settingsFromStorage(
+      await chrome.storage.sync.get(Object.values(STORAGE_KEYS)),
     );
-    showBadge(enabled);
+    const enabled = !settings.enabled;
+    await chrome.storage.sync.set(settingsToStorage({ ...settings, enabled }));
+    showBadge(enabled ? BADGE.on : BADGE.off);
   } catch (error) {
     console.warn('Convertili: could not toggle conversion', error);
   }
 }
 
-/**
- * @param {boolean} enabled
- */
-function showBadge(enabled) {
+/** @param {{ text: string, color: string }} badge */
+function showBadge({ text, color }) {
   try {
-    chrome.action.setBadgeText({ text: enabled ? 'ON' : 'OFF' });
-    chrome.action.setBadgeBackgroundColor({
-      color: enabled ? '#1f8f4e' : '#b42318',
-    });
-    setTimeout(() => {
-      chrome.action.setBadgeText({ text: '' });
-    }, 2000);
+    chrome.action.setBadgeText({ text });
+    chrome.action.setBadgeBackgroundColor({ color });
+    setTimeout(() => chrome.action.setBadgeText({ text: '' }), BADGE.durationMs);
   } catch {
-    // Badge is best-effort.
+    // The badge is best-effort.
   }
 }

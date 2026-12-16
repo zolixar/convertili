@@ -1,4 +1,7 @@
 import { INTERACTIVE_SELECTOR, linkedPriceBlock } from './selectors.js';
+import { UI_CLASS } from './ui.js';
+
+const COMPACT_CLASS = 'convertili-conversion--compact';
 
 /**
  * A linked price gets an inert sizing slot in its price area. Its native copy
@@ -29,9 +32,8 @@ export class LinkedConversions {
     if (!interactive.contains(block)) block = element;
 
     const slot = this.document.createElement('convertili-slot');
-    slot.className = button.classList.contains('convertili-conversion--compact')
-      ? 'convertili-conversion--compact'
-      : '';
+    slot.classList.add(UI_CLASS);
+    slot.classList.toggle(COMPACT_CLASS, button.classList.contains(COMPACT_CLASS));
     slot.textContent = button.textContent;
     slot.setAttribute('aria-hidden', 'true');
     slot.lang = button.lang;
@@ -55,7 +57,7 @@ export class LinkedConversions {
   ensureLayer() {
     if (this.layer?.isConnected) return;
     const layer = this.document.createElement('div');
-    layer.className = 'convertili-layer';
+    layer.classList.add(UI_CLASS, 'convertili-layer');
     this.document.body.appendChild(layer);
     this.layer = layer;
     this.window.addEventListener('scroll', this.schedule, true);
@@ -148,9 +150,9 @@ export class LinkedConversions {
   useFallback(button, entry) {
     const text = entry.fallback;
     entry.fallback = null;
-    entry.slot.className = 'convertili-conversion--compact';
+    entry.slot.classList.add(COMPACT_CLASS);
     entry.slot.textContent = text;
-    button.classList.add('convertili-conversion--compact');
+    button.classList.add(COMPACT_CLASS);
     button.dataset.convertiliLabel = text;
     button.textContent = text;
   }

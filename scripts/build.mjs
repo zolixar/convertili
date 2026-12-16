@@ -7,6 +7,19 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGE = JSON.parse(await fs.readFile(path.join(ROOT, 'package.json'), 'utf8'));
 
+// [output name, source] pairs. Output names are what manifest.json and
+// popup.html reference.
+const SCRIPT_ENTRIES = [
+  ['content', 'src/content/index.js'],
+  ['generic', 'src/content/generic.js'],
+  ['background', 'src/background/index.js'],
+  ['popup', 'src/popup/popup.js'],
+];
+const STYLE_ENTRIES = [
+  ['styles', 'src/styles/content.css'],
+  ['popup', 'src/popup/popup.css'],
+];
+
 /**
  * Build the extension.
  *
@@ -19,40 +32,35 @@ export async function buildExtension(options = {}) {
   await fs.rm(outDir, { recursive: true, force: true });
   await fs.mkdir(outDir, { recursive: true });
 
-  const entries = {
-    content: path.join(ROOT, 'src/content/index.js'),
-    background: path.join(ROOT, 'src/background/index.js'),
-    popup: path.join(ROOT, 'src/popup/popup.js'),
-    generic: path.join(ROOT, 'src/content/generic.js'),
-  };
-
-  await build({
+  const shared = {
     absWorkingDir: ROOT,
-    entryPoints: entries,
     bundle: true,
-    format: 'iife',
-    platform: 'browser',
-    target: ['chrome105'],
     charset: 'utf8',
     minify: prod,
     sourcemap: false,
     legalComments: 'none',
     logLevel: 'warning',
     outdir: outDir,
-    entryNames: '[name]',
+    target: ['chrome105'],
+  };
+
+  // Scripts: one self-contained IIFE per extension context.
+  await build({
+    ...shared,
+    entryPoints: SCRIPT_ENTRIES.map(([out, file]) => ({ in: path.join(ROOT, file), out })),
+    format: 'iife',
+    platform: 'browser',
+  });
+
+  // Styles: bundled so each sheet inlines the design tokens it imports.
+  await build({
+    ...shared,
+    entryPoints: STYLE_ENTRIES.map(([out, file]) => ({ in: path.join(ROOT, file), out })),
   });
 
   await fs.copyFile(
     path.join(ROOT, 'src/popup/popup.html'),
     path.join(outDir, 'popup.html'),
-  );
-  await fs.copyFile(
-    path.join(ROOT, 'src/popup/popup.css'),
-    path.join(outDir, 'popup.css'),
-  );
-  await fs.copyFile(
-    path.join(ROOT, 'src/styles/content.css'),
-    path.join(outDir, 'styles.css'),
   );
   await fs.cp(path.join(ROOT, 'src/icons'), path.join(outDir, 'icons'), {
     recursive: true,
@@ -87,12 +95,8 @@ async function verifyOutput(outDir, manifest) {
   const required = new Set([
     'manifest.json',
     'popup.html',
-    'popup.css',
-    'styles.css',
-    'content.js',
-    'background.js',
-    'popup.js',
-    'generic.js',
+    ...SCRIPT_ENTRIES.map(([name]) => `${name}.js`),
+    ...STYLE_ENTRIES.map(([name]) => `${name}.css`),
     manifest.background.service_worker,
     manifest.action.default_popup,
     ...Object.values(manifest.icons ?? {}),
@@ -112,6 +116,13 @@ async function verifyOutput(outDir, manifest) {
   const popupHtml = await fs.readFile(path.join(outDir, 'popup.html'), 'utf8');
   if (!popupHtml.includes('popup.js') || !popupHtml.includes('popup.css')) {
     throw new Error('popup.html does not reference popup.js and popup.css');
+  }
+
+  for (const [name] of STYLE_ENTRIES) {
+    const css = await fs.readFile(path.join(outDir, `${name}.css`), 'utf8');
+    if (css.includes('@import') || !css.includes('--cv-color-text')) {
+      throw new Error(`${name}.css was not bundled with the design tokens`);
+    }
   }
 
   if (manifest.manifest_version !== 3) {
