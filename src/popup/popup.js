@@ -235,7 +235,7 @@ function renderQuickConvert() {
     return;
   }
   for (const { code, formatted } of conversions) {
-    appendRateRow(list, `₺${formatMoney(amount, locale)}`, `≈ ${formatted} ${code}`);
+    appendRateRow(list, t(`currency.${code}`), `≈ ${formatted} ${code}`);
   }
 }
 

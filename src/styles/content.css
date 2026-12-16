@@ -8,13 +8,14 @@ convertili-slot {
   max-width: 100% !important;
   margin: 3px 0 0 6px !important;
   padding: 3px 8px !important;
-  border: 1px solid #b7e4c7 !important;
-  border-radius: 7px !important;
-  background: #e9f8ef !important;
-  color: #14532d !important;
+  border: 1px solid #bbf7d0 !important;
+  border-radius: 6px !important;
+  background: #f0fdf4 !important;
+  color: #166534 !important;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-size: 12px !important;
   font-weight: 600 !important;
+  font-variant-numeric: tabular-nums !important;
   line-height: 1.35 !important;
   letter-spacing: normal !important;
   text-align: left !important;
@@ -27,7 +28,6 @@ convertili-slot {
   user-select: none !important;
   appearance: none !important;
   -webkit-appearance: none !important;
-  box-shadow: 0 1px 2px rgba(20, 83, 45, 0.08) !important;
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
@@ -36,9 +36,9 @@ convertili-slot {
 }
 
 .convertili-conversion:hover {
-  background: #d7f3e2 !important;
-  border-color: #86d3a7 !important;
-  color: #0b3d20 !important;
+  background: #dcfce7 !important;
+  border-color: #86efac !important;
+  color: #14532d !important;
 }
 
 .convertili-conversion:active {
@@ -46,14 +46,14 @@ convertili-slot {
 }
 
 .convertili-conversion:focus-visible {
-  outline: 2px solid #1f8f4e !important;
+  outline: 2px solid #16a34a !important;
   outline-offset: 2px !important;
 }
 
 .convertili-conversion--copied,
 .convertili-conversion--copied:hover {
-  background: #1f8f4e !important;
-  border-color: #1f8f4e !important;
+  background: #16a34a !important;
+  border-color: #16a34a !important;
   color: #ffffff !important;
 }
 
@@ -154,11 +154,11 @@ convertili-slot::after {
   box-sizing: border-box !important;
   width: min(320px, calc(100vw - 32px)) !important;
   padding: 12px 14px !important;
-  border: 1px solid #b7e4c7 !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
   border-radius: 12px !important;
-  background: #f4fbf6 !important;
-  color: #14532d !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18) !important;
+  background: #ffffff !important;
+  color: #18181b !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06) !important;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-size: 12px !important;
   font-weight: 500 !important;
@@ -179,11 +179,9 @@ convertili-slot::after {
 }
 
 .convertili-jsonld-title {
-  font-size: 10px !important;
-  font-weight: 750 !important;
-  letter-spacing: 0.8px !important;
-  text-transform: uppercase !important;
-  color: #2f6b45 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #71717a !important;
 }
 
 .convertili-jsonld-close {
@@ -193,10 +191,10 @@ convertili-slot::after {
   justify-content: center !important;
   width: 22px !important;
   height: 22px !important;
-  border: 1px solid #b7e4c7 !important;
-  border-radius: 50% !important;
+  border: 0 !important;
+  border-radius: 6px !important;
   background: transparent !important;
-  color: #14532d !important;
+  color: #71717a !important;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-size: 16px !important;
   line-height: 1 !important;
@@ -204,12 +202,13 @@ convertili-slot::after {
 }
 
 .convertili-jsonld-close:hover {
-  background: #d7f3e2 !important;
+  background: #f4f4f5 !important;
+  color: #18181b !important;
 }
 
 .convertili-jsonld-close:focus-visible,
 .convertili-jsonld-copy:focus-visible {
-  outline: 2px solid #1f8f4e !important;
+  outline: 2px solid #16a34a !important;
   outline-offset: 2px !important;
 }
 
@@ -218,24 +217,24 @@ convertili-slot::after {
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
-  color: #36533f !important;
+  color: #52525b !important;
   font-size: 12px !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
 }
 
 .convertili-jsonld-original {
   margin: 0 !important;
-  color: #14532d !important;
-  font-size: 15px !important;
-  font-weight: 750 !important;
+  color: #71717a !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
   font-variant-numeric: tabular-nums !important;
 }
 
 .convertili-jsonld-values {
-  margin: 1px 0 3px !important;
-  color: #14532d !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
+  margin: 0 0 4px !important;
+  color: #18181b !important;
+  font-size: 16px !important;
+  font-weight: 650 !important;
   font-variant-numeric: tabular-nums !important;
   overflow-wrap: anywhere !important;
 }
@@ -243,19 +242,19 @@ convertili-slot::after {
 .convertili-jsonld-copy {
   all: initial !important;
   align-self: flex-start !important;
-  padding: 4px 10px !important;
-  border: 1px solid #86d3a7 !important;
-  border-radius: 999px !important;
-  background: #e9f8ef !important;
-  color: #14532d !important;
+  padding: 6px 12px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: #16a34a !important;
+  color: #ffffff !important;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
   cursor: pointer !important;
 }
 
 .convertili-jsonld-copy:hover {
-  background: #d7f3e2 !important;
+  background: #15803d !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

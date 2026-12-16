@@ -105,11 +105,13 @@ test('legacy settings cannot hide currencies or disable a built-in site', async 
   assert.equal(document.getElementById('siteStatus').textContent, 'Active on Trendyol');
 });
 
-test('on-demand page conversion remains available in the footer', async (t) => {
+test('on-demand page conversion is offered above the settings', async (t) => {
   const { document } = await openPopup(t, { generic: true });
+  const actions = document.getElementById('pageActions');
   assert.equal(document.getElementById('convertPage').hidden, false);
-  assert.equal(document.getElementById('pageActions').hidden, false);
-  assert.ok(document.getElementById('convertPage').closest('footer'));
+  assert.equal(actions.hidden, false);
+  assert.equal(actions.previousElementSibling.tagName, 'HEADER');
+  assert.equal(actions.nextElementSibling.tagName, 'MAIN');
 });
 
 test('missing rates show an unavailable message instead of invalid numbers', async (t) => {

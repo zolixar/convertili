@@ -33,10 +33,16 @@
         </label>
       </header>
 
+      <div id="pageActions" class="page-actions" hidden>
+        <button id="convertPage" class="button-small convert-page" type="button" hidden>
+          Convert this page
+        </button>
+      </div>
+
       <main class="content">
         <section class="section" aria-labelledby="convert-heading">
-          <h2 id="convert-heading" data-i18n="quick.heading">Quick convert</h2>
-          <label class="field-label" for="amountInput" data-i18n="quick.amountLabel">
+          <h2 id="convert-heading" class="sr-only" data-i18n="quick.heading">Quick convert</h2>
+          <label class="field-label sr-only" for="amountInput" data-i18n="quick.amountLabel">
             Amount in Turkish Lira
           </label>
           <div class="field">
@@ -90,7 +96,7 @@
             aria-labelledby="currencies-heading"
             aria-describedby="currencyHint"
           ></div>
-          <p id="currencyHint" class="hint" data-i18n="currencies.hint">
+          <p id="currencyHint" class="hint sr-only" data-i18n="currencies.hint">
             Pick at least one. Changes apply to open tabs immediately.
           </p>
         </section>
@@ -99,29 +105,26 @@
           <h2 id="display-heading" data-i18n="display.heading">Display</h2>
           <fieldset class="display-options">
             <legend data-i18n="display.cards">Product cards</legend>
-            <label class="radio-option">
-              <input
-                type="radio"
-                name="displayMode"
-                value="compact"
-                checked
-              >
-              <span data-i18n="display.compact">Compact</span>
-            </label>
-            <label class="radio-option">
-              <input type="radio" name="displayMode" value="full">
-              <span data-i18n="display.full">Show every currency</span>
-            </label>
+            <div class="segmented">
+              <label class="radio-option">
+                <input
+                  type="radio"
+                  name="displayMode"
+                  value="compact"
+                  checked
+                >
+                <span data-i18n="display.compact">Compact</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="displayMode" value="full">
+                <span data-i18n="display.full">Show every currency</span>
+              </label>
+            </div>
           </fieldset>
         </section>
       </main>
 
       <footer class="footer">
-        <div id="pageActions" class="page-actions" hidden>
-          <button id="convertPage" class="button-small convert-page" type="button" hidden>
-            Convert this page
-          </button>
-        </div>
         <span id="siteStatus" class="site-status" data-i18n="sites.checking">
           Checking this page…
         </span>
