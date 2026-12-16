@@ -40,7 +40,7 @@
     "sites.converting": "جارٍ التحويل…",
     "sites.convertError": "تعذّر تحويل هذه الصفحة",
     "sites.generic": "هذه الصفحة",
-    "rates.heading": "أسعار الصرف",
+    "rates.heading": "الأسعار",
     "rates.refresh": "تحديث",
     "rates.refreshLabel": "تحديث أسعار الصرف",
     "rates.refreshing": "جارٍ التحديث…",
@@ -55,13 +55,13 @@
     "rates.noConnection": "الأسعار غير متاحة. تحقّق من اتصالك.",
     "quick.heading": "تحويل سريع",
     "quick.amountLabel": "المبلغ بالليرة التركية",
-    "quick.hint": "الصيغة التركية (1.234,56) والدولية (1,234.56) مقبولتان.",
+    "quick.hint": "1.234,56 أو 1,234.56",
     "quick.invalid": "هذا المبلغ غير صالح.",
     "quick.unavailable": "الأسعار غير متاحة الآن.",
     "display.heading": "العرض",
     "display.cards": "بطاقات المنتجات",
     "display.compact": "مضغوط",
-    "display.full": "إظهار كل العملات",
+    "display.full": "الكل",
     "status.enabled": "تم تفعيل التحويل",
     "status.disabled": "تم إيقاف التحويل مؤقتًا",
     "status.keepOne": "أبقِ عملة واحدة محددة على الأقل",
@@ -103,7 +103,7 @@
     "sites.converting": "Converting…",
     "sites.convertError": "Could not convert this page",
     "sites.generic": "this page",
-    "rates.heading": "Exchange rates",
+    "rates.heading": "Rates",
     "rates.refresh": "Refresh",
     "rates.refreshLabel": "Refresh exchange rates",
     "rates.refreshing": "Refreshing…",
@@ -118,13 +118,13 @@
     "rates.noConnection": "Rates unavailable. Check your connection.",
     "quick.heading": "Quick convert",
     "quick.amountLabel": "Amount in Turkish Lira",
-    "quick.hint": "Turkish (1.234,56) and international (1,234.56) formats both work.",
+    "quick.hint": "1.234,56 or 1,234.56",
     "quick.invalid": "That amount is not valid.",
     "quick.unavailable": "Rates are unavailable right now.",
     "display.heading": "Display",
     "display.cards": "Product cards",
     "display.compact": "Compact",
-    "display.full": "Show every currency",
+    "display.full": "All",
     "status.enabled": "Conversion enabled",
     "status.disabled": "Conversion paused",
     "status.keepOne": "Keep at least one currency selected",
@@ -166,7 +166,7 @@
     "sites.converting": "Conversion…",
     "sites.convertError": "Impossible de convertir cette page",
     "sites.generic": "cette page",
-    "rates.heading": "Taux de change",
+    "rates.heading": "Taux",
     "rates.refresh": "Actualiser",
     "rates.refreshLabel": "Actualiser les taux de change",
     "rates.refreshing": "Actualisation…",
@@ -181,13 +181,13 @@
     "rates.noConnection": "Taux indisponibles. Vérifiez votre connexion.",
     "quick.heading": "Conversion rapide",
     "quick.amountLabel": "Montant en livres turques",
-    "quick.hint": "Les formats turc (1.234,56) et international (1,234.56) fonctionnent.",
+    "quick.hint": "1.234,56 ou 1,234.56",
     "quick.invalid": "Ce montant n’est pas valide.",
     "quick.unavailable": "Les taux sont indisponibles pour le moment.",
     "display.heading": "Affichage",
     "display.cards": "Cartes produit",
     "display.compact": "Compact",
-    "display.full": "Afficher toutes les devises",
+    "display.full": "Toutes",
     "status.enabled": "Conversion activée",
     "status.disabled": "Conversion en pause",
     "status.keepOne": "Gardez au moins une devise sélectionnée",
@@ -229,7 +229,7 @@
     "sites.converting": "Dönüştürülüyor…",
     "sites.convertError": "Bu sayfa dönüştürülemedi",
     "sites.generic": "Bu sayfa",
-    "rates.heading": "Döviz kurları",
+    "rates.heading": "Kurlar",
     "rates.refresh": "Yenile",
     "rates.refreshLabel": "Döviz kurlarını yenile",
     "rates.refreshing": "Yenileniyor…",
@@ -244,13 +244,13 @@
     "rates.noConnection": "Kurlar kullanılamıyor. Bağlantınızı kontrol edin.",
     "quick.heading": "Hızlı dönüştür",
     "quick.amountLabel": "Türk lirası cinsinden tutar",
-    "quick.hint": "Türk (1.234,56) ve uluslararası (1,234.56) biçimler çalışır.",
+    "quick.hint": "1.234,56 veya 1,234.56",
     "quick.invalid": "Bu tutar geçerli değil.",
     "quick.unavailable": "Kurlar şu anda kullanılamıyor.",
     "display.heading": "Görünüm",
     "display.cards": "Ürün kartları",
     "display.compact": "Kompakt",
-    "display.full": "Tüm para birimlerini göster",
+    "display.full": "Tümü",
     "status.enabled": "Dönüşüm etkinleştirildi",
     "status.disabled": "Dönüşüm duraklatıldı",
     "status.keepOne": "En az bir para birimi seçili tutun",
@@ -412,11 +412,11 @@
     }
     return conversions;
   }
-  function formatAge(timestamp, now = Date.now(), locale2 = "en-US") {
+  function formatAge(timestamp, now = Date.now(), locale2 = "en-US", style = "long") {
     if (!Number.isFinite(timestamp)) return "unknown";
     const diff = Math.max(0, now - Number(timestamp));
     const minutes = Math.floor(diff / 6e4);
-    const relative = new Intl.RelativeTimeFormat(locale2, { numeric: "auto" });
+    const relative = new Intl.RelativeTimeFormat(locale2, { numeric: "auto", style });
     if (minutes < 1) return relative.format(0, "minute");
     if (minutes < 60) return relative.format(-minutes, "minute");
     const hours = Math.floor(minutes / 60);
@@ -503,6 +503,7 @@
     convertingPage: false
   };
   var currencyInputs = /* @__PURE__ */ new Map();
+  var CURRENCY_SYMBOLS = { EUR: "€", USD: "$", TND: "DT" };
   void init();
   async function init() {
     try {
@@ -531,6 +532,7 @@
       element.setAttribute("aria-label", t(element.dataset.i18nAriaLabel));
     }
     elements.refresh?.setAttribute("aria-label", t("rates.refreshLabel"));
+    if (elements.refresh) elements.refresh.title = t("rates.refresh");
     elements.toggle?.setAttribute("aria-label", t("toggle.label"));
   }
   function buildCurrencies() {
@@ -538,22 +540,27 @@
     for (const currencyCode of CURRENCY_CODES) {
       const label = document.createElement("label");
       label.className = "currency-option";
+      label.title = t(`currency.${currencyCode}`);
       const input = document.createElement("input");
       input.type = "checkbox";
       input.value = currencyCode;
       input.name = "convertili-currency";
       input.addEventListener("change", onCurrencyChange);
+      const symbol = document.createElement("span");
+      symbol.className = "currency-symbol";
+      symbol.setAttribute("aria-hidden", "true");
+      symbol.textContent = CURRENCY_SYMBOLS[currencyCode] ?? "";
       const code = document.createElement("span");
       code.className = "currency-code";
       code.textContent = currencyCode;
       const name = document.createElement("span");
-      name.className = "currency-name";
+      name.className = "currency-name sr-only";
       name.textContent = t(`currency.${currencyCode}`);
       const check = document.createElement("span");
       check.className = "check";
       check.setAttribute("aria-hidden", "true");
       check.textContent = "✓";
-      label.append(input, code, name, check);
+      label.append(input, symbol, code, name, check);
       fragment.append(label);
       currencyInputs.set(currencyCode, input);
     }
@@ -625,7 +632,7 @@
     const updatedAt = state.ratesUpdatedAt;
     if (Number.isFinite(updatedAt)) {
       const stale = isStale(updatedAt);
-      const age = formatAge(updatedAt, Date.now(), locale);
+      const age = formatAge(updatedAt, Date.now(), locale, "short");
       elements.lastUpdated.textContent = t("rates.updated", { age }) + (stale ? ` · ${t("rates.stale")}` : "");
       elements.lastUpdated.classList.toggle("warning", stale);
       elements.lastUpdated.title = state.ratesSource ? t("rates.source", { source: state.ratesSource }) : "";
@@ -720,7 +727,9 @@
   async function refreshRates(force, options = {}) {
     const silent = options.silent === true;
     elements.refresh.disabled = true;
-    elements.refresh.textContent = t("rates.refreshing");
+    elements.refresh.classList.add("is-loading");
+    elements.refresh.setAttribute("aria-busy", "true");
+    elements.refresh.title = t("rates.refreshing");
     try {
       const response = await chrome.runtime.sendMessage({
         type: force ? "rates:refresh" : "rates:ensure"
@@ -747,7 +756,9 @@
       if (!silent) showStatus(t("rates.refreshError"), "error");
     } finally {
       elements.refresh.disabled = false;
-      elements.refresh.textContent = t("rates.refresh");
+      elements.refresh.classList.remove("is-loading");
+      elements.refresh.removeAttribute("aria-busy");
+      elements.refresh.title = t("rates.refresh");
     }
   }
   function installStorageListener() {

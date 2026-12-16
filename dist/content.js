@@ -54,7 +54,7 @@
     "sites.converting": "جارٍ التحويل…",
     "sites.convertError": "تعذّر تحويل هذه الصفحة",
     "sites.generic": "هذه الصفحة",
-    "rates.heading": "أسعار الصرف",
+    "rates.heading": "الأسعار",
     "rates.refresh": "تحديث",
     "rates.refreshLabel": "تحديث أسعار الصرف",
     "rates.refreshing": "جارٍ التحديث…",
@@ -69,13 +69,13 @@
     "rates.noConnection": "الأسعار غير متاحة. تحقّق من اتصالك.",
     "quick.heading": "تحويل سريع",
     "quick.amountLabel": "المبلغ بالليرة التركية",
-    "quick.hint": "الصيغة التركية (1.234,56) والدولية (1,234.56) مقبولتان.",
+    "quick.hint": "1.234,56 أو 1,234.56",
     "quick.invalid": "هذا المبلغ غير صالح.",
     "quick.unavailable": "الأسعار غير متاحة الآن.",
     "display.heading": "العرض",
     "display.cards": "بطاقات المنتجات",
     "display.compact": "مضغوط",
-    "display.full": "إظهار كل العملات",
+    "display.full": "الكل",
     "status.enabled": "تم تفعيل التحويل",
     "status.disabled": "تم إيقاف التحويل مؤقتًا",
     "status.keepOne": "أبقِ عملة واحدة محددة على الأقل",
@@ -117,7 +117,7 @@
     "sites.converting": "Converting…",
     "sites.convertError": "Could not convert this page",
     "sites.generic": "this page",
-    "rates.heading": "Exchange rates",
+    "rates.heading": "Rates",
     "rates.refresh": "Refresh",
     "rates.refreshLabel": "Refresh exchange rates",
     "rates.refreshing": "Refreshing…",
@@ -132,13 +132,13 @@
     "rates.noConnection": "Rates unavailable. Check your connection.",
     "quick.heading": "Quick convert",
     "quick.amountLabel": "Amount in Turkish Lira",
-    "quick.hint": "Turkish (1.234,56) and international (1,234.56) formats both work.",
+    "quick.hint": "1.234,56 or 1,234.56",
     "quick.invalid": "That amount is not valid.",
     "quick.unavailable": "Rates are unavailable right now.",
     "display.heading": "Display",
     "display.cards": "Product cards",
     "display.compact": "Compact",
-    "display.full": "Show every currency",
+    "display.full": "All",
     "status.enabled": "Conversion enabled",
     "status.disabled": "Conversion paused",
     "status.keepOne": "Keep at least one currency selected",
@@ -180,7 +180,7 @@
     "sites.converting": "Conversion…",
     "sites.convertError": "Impossible de convertir cette page",
     "sites.generic": "cette page",
-    "rates.heading": "Taux de change",
+    "rates.heading": "Taux",
     "rates.refresh": "Actualiser",
     "rates.refreshLabel": "Actualiser les taux de change",
     "rates.refreshing": "Actualisation…",
@@ -195,13 +195,13 @@
     "rates.noConnection": "Taux indisponibles. Vérifiez votre connexion.",
     "quick.heading": "Conversion rapide",
     "quick.amountLabel": "Montant en livres turques",
-    "quick.hint": "Les formats turc (1.234,56) et international (1,234.56) fonctionnent.",
+    "quick.hint": "1.234,56 ou 1,234.56",
     "quick.invalid": "Ce montant n’est pas valide.",
     "quick.unavailable": "Les taux sont indisponibles pour le moment.",
     "display.heading": "Affichage",
     "display.cards": "Cartes produit",
     "display.compact": "Compact",
-    "display.full": "Afficher toutes les devises",
+    "display.full": "Toutes",
     "status.enabled": "Conversion activée",
     "status.disabled": "Conversion en pause",
     "status.keepOne": "Gardez au moins une devise sélectionnée",
@@ -243,7 +243,7 @@
     "sites.converting": "Dönüştürülüyor…",
     "sites.convertError": "Bu sayfa dönüştürülemedi",
     "sites.generic": "Bu sayfa",
-    "rates.heading": "Döviz kurları",
+    "rates.heading": "Kurlar",
     "rates.refresh": "Yenile",
     "rates.refreshLabel": "Döviz kurlarını yenile",
     "rates.refreshing": "Yenileniyor…",
@@ -258,13 +258,13 @@
     "rates.noConnection": "Kurlar kullanılamıyor. Bağlantınızı kontrol edin.",
     "quick.heading": "Hızlı dönüştür",
     "quick.amountLabel": "Türk lirası cinsinden tutar",
-    "quick.hint": "Türk (1.234,56) ve uluslararası (1,234.56) biçimler çalışır.",
+    "quick.hint": "1.234,56 veya 1,234.56",
     "quick.invalid": "Bu tutar geçerli değil.",
     "quick.unavailable": "Kurlar şu anda kullanılamıyor.",
     "display.heading": "Görünüm",
     "display.cards": "Ürün kartları",
     "display.compact": "Kompakt",
-    "display.full": "Tüm para birimlerini göster",
+    "display.full": "Tümü",
     "status.enabled": "Dönüşüm etkinleştirildi",
     "status.disabled": "Dönüşüm duraklatıldı",
     "status.keepOne": "En az bir para birimi seçili tutun",
@@ -530,11 +530,11 @@
   function joinConversions(conversions, separator) {
     return conversions.map((item) => `${item.formatted} ${item.code}`).join(separator);
   }
-  function formatAge(timestamp, now = Date.now(), locale = "en-US") {
+  function formatAge(timestamp, now = Date.now(), locale = "en-US", style = "long") {
     if (!Number.isFinite(timestamp)) return "unknown";
     const diff = Math.max(0, now - Number(timestamp));
     const minutes = Math.floor(diff / 6e4);
-    const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+    const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style });
     if (minutes < 1) return relative.format(0, "minute");
     if (minutes < 60) return relative.format(-minutes, "minute");
     const hours = Math.floor(minutes / 60);

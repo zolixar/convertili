@@ -137,11 +137,11 @@ export function joinConversions(conversions, separator) {
  * @param {number|undefined} timestamp
  * @param {number} [now]
  */
-export function formatAge(timestamp, now = Date.now(), locale = 'en-US') {
+export function formatAge(timestamp, now = Date.now(), locale = 'en-US', style = 'long') {
   if (!Number.isFinite(timestamp)) return 'unknown';
   const diff = Math.max(0, now - Number(timestamp));
   const minutes = Math.floor(diff / 60_000);
-  const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style });
 
   if (minutes < 1) return relative.format(0, 'minute');
   if (minutes < 60) return relative.format(-minutes, 'minute');

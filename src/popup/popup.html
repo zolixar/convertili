@@ -58,35 +58,35 @@
             >
           </div>
           <p id="amountHint" class="hint" data-i18n="quick.hint">
-            Turkish (1.234,56) and international (1,234.56) formats both work.
+            1.234,56 or 1,234.56
           </p>
           <dl id="quickResults" class="rates rates-quick" aria-live="polite"></dl>
         </section>
 
         <section class="section" aria-labelledby="rates-heading">
           <div class="section-head">
-            <h2 id="rates-heading" data-i18n="rates.heading">
-              Exchange rates
-            </h2>
+            <div class="section-title">
+              <h2 id="rates-heading" data-i18n="rates.heading">Rates</h2>
+              <span id="lastUpdated" class="meta" data-i18n="rates.loading">Loading rates…</span>
+            </div>
             <button
               id="refreshRates"
-              class="button-small"
+              class="icon-button"
               type="button"
               aria-label="Refresh exchange rates"
               data-i18n-aria-label="rates.refreshLabel"
             >
-              <span data-i18n="rates.refresh">Refresh</span>
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
             </button>
           </div>
           <dl id="exchangeRates" class="rates"></dl>
-          <p id="lastUpdated" class="meta" data-i18n="rates.loading">Loading rates…</p>
         </section>
 
-        <section class="section" aria-labelledby="currencies-heading">
-          <div class="section-head">
-            <h2 id="currencies-heading" data-i18n="currencies.heading">
-              Currencies
-            </h2>
+        <section class="section section-row" aria-labelledby="currencies-heading">
+          <div class="section-label">
+            <h2 id="currencies-heading" data-i18n="currencies.heading">Currencies</h2>
             <span id="currencyCount" class="badge" aria-hidden="true"></span>
           </div>
           <div
@@ -101,10 +101,13 @@
           </p>
         </section>
 
-        <section class="section" aria-labelledby="display-heading">
-          <h2 id="display-heading" data-i18n="display.heading">Display</h2>
+        <section class="section section-row" aria-labelledby="display-heading">
+          <div class="section-label">
+            <h2 id="display-heading" data-i18n="display.heading">Display</h2>
+            <span class="badge" aria-hidden="true" data-i18n="display.cards">Product cards</span>
+          </div>
           <fieldset class="display-options">
-            <legend data-i18n="display.cards">Product cards</legend>
+            <legend class="sr-only" data-i18n="display.cards">Product cards</legend>
             <div class="segmented">
               <label class="radio-option">
                 <input
@@ -117,7 +120,7 @@
               </label>
               <label class="radio-option">
                 <input type="radio" name="displayMode" value="full">
-                <span data-i18n="display.full">Show every currency</span>
+                <span data-i18n="display.full">All</span>
               </label>
             </div>
           </fieldset>

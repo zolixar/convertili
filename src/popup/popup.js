@@ -53,6 +53,7 @@ const state = {
 };
 
 const currencyInputs = new Map();
+const CURRENCY_SYMBOLS = { EUR: '€', USD: '$', TND: 'DT' };
 
 void init();
 
@@ -84,6 +85,7 @@ function localizeStatic() {
     element.setAttribute('aria-label', t(element.dataset.i18nAriaLabel));
   }
   elements.refresh?.setAttribute('aria-label', t('rates.refreshLabel'));
+  if (elements.refresh) elements.refresh.title = t('rates.refresh');
   elements.toggle?.setAttribute('aria-label', t('toggle.label'));
 }
 
@@ -93,6 +95,7 @@ function buildCurrencies() {
   for (const currencyCode of CURRENCY_CODES) {
     const label = document.createElement('label');
     label.className = 'currency-option';
+    label.title = t(`currency.${currencyCode}`);
 
     const input = document.createElement('input');
     input.type = 'checkbox';
@@ -100,12 +103,17 @@ function buildCurrencies() {
     input.name = 'convertili-currency';
     input.addEventListener('change', onCurrencyChange);
 
+    const symbol = document.createElement('span');
+    symbol.className = 'currency-symbol';
+    symbol.setAttribute('aria-hidden', 'true');
+    symbol.textContent = CURRENCY_SYMBOLS[currencyCode] ?? '';
+
     const code = document.createElement('span');
     code.className = 'currency-code';
     code.textContent = currencyCode;
 
     const name = document.createElement('span');
-    name.className = 'currency-name';
+    name.className = 'currency-name sr-only';
     name.textContent = t(`currency.${currencyCode}`);
 
     const check = document.createElement('span');
@@ -113,7 +121,7 @@ function buildCurrencies() {
     check.setAttribute('aria-hidden', 'true');
     check.textContent = '✓';
 
-    label.append(input, code, name, check);
+    label.append(input, symbol, code, name, check);
     fragment.append(label);
     currencyInputs.set(currencyCode, input);
   }
@@ -202,7 +210,7 @@ function renderRates() {
   const updatedAt = state.ratesUpdatedAt;
   if (Number.isFinite(updatedAt)) {
     const stale = isStale(updatedAt);
-    const age = formatAge(updatedAt, Date.now(), locale);
+    const age = formatAge(updatedAt, Date.now(), locale, 'short');
     elements.lastUpdated.textContent =
       t('rates.updated', { age }) + (stale ? ` · ${t('rates.stale')}` : '');
     elements.lastUpdated.classList.toggle('warning', stale);
@@ -321,7 +329,9 @@ async function refreshRates(force, options = {}) {
   const silent = options.silent === true;
 
   elements.refresh.disabled = true;
-  elements.refresh.textContent = t('rates.refreshing');
+  elements.refresh.classList.add('is-loading');
+  elements.refresh.setAttribute('aria-busy', 'true');
+  elements.refresh.title = t('rates.refreshing');
 
   try {
     const response = await chrome.runtime.sendMessage({
@@ -351,7 +361,9 @@ async function refreshRates(force, options = {}) {
     if (!silent) showStatus(t('rates.refreshError'), 'error');
   } finally {
     elements.refresh.disabled = false;
-    elements.refresh.textContent = t('rates.refresh');
+    elements.refresh.classList.remove('is-loading');
+    elements.refresh.removeAttribute('aria-busy');
+    elements.refresh.title = t('rates.refresh');
   }
 }
 
