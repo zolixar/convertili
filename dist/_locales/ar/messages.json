@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Convertili — محوّل الليرة التركية"
+  },
+  "extDescription": {
+    "message": "حوّل أسعار الليرة التركية إلى EUR وUSD وTND على Trendyol وHepsiburada وN11 وAkakce وSahibinden والمتاجر التي تختارها."
+  },
+  "actionTitle": {
+    "message": "إعدادات Convertili"
+  },
+  "toggleCommand": {
+    "message": "تشغيل تحويل العملة أو إيقافه"
+  }
+}

@@ -7,65 +7,97 @@ All notable changes to Convertili are documented here. The project follows
 
 ### Added
 
-- **Design system**: `src/styles/tokens.css` defines palette primitives,
-  spacing, type, shape, elevation, motion and stacking scales, and semantic
-  colours with light, dark and high-contrast themes. The popup and the
-  injected chips and panel share it; `DESIGN.md` documents it.
-- `test/design-tokens.test.js` rejects raw colours, undefined or primitive
-  tokens and off-scale spacing in component CSS, and checks WCAG AA text
-  contrast in light and dark themes.
+- **Hepsiburada and N11** support: search results, listings, deals and product
+  pages, built from live markup and checked for layout shifts.
+- **Always convert a site**: a per-site checkbox in the popup asks Chrome for
+  access to that one site and registers the converter there. The popup lists
+  remembered sites so they can be removed. Uses optional host permissions;
+  nothing is granted at install.
+- **Right-click to convert**: "Convert “…” with Convertili" for selected text,
+  shown in a floating panel on the page (`contextMenus`).
+- **Any currency**: choose up to six of the 160+ currencies the provider
+  publishes, with a searchable picker. Names and symbols come from `Intl`.
+- **Card fee markup**: a 0–10% fee added to every conversion, named in each
+  conversion's tooltip, accessible label and the product panel.
+- **Fallback rate provider**: the open-source currency-api on jsDelivr is used
+  only when open.er-api.com fails. It needs no new permission.
+- **Structured and text prices on generic pages**: Open Graph and microdata
+  product prices join JSON-LD, and a text scan finds TL amounts when no known
+  price element converts.
+- **Provider publish time**: the popup shows when the provider published the
+  rates; when Convertili fetched them is in the tooltip. Stale if either is
+  too old.
+- **Dark-page conversions**: chips and the panel switch to the dark theme on
+  dark pages.
+- **Welcome page**: a Raycast-inspired landing page opened on install, with a
+  working converter "launcher", a feature grid, live keycaps and a shop grid.
+- **Report a problem**: copies a content-free report (the page address without
+  its query string) and opens a GitHub issue template.
+- **Localized store listing**: `_locales/` is generated from the extension's
+  own dictionaries; the build fails if a store string is missing or too long.
+- **Design system**: `tokens.css` (primitives, scales, semantic colours, themes),
+  `components.css` and bundled Inter and Geist Mono fonts. `DESIGN.md`
+  documents it, and `test/design-tokens.test.js` enforces token-only CSS and
+  WCAG AA contrast.
+- **Tooling**: `npm run typecheck` (TypeScript over JSDoc); Playwright
+  end-to-end tests that load `dist/` in Chromium and reproduce each shop's
+  layout traps; a tag-based release workflow that builds, tests, publishes a
+  GitHub release and can submit to the Chrome Web Store.
 
 ### Changed
 
-- The build bundles stylesheets with esbuild, so tokens are inlined into
-  `popup.css` and `styles.css`.
-- Tokens are scoped to `.convertili-ui` instead of `:root`. Every injected root
-  element carries that class, which also lets the content runtime recognise
-  its own UI through one selector.
-- Popup markup uses BEM component names, `data-tone` status colours and
-  native-input `:has(:checked)` selection, so JavaScript no longer toggles
-  selection classes. Reference-rate tiles lay out for any number of currencies.
-- Runtime message types, currency symbols, cross rates, the alarm period and
-  legacy sync keys moved to shared constants. A `createElement` helper builds
-  popup and panel DOM.
-
-- Limit conversion currencies to EUR, USD and TND, including saved preferences,
-  bundled translations and newly cached rates.
+- **Raycast-inspired redesign** of the popup and welcome page: near-black
+  canvas, hairline borders with inset highlights, physical keycaps, Geist Mono
+  numbers, a light-grey primary button, and glass toasts and navigation. The
+  extension's own pages are now always dark.
+- Settings schema version 5 adds the card fee and accepts any real ISO
+  currency (up to six), kept in selection order because compact cards lead
+  with the first.
+- Linked conversions measure only slots near the viewport
+  (`IntersectionObserver`), so long listings scroll more smoothly.
+- The build bundles stylesheets and fonts with esbuild, and CI fails if the
+  committed `dist/` is stale.
+- Tokens are scoped to `.convertili-ui` instead of `:root`; every injected
+  root carries that class, which also lets the runtime recognise its own UI.
+- Popup markup uses BEM names, `data-tone` status colours and native-input
+  `:has(:checked)` selection.
+- Runtime message types, URLs, limits and legacy keys are shared constants;
+  `createElement` and `localizeDocument` build and translate DOM.
 - Remove per-site switches; the global toggle controls all built-in sites.
   Settings schema version 4 retires old site preferences on upgrade.
 - Put Quick convert first, followed by Exchange rates, Currencies and Display.
-- Keep reference exchange rates visible independently of selected conversion
-  currencies, including EUR → TRY and EUR → TND.
-- Upgrade development dependencies to their latest major releases (`eslint` 10,
-  `@eslint/js` 10, `archiver` 8, `esbuild` 0.28, `globals` 17, `jsdom` 31) and
-  update the Node.js requirement to `>=22.22.2` (Node 24 in CI).
+- Keep reference exchange rates (EUR, USD, TND and TND cross rates) visible
+  independently of the selected currencies.
+- Upgrade development dependencies (`eslint` 10, `@eslint/js` 10, `archiver` 8,
+  `esbuild` 0.28, `globals` 17, `jsdom` 31) and require Node.js `>=22.22.2`.
 
 ### Fixed
 
+- **Trendyol search and category cards** were not converted after Trendyol's
+  2026 redesign; they are again, with selectors for the new `data-testid`
+  markup.
+- On Hepsiburada listings the conversion sits above the fixed-height price box
+  instead of inside it, where it squeezed the final price out of view.
+- Conversions no longer stretch to the full width of a host's flex column or
+  grid cell.
 - Keep conversions in Akakçe merchant price areas and Trendyol favorite cards
-  without adding buttons to the sites' merchant/card grids or nesting buttons
-  inside product links. Copy buttons follow scrolling and layout changes.
+  without adding buttons to the sites' grids or nesting buttons inside links.
+  Copy buttons follow scrolling and layout changes.
 - Convert Trendyol's effective basket price instead of its crossed-out price.
-- Ignore Akakçe offer-count metadata when reading product prices, including
-  favorites without loaded merchant offers.
-- Remove stale conversions when their source price disappears or becomes invalid,
-  including prices matched by descendant selectors when detached from their parent.
-- Fix unit-price filtering for `m²` (`TL / m²`), `TRY / ...` unit prices, and
-  Turkish inflected installment terms (`taksitli`, `peşinat`, `vadeli`), plus
-  Unicode-aware currency token boundaries (`TL1.234,50`).
+- Ignore Akakçe offer-count metadata when reading product prices.
+- Remove stale conversions when their source price disappears or becomes
+  invalid, including prices matched by descendant selectors.
+- Fix unit-price filtering for `m²`, `TRY / ...` unit prices and Turkish
+  inflected installment terms, plus Unicode-aware currency token boundaries.
 - Support nested `Offer.priceSpecification` and `AggregateOffer.offers` in the
-  JSON-LD product price parser, and allow the fallback panel to reappear if a
-  SPA navigates to a different product after dismissal.
-- Ensure a forced rate refresh (`rates:refresh`) initiated while an unforced
-  cache hit (`rates:ensure`) is in flight still performs a fresh network fetch.
-- Skip redundant full-DOM re-renders when identical settings or exchange rates
-  are applied consecutively.
-- Allow **Convert this page** in the popup to activate already-open tabs on
-  supported sites where the content script had not been injected yet.
-- Raise light-theme contrast to WCAG AA: the accent green (white text on
-  buttons and copied chips was 3.3:1) and subtle text on surfaces.
-- A failed rate refresh no longer claims to show the last good rates when it
-  returned none.
+  JSON-LD parser, and let the panel reappear after an SPA navigates to a
+  different product.
+- A forced rate refresh during an unforced cache hit still fetches.
+- Skip redundant re-renders when identical settings or rates are applied.
+- **Convert this page** can activate already-open tabs on supported sites.
+- Text colours meet WCAG AA in every theme (light accent buttons were 3.3:1).
+- A failed rate refresh no longer claims to show last good rates it does not
+  have.
 - The active-site halo in the popup footer is no longer clipped.
 
 ## [2.1.0] — 2026-11-04

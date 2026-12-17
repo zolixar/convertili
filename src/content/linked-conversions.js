@@ -2,21 +2,48 @@ import { INTERACTIVE_SELECTOR, linkedPriceBlock } from './selectors.js';
 import { UI_CLASS } from './ui.js';
 
 const COMPACT_CLASS = 'convertili-conversion--compact';
+// Start measuring slightly before a slot scrolls into view.
+const ON_SCREEN_MARGIN = '200px';
+
+/**
+ * @typedef {{
+ *   element: Element,
+ *   slot: HTMLElement,
+ *   fallback: string|null,
+ *   visible?: boolean,
+ * }} LinkedEntry
+ */
 
 /**
  * A linked price gets an inert sizing slot in its price area. Its native copy
  * button lives in a separate, fixed layer, aligned with that slot. This keeps
  * buttons out of links without inserting new items into merchant/card grids.
+ *
+ * Layout runs on every scroll frame, so it only measures slots that an
+ * IntersectionObserver reports as near the viewport. Without that API (jsdom)
+ * every slot is measured.
  */
 export class LinkedConversions {
+  /**
+   * @param {Document} document
+   * @param {string} site
+   */
   constructor(document, site) {
     this.document = document;
-    this.window = document.defaultView;
+    this.window = /** @type {Window & typeof globalThis} */ (document.defaultView);
     this.site = site;
+    /** @type {Map<HTMLButtonElement, LinkedEntry>} */
     this.entries = new Map();
+    /** @type {HTMLElement|null} */
     this.layer = null;
+    /** @type {number|null} */
     this.frame = null;
+    /** @type {ResizeObserver|null} */
     this.resizeObserver = null;
+    /** @type {IntersectionObserver|null} */
+    this.intersectionObserver = null;
+    /** @type {Set<Element>} */
+    this.onScreen = new Set();
     this.schedule = () => this.scheduleLayout();
   }
 
@@ -25,8 +52,10 @@ export class LinkedConversions {
    * @param {HTMLButtonElement} button
    * @param {string|null} [fallback] shorter label to use if this one wraps
    *   and the extra line would be clipped by the card
+   * @param {Element|null} [before] put the slot right before this element
+   *   instead of in the price block
    */
-  add(element, button, fallback = null) {
+  add(element, button, fallback = null, before = null) {
     const interactive = element.closest(INTERACTIVE_SELECTOR);
     let block = linkedPriceBlock(element, this.site);
     if (!interactive.contains(block)) block = element;
@@ -38,7 +67,9 @@ export class LinkedConversions {
     slot.setAttribute('aria-hidden', 'true');
     slot.lang = button.lang;
     slot.dir = button.dir;
-    if (block === element && block !== interactive) {
+    if (before) {
+      before.before(slot);
+    } else if (block === element && block !== interactive) {
       block.after(slot);
     } else {
       block.appendChild(slot);
@@ -48,8 +79,9 @@ export class LinkedConversions {
     button.classList.add('convertili-conversion--linked');
     button.style.setProperty('visibility', 'hidden', 'important');
     this.layer.appendChild(button);
-    this.entries.set(button, { element, slot, fallback });
+    this.entries.set(button, { element, slot, fallback, visible: false });
     this.resizeObserver?.observe(slot);
+    this.intersectionObserver?.observe(slot);
     this.scheduleLayout();
     return slot;
   }
@@ -67,6 +99,18 @@ export class LinkedConversions {
       this.resizeObserver = new this.window.ResizeObserver(this.schedule);
       this.resizeObserver.observe(this.document.body);
     }
+    if (this.window.IntersectionObserver) {
+      this.intersectionObserver = new this.window.IntersectionObserver(
+        (records) => {
+          for (const record of records) {
+            if (record.isIntersecting) this.onScreen.add(record.target);
+            else this.onScreen.delete(record.target);
+          }
+          this.scheduleLayout();
+        },
+        { rootMargin: ON_SCREEN_MARGIN },
+      );
+    }
   }
 
   scheduleLayout() {
@@ -77,8 +121,14 @@ export class LinkedConversions {
     });
   }
 
+  /** @param {HTMLElement} slot */
+  isNearViewport(slot) {
+    return !this.intersectionObserver || this.onScreen.has(slot);
+  }
+
   layout() {
     // Measure everything before writing styles to avoid repeated layout work.
+    /** @type {{ button: HTMLButtonElement, entry: LinkedEntry, rect: DOMRect|null, visible: boolean }[]} */
     const positions = [];
     let relayout = false;
     for (const [button, entry] of this.entries) {
@@ -86,6 +136,10 @@ export class LinkedConversions {
       if (!element.isConnected || !slot.isConnected) {
         this.remove(button);
         button.remove();
+        continue;
+      }
+      if (!this.isNearViewport(slot)) {
+        positions.push({ button, entry, rect: null, visible: false });
         continue;
       }
       const rect = slot.getBoundingClientRect();
@@ -128,9 +182,16 @@ export class LinkedConversions {
           .find((node) => !this.layer.contains(node));
         visible = Boolean(target && slot.closest(INTERACTIVE_SELECTOR)?.contains(target));
       }
-      positions.push({ button, rect, visible });
+      positions.push({ button, entry, rect, visible });
     }
-    for (const { button, rect, visible } of positions) {
+    for (const { button, entry, rect, visible } of positions) {
+      if (!rect) {
+        // Off-screen: hide once, skip the position writes.
+        if (entry.visible) button.style.setProperty('visibility', 'hidden', 'important');
+        entry.visible = false;
+        continue;
+      }
+      entry.visible = visible;
       button.style.setProperty('visibility', visible ? 'visible' : 'hidden', 'important');
       button.style.setProperty('left', `${rect.left}px`, 'important');
       button.style.setProperty('top', `${rect.top}px`, 'important');
@@ -147,6 +208,10 @@ export class LinkedConversions {
     return new Set(Array.from(range.getClientRects(), (line) => Math.round(line.top))).size;
   }
 
+  /**
+   * @param {HTMLButtonElement} button
+   * @param {LinkedEntry} entry
+   */
   useFallback(button, entry) {
     const text = entry.fallback;
     entry.fallback = null;
@@ -157,15 +222,19 @@ export class LinkedConversions {
     button.textContent = text;
   }
 
+  /** @param {HTMLButtonElement} button */
   isConnected(button) {
     const entry = this.entries.get(button);
     return !entry || (entry.element.isConnected && entry.slot.isConnected);
   }
 
+  /** @param {HTMLButtonElement} button */
   remove(button) {
     const entry = this.entries.get(button);
     if (!entry) return;
     this.resizeObserver?.unobserve(entry.slot);
+    this.intersectionObserver?.unobserve(entry.slot);
+    this.onScreen.delete(entry.slot);
     entry.slot.remove();
     this.entries.delete(button);
     if (this.entries.size === 0) this.destroy();
@@ -180,6 +249,9 @@ export class LinkedConversions {
     this.frame = null;
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    this.intersectionObserver?.disconnect();
+    this.intersectionObserver = null;
+    this.onScreen.clear();
     this.window.removeEventListener('scroll', this.schedule, true);
     this.window.removeEventListener('resize', this.schedule);
     this.document.removeEventListener('load', this.schedule, true);

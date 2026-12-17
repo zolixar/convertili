@@ -7,7 +7,14 @@ import { UI_SELECTOR } from './ui.js';
  */
 
 const TRENDYOL_SELECTORS = [
-  // Product cards and product detail
+  // Search and category cards (data-testid markup, 2026): the single price,
+  // the sale price of a discount, and the basket-promotion price. Crossed-out
+  // strikethrough-price and Plus member prices are siblings, not matches.
+  '[data-testid="single-price"] [data-testid="price-section"]',
+  '[data-testid="discounted-price"] [data-testid="sale-price"]',
+  '[data-testid="basket-promo-price-wrapper"] [data-testid="price-value"]',
+
+  // Older product cards and product detail
   '.price-container span.discounted',
   '.price-wrapper .discounted',
   '.discounted',
@@ -43,6 +50,25 @@ const TRENDYOL_SELECTORS = [
   '.order-detail .price',
   '.order-summary .price',
   '.campaign-price-content .new-price',
+];
+
+// Hepsiburada hashes its class names per build, so prefer data-test-id.
+const HEPSIBURADA_SELECTORS = [
+  // Search, category and campaign listings. The crossed-out originalPrice
+  // is a sibling, not a match.
+  '[data-test-id^="final-price-"]',
+  // Product detail buy box: the first child is the effective price; the
+  // crossed-out prev-price and the "see earnings" amounts come after it.
+  '[data-test-id="default-price"] > div:first-child',
+];
+
+// N11 (December 2026). Crossed-out .old-price/.oldPrice are siblings. Other
+// sellers' offers on product pages sit in fixed-height carousel cards that a
+// conversion would reflow, so they are left alone.
+const N11_SELECTORS = [
+  '.price-area .price-currency', // search and category cards
+  '.product-card__detail-prices-price', // deal cards
+  '.price-wrapper .newPrice ins', // product page
 ];
 
 const AKAKCE_SELECTORS = ['.pt_v8', '.pt_v9', '.pb_v8'];
@@ -93,6 +119,8 @@ const GENERIC_SELECTORS = [
 
 const SELECTORS_BY_SITE = Object.freeze({
   trendyol: TRENDYOL_SELECTORS,
+  hepsiburada: HEPSIBURADA_SELECTORS,
+  n11: N11_SELECTORS,
   akakce: AKAKCE_SELECTORS,
   sahibinden: SAHIBINDEN_SELECTORS,
   generic: GENERIC_SELECTORS,
@@ -102,8 +130,11 @@ export const INTERACTIVE_SELECTOR = 'a, button, [role="button"]';
 // Conversions go after the whole price block. Sahibinden's search result
 // container keeps its line from wrapping, so a badge inside it runs into the
 // next column.
-export const PRICE_BLOCK_SELECTOR =
-  '.price-container, .price-wrapper, .product-price, .classified-price-container';
+export const PRICE_BLOCK_SELECTOR = [
+  '.price-container', '.price-wrapper', '.product-price', '.classified-price-container',
+  // Hepsiburada detail: keep the effective and crossed-out prices together.
+  '[data-test-id="default-price"]',
+].join(', ');
 export const COMPACT_CONTAINER_SELECTOR = [
   // Trendyol
   '.product-card', '.product-card-wrapper', '.favorites-product-list', '.price-info-area',
@@ -112,6 +143,11 @@ export const COMPACT_CONTAINER_SELECTOR = [
   '.p_w_v9', '.pl_v9', 'ul[id^="Hpl_"]', 'ul[id^="PL_Hpl_"]',
   // Sahibinden search results: the price column is too narrow for every currency
   '#searchResultsTable',
+  // N11 search cards
+  'a.product-item',
+  // Hepsiburada listings and sponsored carousels (hashed suffixes vary)
+  'li[class^="productListContent"]', 'article[class^="productCard-module_article"]',
+  'article[class^="horizontalProductCard-module_article"]',
 ].join(', ');
 
 // Place the visual slot inside the price area, preserving the product/seller
@@ -120,6 +156,8 @@ const LINKED_PRICE_BLOCKS = {
   // `.ty-plus-price` is a fixed-height, overflow-hidden row: a slot inside it
   // is clipped, so Plus prices place it under the whole Plus price block.
   trendyol: [
+    // 2026 cards: below every price row, including the Plus strip.
+    '[data-testid="price-div"]',
     '.price-info-area',
     '.sanitized-basket-price-wrapper',
     '.basket-price-display',
@@ -141,6 +179,24 @@ export function linkedPriceBlock(element, site) {
   return element.closest(PRICE_BLOCK_SELECTOR) ?? element;
 }
 
+// Where a site's fixed-height price box can't take a conversion, the
+// conversion goes right before this ancestor instead. Hepsiburada's listing
+// price box is a 40px, overflow-hidden add-to-cart control: anything added
+// inside it squeezes the final price out of view.
+const CHIP_ANCHORS = Object.freeze({
+  hepsiburada: '[data-test-id^="add-to-cart-button"]',
+});
+
+/**
+ * @param {Element} element a matched price element
+ * @param {string} site
+ * @returns {Element|null} the element the conversion must precede, if any
+ */
+export function chipAnchor(element, site) {
+  const selector = CHIP_ANCHORS[site];
+  return selector ? element.closest(selector) : null;
+}
+
 /**
  * Text of a price element without Convertili's own UI or site metadata.
  *
@@ -149,7 +205,7 @@ export function linkedPriceBlock(element, site) {
  * @returns {string}
  */
 export function priceText(element, site) {
-  const copy = element.cloneNode(true);
+  const copy = /** @type {Element} */ (element.cloneNode(true));
   copy.querySelectorAll(UI_SELECTOR).forEach((node) => node.remove());
   if (site === 'akakce' && element.matches('.pt_v8, .pt_v9')) {
     // The nested offer count (+13 FİYAT) is metadata, not a second price.

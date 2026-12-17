@@ -15,6 +15,8 @@ api-key.txt
 debug.log
 .eslintcache
 coverage/
+test-results/
+playwright-report/
 
 # OS generated files
 .DS_Store

@@ -6,17 +6,20 @@ import {
   shouldSkipPrice,
 } from '../shared/price-parser.js';
 import { createTranslator } from '../shared/i18n.js';
-import { buildConversions, formatAge, joinConversions } from '../shared/rates.js';
+import { buildConversions, formatAge, formatFee, joinConversions } from '../shared/rates.js';
 import { copyToClipboard } from './clipboard.js';
 import { LinkedConversions } from './linked-conversions.js';
 import {
   COMPACT_CONTAINER_SELECTOR,
   INTERACTIVE_SELECTOR,
   PRICE_BLOCK_SELECTOR,
+  chipAnchor,
   priceText,
   selectorForSite,
 } from './selectors.js';
-import { ANNOUNCE_CLEAR_MS, COPY_FEEDBACK_MS, UI_CLASS } from './ui.js';
+import { isDarkSurface } from './theme.js';
+import { findTextPriceElements } from './text-prices.js';
+import { ANNOUNCE_CLEAR_MS, COPY_FEEDBACK_MS, UI_CLASS, UI_DARK_CLASS } from './ui.js';
 
 const LIVE_REGION_SELECTOR = '[data-convertili-live]';
 
@@ -29,9 +32,9 @@ export class PriceConverter {
    * @param {{
    *   document: Document,
    *   site: string,
-   *   settings: { enabled: boolean, currencies: string[], displayMode?: string },
+   *   settings: { enabled: boolean, currencies: string[], displayMode?: string, feePercent?: number },
    *   rates: Record<string, number>,
-   *   ratesUpdatedAt?: number,
+   *   ratesPublishedAt?: number,
    *   locale?: string,
    *   copyText?: (text: string) => Promise<boolean>,
    *   now?: () => number,
@@ -42,7 +45,7 @@ export class PriceConverter {
     this.site = options.site;
     this.settings = options.settings;
     this.rates = options.rates ?? {};
-    this.ratesUpdatedAt = options.ratesUpdatedAt;
+    this.ratesPublishedAt = options.ratesPublishedAt;
     this.i18n = createTranslator(options.locale ?? 'en-US');
     this.locale = this.i18n.locale;
     this.rtl = this.i18n.rtl;
@@ -58,6 +61,8 @@ export class PriceConverter {
     this.liveRegion = null;
     this.liveTimer = null;
     this.copyTimers = new WeakMap();
+    /** Background darkness per element, reset on every scan. */
+    this.surfaces = new Map();
   }
 
   /** @returns {boolean} */
@@ -75,7 +80,7 @@ export class PriceConverter {
   }
 
   /**
-   * @param {{ enabled: boolean, currencies: string[], displayMode?: string }} settings
+   * @param {{ enabled: boolean, currencies: string[], displayMode?: string, feePercent?: number }} settings
    */
   setSettings(settings) {
     const prev = this.settings;
@@ -85,6 +90,7 @@ export class PriceConverter {
       prev &&
       prev.enabled === settings.enabled &&
       prev.displayMode === settings.displayMode &&
+      (prev.feePercent ?? 0) === (settings.feePercent ?? 0) &&
       prev.currencies.length === settings.currencies.length &&
       prev.currencies.every((code, index) => code === settings.currencies[index]);
     if (!same) this.rerender();
@@ -100,11 +106,11 @@ export class PriceConverter {
     const prevKeys = Object.keys(prevRates);
     const nextKeys = Object.keys(nextRates);
     const same =
-      this.ratesUpdatedAt === updatedAt &&
+      this.ratesPublishedAt === updatedAt &&
       prevKeys.length === nextKeys.length &&
       nextKeys.every((key) => prevRates[key] === nextRates[key]);
     this.rates = nextRates;
-    this.ratesUpdatedAt = updatedAt;
+    this.ratesPublishedAt = updatedAt;
     if (this.active && !same) this.rerender();
   }
 
@@ -116,7 +122,8 @@ export class PriceConverter {
     if (!this.active) return this.spans.size;
     if (!this.selector || this.settings.currencies.length === 0) return this.spans.size;
 
-    const candidates = Array.from(this.document.querySelectorAll(this.selector));
+    this.surfaces = new Map();
+    const candidates = this.candidates();
     const matched = new Set(candidates);
     for (const [element, state] of this.states) {
       if (!matched.has(element) || !state.span.isConnected ||
@@ -132,6 +139,20 @@ export class PriceConverter {
 
     this.linked.scheduleLayout();
     return this.spans.size;
+  }
+
+  /**
+   * Elements to convert: the site's price selectors, plus, on generic pages
+   * where none of them holds a TL price, prices found in the page text.
+   *
+   * @returns {Element[]}
+   */
+  candidates() {
+    const matched = Array.from(this.document.querySelectorAll(this.selector));
+    if (this.site !== 'generic') return matched;
+    const holdsPrice = matched.some((element) =>
+      !this.hasMatchedDescendant(element) && extractPrice(normalizePriceText(priceText(element, this.site))) !== null);
+    return holdsPrice ? matched : [...matched, ...findTextPriceElements(this.document, { site: this.site })];
   }
 
   /**
@@ -161,7 +182,9 @@ export class PriceConverter {
 
     if (state && state.text === text && state.span.isConnected) return;
 
-    const conversions = buildConversions(price, this.rates, this.settings.currencies, this.locale);
+    const conversions = buildConversions(
+      price, this.rates, this.settings.currencies, this.locale, this.settings.feePercent ?? 0,
+    );
     if (conversions.length === 0) return;
 
     this.insert(element, text, conversions);
@@ -173,11 +196,13 @@ export class PriceConverter {
    * @param {{ code: string, value: number, formatted: string }[]} conversions
    */
   insert(element, text, conversions) {
-    // Linked prices get a slot plus a detached button (see LinkedConversions).
-    // Unlinked prices insert after the price block so a discounted/original
-    // pair stays together.
-    const interactive = element.closest(INTERACTIVE_SELECTOR);
-    const anchor = interactive ?? element.closest(PRICE_BLOCK_SELECTOR) ?? element;
+    // Some sites need the conversion right before a given element (see
+    // chipAnchor). Otherwise linked prices get a slot plus a detached button
+    // (see LinkedConversions), and unlinked prices insert after the price
+    // block so a discounted/original pair stays together.
+    const before = chipAnchor(element, this.site);
+    const interactive = (before?.parentElement ?? element).closest(INTERACTIVE_SELECTOR);
+    const anchor = before ?? interactive ?? element.closest(PRICE_BLOCK_SELECTOR) ?? element;
     if (!anchor.parentNode) return;
 
     const compact =
@@ -187,11 +212,12 @@ export class PriceConverter {
     button.type = 'button';
     button.classList.add(UI_CLASS, 'convertili-conversion');
     button.classList.toggle('convertili-conversion--compact', compact);
+    button.classList.toggle(UI_DARK_CLASS, isDarkSurface(element, this.surfaces));
     button.dataset.convertiliLabel = this.displayText(conversions, compact);
     button.textContent = button.dataset.convertiliLabel;
     button.lang = this.locale;
     button.dir = this.rtl ? 'rtl' : 'ltr';
-    button.setAttribute('aria-label', this.t('conversion.aria', { prices: label }));
+    button.setAttribute('aria-label', this.withFee(this.t('conversion.aria', { prices: label })));
     button.title = this.titleFor(label);
 
     button.addEventListener('click', (event) => {
@@ -203,7 +229,9 @@ export class PriceConverter {
     if (interactive) {
       const summary = this.displayText(conversions, true);
       const fallback = summary === button.dataset.convertiliLabel ? null : summary;
-      this.linked.add(element, button, fallback);
+      this.linked.add(element, button, fallback, before);
+    } else if (before) {
+      before.before(button);
     } else {
       anchor.after(button);
     }
@@ -225,11 +253,22 @@ export class PriceConverter {
    * @param {string} label
    */
   titleFor(label) {
-    if (!Number.isFinite(this.ratesUpdatedAt)) return label;
-    return this.t('conversion.ratesTitle', {
+    if (!Number.isFinite(this.ratesPublishedAt)) return this.withFee(label);
+    return this.withFee(this.t('conversion.ratesTitle', {
       prices: label,
-      age: formatAge(this.ratesUpdatedAt, this.now(), this.locale),
-    });
+      age: formatAge(this.ratesPublishedAt, this.now(), this.locale),
+    }));
+  }
+
+  /**
+   * Say when a card fee is included, so a marked-up amount is never mistaken
+   * for the plain rate.
+   *
+   * @param {string} text
+   */
+  withFee(text) {
+    const fee = this.settings.feePercent ?? 0;
+    return fee > 0 ? `${text} · ${this.t('conversion.fee', { fee: formatFee(fee, this.locale) })}` : text;
   }
 
   /**

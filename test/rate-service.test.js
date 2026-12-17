@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRateService } from '../src/background/rate-service.js';
-import { RATE_ENDPOINT, STORAGE_KEYS } from '../src/shared/constants.js';
+import {
+  FALLBACK_RATE_ENDPOINT,
+  FALLBACK_RATE_SOURCE,
+  RATE_ENDPOINT,
+  STORAGE_KEYS,
+} from '../src/shared/constants.js';
 
 const NOW = Date.UTC(2026, 10, 4, 12);
 const PAYLOAD = {
@@ -129,7 +134,7 @@ test('a failed refresh keeps the last-known-good cache', async () => {
   assert.equal(result.cached, true);
   assert.deepEqual(result.rates, { EUR: 40 });
   assert.deepEqual(storage.data[STORAGE_KEYS.rates], { EUR: 40 });
-  assert.equal(result.error, 'offline');
+  assert.match(result.error, /open\.er-api\.com: offline; cdn\.jsdelivr\.net: offline/);
 });
 
 test('a failed refresh without cache reports no rates', async () => {
@@ -233,4 +238,60 @@ test('a force refresh started during an unforced cache hit still fetches fresh r
   assert.equal(resUnforced.cached, true);
   assert.equal(resForced.cached, false);
   assert.equal(calls, 1);
+});
+
+const FALLBACK_PAYLOAD = {
+  date: '2026-11-04',
+  try: { eur: 0.0178, usd: 0.02, tnd: 0.06, gbp: 0.0156, btc: 0.0000003, '1inch': 0.4 },
+};
+
+test('the fallback provider is used only when the primary fails', async () => {
+  const storage = createStorage();
+  const requested = [];
+  const service = createRateService({
+    storage,
+    now: () => NOW,
+    fetchImpl: async (url) => {
+      requested.push(url);
+      return url === RATE_ENDPOINT ? jsonResponse({}, false, 503) : jsonResponse(FALLBACK_PAYLOAD);
+    },
+  });
+
+  const result = await service.refresh();
+
+  assert.deepEqual(requested, [RATE_ENDPOINT, FALLBACK_RATE_ENDPOINT]);
+  assert.equal(result.ok, true);
+  assert.equal(result.source, FALLBACK_RATE_SOURCE);
+  assert.equal(storage.data[STORAGE_KEYS.ratesSource], FALLBACK_RATE_SOURCE);
+  assert.deepEqual(Object.keys(result.rates).sort(), ['EUR', 'GBP', 'TND', 'USD'], 'crypto is dropped');
+  assert.ok(Math.abs(result.rates.EUR - 1 / 0.0178) < 1e-9);
+  assert.equal(result.providerUpdatedAt, Date.UTC(2026, 10, 4));
+});
+
+test('an invalid primary payload also falls back', async () => {
+  const requested = [];
+  const service = createRateService({
+    storage: createStorage(),
+    now: () => NOW,
+    fetchImpl: async (url) => {
+      requested.push(url);
+      return jsonResponse(url === RATE_ENDPOINT ? { result: 'error' } : FALLBACK_PAYLOAD);
+    },
+  });
+  assert.equal((await service.refresh()).ok, true);
+  assert.equal(requested.length, 2);
+});
+
+test('a healthy primary never touches the fallback', async () => {
+  const requested = [];
+  const service = createRateService({
+    storage: createStorage(),
+    now: () => NOW,
+    fetchImpl: async (url) => {
+      requested.push(url);
+      return jsonResponse(PAYLOAD);
+    },
+  });
+  await service.refresh();
+  assert.deepEqual(requested, [RATE_ENDPOINT]);
 });

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en" class="convertili-ui convertili-ui--dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>Welcome to Convertili</title>
+    <link rel="stylesheet" href="welcome.css">
+    <!-- The real injected-UI stylesheet, so example chips are the real ones. -->
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="nav glass">
+      <div class="container nav__inner">
+        <a class="brand" href="#top">
+          <span class="brand__mark" aria-hidden="true">₺</span>
+          <span class="brand__name">Convertili</span>
+        </a>
+        <nav class="nav__links" aria-label="Convertili">
+          <a href="#launcher" data-i18n="welcome.nav.how">How it works</a>
+          <a href="#features" data-i18n="welcome.nav.features">Features</a>
+          <a href="#shops" data-i18n="welcome.nav.shops">Shops</a>
+          <a href="#keyboard" data-i18n="welcome.nav.shortcut">Shortcut</a>
+        </nav>
+        <a class="btn btn--primary btn--pill nav__cta" href="#pin" data-i18n="welcome.nav.cta">Pin Convertili</a>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero container" aria-labelledby="hero-heading">
+        <p class="badge status-dot" data-tone="success" data-i18n="welcome.heading">Convertili is ready</p>
+        <h1 id="hero-heading" class="hero__title" data-i18n="welcome.hero">Turkish Lira prices, in your currency.</h1>
+        <p class="hero__intro" data-i18n="welcome.intro">
+          Turkish Lira prices now show their value in the currencies you choose, right next to the price.
+        </p>
+        <div class="hero__actions">
+          <a id="tryLauncher" class="btn btn--primary" href="#launcher" data-i18n="welcome.cta.try">Try the converter</a>
+          <span class="command-pill">
+            <span id="heroKeys" class="hero__keys"></span>
+            <span data-i18n="welcome.cta.shortcut">turns conversion on or off</span>
+          </span>
+        </div>
+
+        <div id="launcher" class="launcher panel" role="region" aria-labelledby="launcher-label">
+          <div class="launcher__search">
+            <span class="launcher__prefix" aria-hidden="true">₺</span>
+            <label id="launcher-label" for="launcherInput" class="visually-hidden" data-i18n="welcome.launcher.label">
+              Amount in Turkish Lira, or a currency to filter
+            </label>
+            <input
+              id="launcherInput"
+              class="launcher__input"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              spellcheck="false"
+              value="1.299,90"
+              placeholder="Type an amount, like 1.299,90"
+              data-i18n-placeholder="welcome.launcher.placeholder"
+              aria-controls="launcherList"
+            >
+          </div>
+          <div class="launcher__tabs" role="tablist" aria-label="Convertili">
+            <button id="tab-convert" class="launcher__tab" role="tab" type="button" data-tab="convert" aria-selected="true" aria-controls="launcherList" data-i18n="welcome.launcher.tab.convert">Convert</button>
+            <button id="tab-rates" class="launcher__tab" role="tab" type="button" data-tab="rates" aria-selected="false" aria-controls="launcherList" tabindex="-1" data-i18n="welcome.launcher.tab.rates">Rates</button>
+            <button id="tab-shops" class="launcher__tab" role="tab" type="button" data-tab="shops" aria-selected="false" aria-controls="launcherList" tabindex="-1" data-i18n="welcome.launcher.tab.shops">Shops</button>
+          </div>
+          <ul id="launcherList" class="launcher__list"></ul>
+          <div class="launcher__footer">
+            <span id="launcherNote" class="caption"></span>
+            <span class="launcher__hints">
+              <span class="launcher__hint"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd><span data-i18n="welcome.launcher.navigate">Navigate</span></span>
+              <span class="launcher__hint"><kbd class="kbd">↵</kbd><span id="launcherAction">Copy</span></span>
+            </span>
+          </div>
+          <p id="launcherStatus" class="visually-hidden" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="features" class="section container" aria-labelledby="features-heading">
+        <h2 id="features-heading" class="section__title" data-i18n="welcome.features.heading">Built for the way you shop</h2>
+        <div class="bento">
+          <article class="bento__card bento__card--wide panel">
+            <h3 class="bento__title" data-i18n="welcome.features.inline.title">Right next to the price</h3>
+            <p class="bento__text" data-i18n="welcome.features.inline.text">Every price shows its value in your currencies.</p>
+            <div class="product-mock" aria-hidden="true">
+              <p class="product-mock__name" data-i18n="welcome.exampleName">Example: air fryer, 6 L</p>
+              <p id="examplePrice" class="product-mock__price">3.499,00 TL</p>
+              <div id="exampleChip"></div>
+            </div>
+          </article>
+          <article class="bento__card panel">
+            <h3 class="bento__title" data-i18n="welcome.features.copy.title">Click to copy</h3>
+            <p class="bento__text" data-i18n="welcome.features.copy.text">Paste a converted price anywhere. Try it.</p>
+            <div id="copyDemo" class="bento__demo"></div>
+          </article>
+          <article class="bento__card panel">
+            <h3 class="bento__title" data-i18n="welcome.features.always.title">Any shop, your call</h3>
+            <p class="bento__text" data-i18n="welcome.features.always.text">Convert one page, or always convert the site.</p>
+            <div class="bento__demo mini-popup" aria-hidden="true">
+              <span class="btn btn--primary btn--block" data-i18n="sites.convertPage">Convert this page</span>
+              <span class="check-row"><input class="check-row__input" type="checkbox" checked tabindex="-1"><span id="alwaysDemo"></span></span>
+            </div>
+          </article>
+          <article class="bento__card panel">
+            <h3 class="bento__title" data-i18n="welcome.features.theme.title">Light and dark pages</h3>
+            <p class="bento__text" data-i18n="welcome.features.theme.text">Conversions switch to dark colours on dark shops.</p>
+            <div class="bento__demo theme-demo" aria-hidden="true">
+              <div class="theme-demo__page theme-demo__page--light convertili-ui"><span id="lightChip"></span></div>
+              <div class="theme-demo__page theme-demo__page--dark"><span id="darkChip"></span></div>
+            </div>
+          </article>
+          <article class="bento__card panel">
+            <h3 class="bento__title" data-i18n="welcome.features.rates.title">Honest about freshness</h3>
+            <p class="bento__text" data-i18n="welcome.features.rates.text">See when the provider published the rates.</p>
+            <p id="freshness" class="bento__demo badge status-dot" data-tone="success"></p>
+          </article>
+          <article class="bento__card bento__card--full panel">
+            <h3 class="bento__title" data-i18n="welcome.features.privacy.title">Private by design</h3>
+            <p class="bento__text" data-i18n="welcome.privacy">No tracking, and no page content leaves your browser.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="keyboard" class="section container keyboard-section" aria-labelledby="keyboard-heading">
+        <div>
+          <h2 id="keyboard-heading" class="section__title" data-i18n="welcome.keyboard.heading">One shortcut, every tab</h2>
+          <p class="section__intro" data-i18n="welcome.keyboard.intro">Turn conversion on or off from any page.</p>
+          <ul class="callouts">
+            <li><strong data-i18n="welcome.keyboard.fast.title">Fast</strong><span data-i18n="welcome.keyboard.fast.text">No clicks, no popup.</span></li>
+            <li><strong data-i18n="welcome.keyboard.live.title">Live</strong><span data-i18n="welcome.keyboard.live.text">Open tabs update right away.</span></li>
+            <li><strong data-i18n="welcome.keyboard.local.title">Local</strong><span data-i18n="welcome.keyboard.local.text">Nothing leaves your browser.</span></li>
+            <li><strong data-i18n="welcome.keyboard.yours.title">Yours</strong><span data-i18n="welcome.keyboard.yours.text">Change it at chrome://extensions/shortcuts.</span></li>
+          </ul>
+        </div>
+        <div class="keyboard panel" aria-hidden="true">
+          <div id="keycaps" class="keyboard__row"></div>
+          <div id="pin" class="keyboard__pin">
+            <strong data-i18n="welcome.pinHeading">Keep it one click away</strong>
+            <span data-i18n="welcome.pinSteps">Click the puzzle icon in Chrome's toolbar, then the pin next to Convertili.</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="shops" class="section container" aria-labelledby="shops-heading">
+        <h2 id="shops-heading" class="section__title" data-i18n="welcome.sitesHeading">Where it works</h2>
+        <p class="section__intro" data-i18n="welcome.shops.intro">Built-in support for Turkey’s biggest shops, and one click for the rest.</p>
+        <div id="shopFilters" class="filters" role="group" aria-label="Filter"></div>
+        <ul id="shopGrid" class="shop-grid"></ul>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer__inner">
+        <div class="footer__brand">
+          <span class="brand">
+            <span class="brand__mark" aria-hidden="true">₺</span>
+            <span class="brand__name">Convertili</span>
+          </span>
+          <p class="caption" data-i18n="app.subtitle">Turkish Lira, converted.</p>
+        </div>
+        <nav class="footer__column" aria-labelledby="footer-product">
+          <h2 id="footer-product" class="footer__heading" data-i18n="welcome.footer.product">Product</h2>
+          <a href="#launcher" data-i18n="welcome.nav.how">How it works</a>
+          <a href="#features" data-i18n="welcome.nav.features">Features</a>
+          <a href="#shops" data-i18n="welcome.nav.shops">Shops</a>
+        </nav>
+        <nav class="footer__column" aria-labelledby="footer-help">
+          <h2 id="footer-help" class="footer__heading" data-i18n="welcome.footer.help">Help</h2>
+          <a id="reportLink" href="#" target="_blank" rel="noopener" data-i18n="report.label">Report a problem</a>
+          <a id="sourceLink" href="#" target="_blank" rel="noopener" data-i18n="welcome.footer.source">Source code</a>
+          <a id="privacyLink" href="#" target="_blank" rel="noopener" data-i18n="welcome.footer.privacy">Privacy</a>
+        </nav>
+      </div>
+      <div class="container footer__bottom">
+        <span class="caption" data-i18n="welcome.footer.license">MIT licensed · No tracking</span>
+        <span id="version" class="caption mono"></span>
+      </div>
+    </footer>
+
+    <script src="welcome.js"></script>
+  </body>
+</html>

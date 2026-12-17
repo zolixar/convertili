@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" class="convertili-ui convertili-ui--adaptive">
+<html lang="en" class="convertili-ui convertili-ui--dark">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
+    <meta name="color-scheme" content="dark">
     <title>Convertili — settings</title>
     <link rel="stylesheet" href="popup.css">
   </head>
@@ -33,9 +33,13 @@
       </header>
 
       <div id="pageActions" class="app-actions" hidden>
-        <button id="convertPage" class="btn btn--primary btn--block" type="button" data-i18n="sites.convertPage">
+        <button id="convertPage" class="btn btn--primary btn--block" type="button" data-i18n="sites.convertPage" hidden>
           Convert this page
         </button>
+        <label id="alwaysRow" class="check-row" data-i18n-title="sites.alwaysHint" hidden>
+          <input id="alwaysToggle" class="check-row__input" type="checkbox">
+          <span id="alwaysLabel" class="truncate"></span>
+        </label>
       </div>
 
       <main class="app-main">
@@ -83,21 +87,66 @@
           <div id="exchangeRates" class="rate-tiles"></div>
         </section>
 
-        <section class="section section--row" aria-labelledby="currencies-heading">
-          <div class="section__label">
-            <h2 id="currencies-heading" class="heading" data-i18n="currencies.heading">Currencies</h2>
-            <span id="currencyCount" class="caption truncate" aria-hidden="true"></span>
+        <section class="section" aria-labelledby="currencies-heading">
+          <div class="section__head">
+            <div class="section__title">
+              <h2 id="currencies-heading" class="heading" data-i18n="currencies.heading">Currencies</h2>
+              <span id="currencyCount" class="caption truncate" aria-hidden="true"></span>
+            </div>
+            <button
+              id="addCurrency"
+              class="btn btn--ghost"
+              type="button"
+              aria-expanded="false"
+              aria-controls="currencyPicker"
+              data-i18n-aria-label="currencies.addLabel"
+            >
+              <span aria-hidden="true">+</span><span data-i18n="currencies.add">Add</span>
+            </button>
           </div>
-          <div
-            id="currencyOptions"
-            class="chip-group"
-            role="group"
-            aria-labelledby="currencies-heading"
-            aria-describedby="currencyHint"
-          ></div>
+          <div id="currencyChips" class="chip-group chip-group--wrap" aria-describedby="currencyHint"></div>
+          <div id="currencyPicker" class="picker panel" hidden>
+            <input
+              id="currencySearch"
+              class="picker__search"
+              type="search"
+              autocomplete="off"
+              spellcheck="false"
+              data-i18n-placeholder="currencies.search"
+              data-i18n-aria-label="currencies.search"
+            >
+            <div
+              id="currencyOptions"
+              class="picker__list"
+              role="group"
+              aria-labelledby="currencies-heading"
+              aria-describedby="currencyHint"
+            ></div>
+            <p id="currencyNoMatch" class="notice" data-i18n="currencies.noMatch" hidden>No currency matches.</p>
+          </div>
           <p id="currencyHint" class="visually-hidden" data-i18n="currencies.hint">
             Pick at least one. Changes apply to open tabs immediately.
           </p>
+        </section>
+
+        <section class="section section--row" aria-labelledby="fee-heading">
+          <div class="section__label">
+            <h2 id="fee-heading" class="heading" data-i18n="fee.heading">Card fee</h2>
+            <span class="caption truncate" data-i18n="fee.hint">Added to every conversion</span>
+          </div>
+          <label class="field field--compact">
+            <input
+              id="feeInput"
+              class="field__input"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              maxlength="4"
+              placeholder="0"
+              data-i18n-aria-label="fee.label"
+            >
+            <span class="field__suffix" aria-hidden="true">%</span>
+          </label>
         </section>
 
         <section class="section section--row" aria-labelledby="display-heading">
@@ -119,11 +168,33 @@
             </div>
           </fieldset>
         </section>
+
+        <section id="sitesSection" class="section" aria-labelledby="remembered-heading" hidden>
+          <details class="disclosure">
+            <summary class="disclosure__summary">
+              <h2 id="remembered-heading" class="heading" data-i18n="sites.heading">Always converted</h2>
+              <span id="sitesCount" class="caption"></span>
+            </summary>
+            <ul id="sitesList" class="site-list"></ul>
+          </details>
+        </section>
       </main>
 
       <footer class="app-footer">
         <span id="siteStatus" class="status-dot truncate" data-i18n="sites.checking">Checking this page…</span>
         <span class="app-footer__meta">
+          <button
+            id="reportProblem"
+            class="btn btn--ghost btn--icon btn--sm"
+            type="button"
+            aria-label="Report a problem with this page"
+            data-i18n-aria-label="report.label"
+            data-i18n-title="report.label"
+          >
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+              <path d="M3.5 14.5V2.5m0 0h8.5l-1.75 3 1.75 3H3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
           <kbd id="shortcutHint" class="kbd"></kbd>
           <span id="version"></span>
         </span>

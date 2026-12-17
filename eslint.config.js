@@ -3,7 +3,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['dist/**', 'release/**', 'node_modules/**'],
+    ignores: ['dist/**', 'release/**', 'node_modules/**', 'test-results/**', 'playwright-report/**'],
   },
   js.configs.recommended,
   {
@@ -41,7 +41,12 @@ export default [
     },
   },
   {
-    files: ['scripts/**/*.mjs', 'eslint.config.js'],
+    // Callbacks passed to page.evaluate / worker.evaluate run in the extension.
+    files: ['e2e/**/*.js'],
+    languageOptions: { globals: { ...globals.browser, chrome: 'readonly' } },
+  },
+  {
+    files: ['scripts/**/*.mjs', 'eslint.config.js', 'playwright.config.js', 'e2e/**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

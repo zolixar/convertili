@@ -1,0 +1,368 @@
+/*
+ * Shared components for Convertili's extension pages (popup, welcome page),
+ * in a Raycast-inspired style: a near-black canvas, hairline borders with an
+ * inset top highlight instead of heavy shadows, Inter for UI text and Geist
+ * Mono for numbers and shortcuts.
+ *
+ * Naming: `.block`, `.block__element`, `.block--modifier`; transient state
+ * uses `is-*` classes; status colour comes from `data-tone`. Import after
+ * tokens.css. Injected page UI does not use this file (see content.css).
+ */
+
+@import './fonts.css';
+
+/* Base */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--cv-color-bg);
+  color: var(--cv-color-text);
+  font-family: var(--cv-font-sans);
+  font-size: var(--cv-font-size-md);
+  line-height: var(--cv-line-height-base);
+  text-align: start;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+
+a {
+  color: var(--cv-color-text-muted);
+  text-decoration: none;
+  transition: var(--cv-transition-colors);
+}
+
+a:hover {
+  color: var(--cv-color-text-strong);
+}
+
+:focus-visible {
+  outline: var(--cv-focus-ring);
+  outline-offset: var(--cv-focus-offset);
+}
+
+/* Utilities */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: calc(-1 * var(--cv-space-px));
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: var(--cv-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frosted glass for sticky bars, floating panels and toasts. */
+.glass {
+  background: var(--cv-color-glass);
+  backdrop-filter: blur(var(--cv-blur-glass)) saturate(1.4);
+  box-shadow: var(--cv-shadow-raised);
+}
+
+/* A raised panel: hairline edge and an inset top highlight. */
+.panel {
+  border-radius: var(--cv-radius-xl);
+  background: var(--cv-color-surface);
+  box-shadow: var(--cv-shadow-raised);
+}
+
+/* Typography */
+
+.heading {
+  color: var(--cv-color-text-strong);
+  font-size: var(--cv-font-size-md);
+  font-weight: var(--cv-font-weight-semibold);
+  letter-spacing: var(--cv-letter-spacing-tight);
+}
+
+.caption {
+  color: var(--cv-color-text-subtle);
+  font-size: var(--cv-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.notice {
+  padding: var(--cv-space-075) var(--cv-space-025);
+  color: var(--cv-color-text-muted);
+}
+
+/* Physical keycap for shortcuts: gradient face, top highlight, bottom bevel. */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  padding: var(--cv-space-025) var(--cv-space-075);
+  border-radius: var(--cv-radius-sm);
+  background: linear-gradient(var(--cv-color-keycap-top), var(--cv-color-keycap-bottom));
+  box-shadow: var(--cv-shadow-raised), 0 2px 0 var(--cv-color-bevel);
+  color: var(--cv-color-text-muted);
+  font-family: var(--cv-font-mono);
+  font-size: var(--cv-font-size-2xs);
+  font-weight: var(--cv-font-weight-medium);
+  line-height: var(--cv-line-height-tight);
+  white-space: nowrap;
+}
+
+.kbd:empty {
+  display: none;
+}
+
+/* Pill badge for tags and status. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cv-space-075);
+  padding: var(--cv-space-025) var(--cv-space-100);
+  border-radius: var(--cv-radius-full);
+  background: var(--cv-color-surface-raised);
+  box-shadow: var(--cv-shadow-raised);
+  color: var(--cv-color-text-muted);
+  font-size: var(--cv-font-size-xs);
+  font-weight: var(--cv-font-weight-medium);
+}
+
+/* Tone: a status colour any component can read through --_tone. */
+
+[data-tone] {
+  --_tone: var(--cv-color-text-subtle);
+}
+
+[data-tone='success'] {
+  --_tone: var(--cv-color-success);
+}
+
+[data-tone='warning'] {
+  --_tone: var(--cv-color-warning);
+}
+
+[data-tone='danger'] {
+  --_tone: var(--cv-color-danger);
+}
+
+[data-tone='info'] {
+  --_tone: var(--cv-color-info);
+}
+
+.caption[data-tone] {
+  color: var(--_tone);
+}
+
+/* Status dot: a leading coloured dot in front of a status message. */
+
+.status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cv-space-075);
+}
+
+.status-dot::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--cv-radius-full);
+  background: var(--_tone, var(--cv-color-text-subtle));
+}
+
+/* Brand */
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-space-125);
+  min-width: 0;
+}
+
+.brand__mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--cv-radius-md);
+  background: var(--cv-color-brand);
+  box-shadow: var(--cv-shadow-highlight), 0 0 24px var(--cv-color-glow-brand);
+  color: var(--cv-color-on-brand);
+  font-size: var(--cv-font-size-xl);
+  font-weight: var(--cv-font-weight-bold);
+}
+
+.brand__name {
+  color: var(--cv-color-text-strong);
+  font-size: var(--cv-font-size-lg);
+  font-weight: var(--cv-font-weight-semibold);
+  letter-spacing: var(--cv-letter-spacing-tight);
+}
+
+.brand__tagline {
+  color: var(--cv-color-text-subtle);
+  font-size: var(--cv-font-size-sm);
+}
+
+/* Button: 8px radius, 150ms transitions. */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cv-space-075);
+  padding: var(--cv-space-050) var(--cv-space-100);
+  border: 0;
+  border-radius: var(--cv-radius-md);
+  background: transparent;
+  color: var(--cv-color-text-muted);
+  font: inherit;
+  font-size: var(--cv-font-size-sm);
+  font-weight: var(--cv-font-weight-medium);
+  text-decoration: none;
+  cursor: pointer;
+  transition: var(--cv-transition-colors);
+}
+
+.btn:disabled {
+  cursor: wait;
+}
+
+.btn:focus-visible {
+  box-shadow: var(--cv-shadow-focus-glow);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: var(--cv-color-surface-raised);
+  color: var(--cv-color-text-strong);
+}
+
+/* Light grey with charcoal text: the one primary action on a screen. */
+.btn--primary {
+  padding: var(--cv-space-100) var(--cv-space-150);
+  background: var(--cv-color-primary);
+  box-shadow: var(--cv-shadow-highlight);
+  color: var(--cv-color-on-primary);
+  font-size: var(--cv-font-size-md);
+  font-weight: var(--cv-font-weight-semibold);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--cv-color-primary-hover);
+  color: var(--cv-color-on-primary);
+}
+
+.btn--primary:disabled {
+  opacity: 0.6;
+}
+
+/* Hairline secondary action. */
+.btn--secondary {
+  padding: var(--cv-space-100) var(--cv-space-150);
+  background: var(--cv-color-surface-raised);
+  box-shadow: var(--cv-shadow-raised);
+  color: var(--cv-color-text-strong);
+  font-size: var(--cv-font-size-md);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  background: var(--cv-color-surface);
+}
+
+.btn--pill {
+  border-radius: var(--cv-radius-full);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.btn--icon {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+}
+
+.btn--icon.btn--sm {
+  width: 22px;
+  height: 22px;
+}
+
+.btn.is-loading svg {
+  animation: convertili-spin var(--cv-duration-spin) linear infinite;
+}
+
+@keyframes convertili-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Check row: a native checkbox with a one-line label. */
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-space-100);
+  min-width: 0;
+  color: var(--cv-color-text-muted);
+  font-size: var(--cv-font-size-sm);
+  cursor: pointer;
+}
+
+.btn:not([hidden]) + .check-row {
+  margin-top: var(--cv-space-100);
+}
+
+.check-row__input {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--cv-color-accent);
+  cursor: pointer;
+}
+
+/* Preferences */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

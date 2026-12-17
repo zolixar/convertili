@@ -14,6 +14,8 @@ convertili-slot {
   all: initial !important;
   display: inline-block !important;
   box-sizing: border-box !important;
+  /* Never stretch when the host puts us in a flex column or grid cell. */
+  width: fit-content !important;
   max-width: 100% !important;
   margin: var(--cv-space-025) 0 0 var(--cv-space-075) !important;
   padding: var(--cv-space-025) var(--cv-space-100) !important;
@@ -21,7 +23,7 @@ convertili-slot {
   border-radius: var(--cv-radius-sm) !important;
   background: var(--cv-color-accent-subtle) !important;
   color: var(--cv-color-accent-text) !important;
-  font-family: var(--cv-font-sans) !important;
+  font-family: var(--cv-font-system) !important;
   font-size: var(--cv-font-size-sm) !important;
   font-weight: var(--cv-font-weight-semibold) !important;
   font-variant-numeric: tabular-nums !important;
@@ -128,7 +130,7 @@ convertili-slot::after {
   background: var(--cv-color-bg) !important;
   color: var(--cv-color-text) !important;
   box-shadow: var(--cv-shadow-lg) !important;
-  font-family: var(--cv-font-sans) !important;
+  font-family: var(--cv-font-system) !important;
   font-size: var(--cv-font-size-sm) !important;
   font-weight: var(--cv-font-weight-medium) !important;
   line-height: var(--cv-line-height-base) !important;
@@ -149,7 +151,8 @@ convertili-slot::after {
 
 .convertili-jsonld-title,
 .convertili-jsonld-name,
-.convertili-jsonld-original {
+.convertili-jsonld-original,
+.convertili-jsonld-note {
   margin: 0 !important;
   font-size: var(--cv-font-size-sm) !important;
   font-weight: var(--cv-font-weight-medium) !important;
@@ -165,6 +168,16 @@ convertili-slot::after {
   color: var(--cv-color-text-muted) !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
+}
+
+.convertili-jsonld-note {
+  margin-top: calc(-1 * var(--cv-space-050)) !important;
+  color: var(--cv-color-text-subtle) !important;
+}
+
+.convertili-jsonld-note.convertili-jsonld-message {
+  margin-top: 0 !important;
+  color: var(--cv-color-text-muted) !important;
 }
 
 .convertili-jsonld-original {
@@ -185,7 +198,7 @@ convertili-slot::after {
 .convertili-jsonld-close,
 .convertili-jsonld-copy {
   all: initial !important;
-  font-family: var(--cv-font-sans) !important;
+  font-family: var(--cv-font-system) !important;
   cursor: pointer !important;
   transition: var(--cv-transition-colors) !important;
 }

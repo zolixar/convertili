@@ -3,6 +3,8 @@ import { build } from 'esbuild';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DICTIONARIES } from '../src/shared/i18n.js';
+import { chromeMessages } from './locales.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGE = JSON.parse(await fs.readFile(path.join(ROOT, 'package.json'), 'utf8'));
@@ -12,13 +14,17 @@ const PACKAGE = JSON.parse(await fs.readFile(path.join(ROOT, 'package.json'), 'u
 const SCRIPT_ENTRIES = [
   ['content', 'src/content/index.js'],
   ['generic', 'src/content/generic.js'],
+  ['selection', 'src/content/selection.js'],
   ['background', 'src/background/index.js'],
   ['popup', 'src/popup/popup.js'],
+  ['welcome', 'src/welcome/welcome.js'],
 ];
 const STYLE_ENTRIES = [
   ['styles', 'src/styles/content.css'],
   ['popup', 'src/popup/popup.css'],
+  ['welcome', 'src/welcome/welcome.css'],
 ];
+const PAGES = ['src/popup/popup.html', 'src/welcome/welcome.html'];
 
 /**
  * Build the extension.
@@ -53,15 +59,17 @@ export async function buildExtension(options = {}) {
   });
 
   // Styles: bundled so each sheet inlines the design tokens it imports.
+  // Bundled fonts are copied to fonts/ (see src/styles/fonts.css).
   await build({
     ...shared,
     entryPoints: STYLE_ENTRIES.map(([out, file]) => ({ in: path.join(ROOT, file), out })),
+    loader: { '.woff2': 'file' },
+    assetNames: 'fonts/[name]',
   });
 
-  await fs.copyFile(
-    path.join(ROOT, 'src/popup/popup.html'),
-    path.join(outDir, 'popup.html'),
-  );
+  for (const page of PAGES) {
+    await fs.copyFile(path.join(ROOT, page), path.join(outDir, path.basename(page)));
+  }
   await fs.cp(path.join(ROOT, 'src/icons'), path.join(outDir, 'icons'), {
     recursive: true,
   });
@@ -71,10 +79,10 @@ export async function buildExtension(options = {}) {
   );
   manifest.version = PACKAGE.version;
 
-  if (manifest.description.length > 132) {
-    throw new Error(
-      `manifest description is ${manifest.description.length} characters; Chrome allows 132`,
-    );
+  for (const [locale, messages] of Object.entries(chromeMessages(DICTIONARIES))) {
+    const dir = path.join(outDir, '_locales', locale);
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, 'messages.json'), `${JSON.stringify(messages, null, 2)}\n`);
   }
 
   await fs.writeFile(
@@ -89,12 +97,13 @@ export async function buildExtension(options = {}) {
 
 /**
  * @param {string} outDir
- * @param {{ manifest_version: number, content_scripts: { js: string[], css: string[] }[], background: { service_worker: string }, action: { default_popup: string } }} manifest
+ * @param {{ manifest_version: number, default_locale: string, content_scripts: { js: string[], css: string[] }[], background: { service_worker: string }, action: { default_popup: string } }} manifest
  */
 async function verifyOutput(outDir, manifest) {
   const required = new Set([
     'manifest.json',
-    'popup.html',
+    ...PAGES.map((page) => path.basename(page)),
+    `_locales/${manifest.default_locale}/messages.json`,
     ...SCRIPT_ENTRIES.map(([name]) => `${name}.js`),
     ...STYLE_ENTRIES.map(([name]) => `${name}.css`),
     manifest.background.service_worker,
@@ -113,9 +122,12 @@ async function verifyOutput(outDir, manifest) {
     }
   }
 
-  const popupHtml = await fs.readFile(path.join(outDir, 'popup.html'), 'utf8');
-  if (!popupHtml.includes('popup.js') || !popupHtml.includes('popup.css')) {
-    throw new Error('popup.html does not reference popup.js and popup.css');
+  for (const page of PAGES) {
+    const name = path.basename(page, '.html');
+    const html = await fs.readFile(path.join(outDir, `${name}.html`), 'utf8');
+    if (!html.includes(`${name}.js`) || !html.includes(`${name}.css`)) {
+      throw new Error(`${name}.html does not reference ${name}.js and ${name}.css`);
+    }
   }
 
   for (const [name] of STYLE_ENTRIES) {
@@ -123,6 +135,13 @@ async function verifyOutput(outDir, manifest) {
     if (css.includes('@import') || !css.includes('--cv-color-text')) {
       throw new Error(`${name}.css was not bundled with the design tokens`);
     }
+  }
+
+  const defaultMessages = JSON.parse(
+    await fs.readFile(path.join(outDir, '_locales', manifest.default_locale, 'messages.json'), 'utf8'),
+  );
+  for (const [, name] of JSON.stringify(manifest).matchAll(/__MSG_(\w+)__/g)) {
+    if (!defaultMessages[name]) throw new Error(`manifest.json uses __MSG_${name}__, which has no message`);
   }
 
   if (manifest.manifest_version !== 3) {

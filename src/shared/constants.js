@@ -7,6 +7,7 @@ export const STORAGE_KEYS = Object.freeze({
   enabled: 'convertili_enabled',
   currencies: 'convertili_currencies',
   displayMode: 'convertili_display_mode',
+  feePercent: 'convertili_fee_percent',
   settingsVersion: 'convertili_settings_version',
   rates: 'convertili_rates',
   ratesUpdatedAt: 'convertili_rates_updated_at',
@@ -17,33 +18,56 @@ export const STORAGE_KEYS = Object.freeze({
 // Sync keys from older settings schemas, removed on upgrade.
 export const LEGACY_SYNC_KEYS = Object.freeze(['convertili_sites']);
 
-export const SETTINGS_VERSION = 4;
+export const SETTINGS_VERSION = 5;
 
 export const DISPLAY_MODES = Object.freeze(['compact', 'full']);
 export const DEFAULT_DISPLAY_MODE = 'compact';
 
 export const RATE_CACHE_MS = 60 * 60 * 1000;
 export const RATE_STALE_MS = 24 * 60 * 60 * 1000;
+// The provider publishes daily, so its own timestamp is up to a day old even
+// when everything works. Older than this means it stopped publishing.
+export const RATE_PROVIDER_STALE_MS = 48 * 60 * 60 * 1000;
 export const RATE_ALARM = 'convertili-rates';
 export const RATE_ALARM_PERIOD_MINUTES = 15;
 export const RATE_ENDPOINT = 'https://open.er-api.com/v6/latest/TRY';
 export const RATE_SOURCE = 'open.er-api.com';
+// Used only when the primary provider fails. Keyless, open source, served
+// with permissive CORS, so it needs no host permission.
+export const FALLBACK_RATE_ENDPOINT =
+  'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/try.json';
+export const FALLBACK_RATE_SOURCE = 'currency-api (jsDelivr)';
 export const RATE_FETCH_TIMEOUT_MS = 10_000;
 
-// Display names are localized via the `currency.<CODE>` i18n keys.
-export const CURRENCY_CODES = Object.freeze(['EUR', 'USD', 'TND']);
-export const DEFAULT_CURRENCIES = CURRENCY_CODES;
+// Any ISO 4217 code the rate provider returns can be selected; names and
+// symbols come from Intl (see currencies.js).
+export const DEFAULT_CURRENCIES = Object.freeze(['EUR', 'USD', 'TND']);
+// Reference rates the popup always shows, whatever is selected.
+export const REFERENCE_CURRENCIES = DEFAULT_CURRENCIES;
+export const MAX_CURRENCIES = 6;
+// Symbols Intl renders poorly or ambiguously.
 export const CURRENCY_SYMBOLS = Object.freeze({ EUR: '€', USD: '$', TND: 'DT' });
+
+// Card fee markup added to every conversion, in percent.
+export const MAX_FEE_PERCENT = 10;
 // Reference cross rates shown in the popup, as [from, to] pairs.
 export const CROSS_RATES = Object.freeze([['EUR', 'TND'], ['USD', 'TND']]);
 
 export const SITES = Object.freeze([
   { id: 'trendyol', name: 'Trendyol', hostname: 'trendyol.com' },
+  { id: 'hepsiburada', name: 'Hepsiburada', hostname: 'hepsiburada.com' },
+  { id: 'n11', name: 'N11', hostname: 'n11.com' },
   { id: 'akakce', name: 'Akakce', hostname: 'akakce.com' },
   { id: 'sahibinden', name: 'Sahibinden', hostname: 'sahibinden.com' },
 ]);
 
 export const COMMAND_TOGGLE = 'toggle-conversion';
+export const CONTEXT_MENU_CONVERT = 'convertili-convert-selection';
+
+export const PROJECT_URL = 'https://github.com/zolixar/convertili';
+export const PRIVACY_URL = `${PROJECT_URL}/blob/main/PRIVACY.md`;
+// "Report a problem" opens this issue form; the popup copies the report first.
+export const REPORT_ISSUE_URL = `${PROJECT_URL}/issues/new?template=broken-page.md`;
 
 // chrome.runtime / chrome.tabs message types.
 export const MESSAGES = Object.freeze({

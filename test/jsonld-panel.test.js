@@ -85,3 +85,13 @@ test('Arabic rendering is right-to-left', () => {
   assert.equal(aside.lang, 'ar');
   assert.match(aside.textContent, /سعر المنتج/);
 });
+
+test('the panel follows a dark page', () => {
+  const { document, panel } = setup();
+  panel.render({ product: PRODUCT, conversions: CONVERSIONS });
+  assert.equal(document.querySelector('.convertili-jsonld-panel.convertili-ui--dark'), null);
+
+  document.body.style.background = '#0f1012';
+  panel.render({ product: PRODUCT, conversions: CONVERSIONS });
+  assert.ok(document.querySelector('.convertili-jsonld-panel.convertili-ui--dark'));
+});

@@ -2,7 +2,7 @@
 
 **A Chrome extension that turns Turkish Lira prices into the currencies you actually think in.**
 
-Convertili converts TL prices on Trendyol, Akakce and Sahibinden automatically. On other shops, click **Convert this page** in the popup and it will use generic price detection and a product-schema fallback.
+Convertili converts TL prices on Trendyol, Hepsiburada, N11, Akakce and Sahibinden automatically. On any other shop, convert a page with one click, or tell Convertili to always convert that site.
 
 [![Version](https://img.shields.io/badge/version-2.1.0-blue.svg)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -12,21 +12,23 @@ Convertili converts TL prices on Trendyol, Akakce and Sahibinden automatically. 
 
 ## Features
 
-- **Automatic conversions** on Trendyol, Akakce and Sahibinden.
-- **On-demand conversion on any other shop** through the popup, using generic price selectors. It runs only after an explicit click, never in the background.
-- **JSON-LD product fallback**: if a product page has `Product` schema but no matching price element, a small dismissible panel shows the converted price.
-- **Three currencies**: EUR, USD and TND. Pick any combination.
-- **Click to copy** converted prices. Conversions are native buttons, so they are keyboard accessible.
-- **Live updates**: changing currencies, display mode or the on/off toggle updates open tabs immediately. No reload.
-- **Localized UI** in English, Turkish, French and Arabic, including RTL layout for Arabic. The language follows Chrome's UI language and number formatting follows it too.
-- **Display mode**: compact product cards show the first currency plus a count; full mode shows every selected currency.
-- **Reliable rate delivery**: the background service worker owns the rate request, caches it for an hour and never replaces a good cache with a failed fetch.
-- **Clear freshness**: the popup shows when rates were last fetched and marks them stale after 24 hours.
-- **Accessible by design**: native checkboxes and radios, a real switch, visible focus states, labelled groups, screen-reader copy confirmation, reduced-motion, high-contrast and forced-colours support. Text colours are tested against WCAG AA.
-- **Light and dark themes** that follow the operating system preference, built on one token-based design system shared by the popup and the on-page UI. See [DESIGN.md](DESIGN.md).
-- **Privacy first**: no analytics, no tracking, and no page content leaves the browser. The only network request is the exchange-rate fetch.
+- **Automatic conversions** on Trendyol, Hepsiburada, N11, Akakce and Sahibinden, placed so they never clip a price or misalign a product grid (checked against the live sites).
+- **Any other shop**: **Convert this page** once, or tick **Always convert on _site_**. That asks Chrome for access to that one site; the popup lists remembered sites so you can remove them.
+- **Right-click to convert** any selected amount, such as "1.234,56 TL", on any page.
+- **Any currency**: pick up to six of the 160+ currencies the rate provider publishes, with a searchable list. Names and symbols follow your language.
+- **Card fee markup**: add your bank's foreign-exchange fee (0–10%) to every conversion. Conversions say when a fee is included.
+- **Click to copy** converted prices. Conversions are native buttons, so they work with the keyboard.
+- **Structured price fallback**: on generic pages, a product price published as JSON-LD, Open Graph tags or microdata appears in a small panel. As a last resort, Convertili scans the page text for TL amounts.
+- **Honest freshness**: the popup shows when the provider published the rates, not only when Convertili fetched them, and flags stale rates.
+- **Reliable rates**: the service worker owns the rate request, caches it for an hour, falls back to a second provider if the first fails, and never replaces a good cache with a failed fetch.
+- **Live updates**: changing currencies, the fee, the display mode or the on/off switch updates open tabs immediately.
+- **Localized** in English, Turkish, French and Arabic (right-to-left), following Chrome's UI language, including the Chrome Web Store listing.
+- **Raycast-inspired design**: a dark popup and welcome page built on one token-based design system. Conversions on shop pages stay light on light pages and switch to dark on dark pages. See [DESIGN.md](DESIGN.md).
+- **Accessible**: native controls, visible focus, screen-reader announcements, reduced-motion, high-contrast and forced-colours support. Text colours are tested against WCAG AA.
+- **Report a problem** from the popup: it copies a short, content-free report for a GitHub issue.
+- **Private**: no analytics, no tracking, and no page content leaves the browser. See [PRIVACY.md](PRIVACY.md).
 
-> Rates come from the free [open.er-api.com](https://open.er-api.com/) v6 endpoint. The provider publishes daily reference rates, so this is an indicative converter, not a trading or checkout rate.
+> Rates come from the free [open.er-api.com](https://open.er-api.com/) v6 endpoint, with the open-source [currency-api](https://github.com/fawazahmed0/exchange-api) on jsDelivr as a fallback. Providers publish daily reference rates, so this is an indicative converter, not a trading or checkout rate.
 
 ---
 
@@ -34,18 +36,20 @@ Convertili converts TL prices on Trendyol, Akakce and Sahibinden automatically. 
 
 | Site | Coverage |
 |---|---|
-| **Trendyol** | Product cards, product detail, TY Plus pricing, basket and order summaries |
+| **Trendyol** | Search and category cards, product pages, TY Plus pricing, basket, favourites and orders |
+| **Hepsiburada** | Search results, listings, sponsored cards and product pages |
+| **N11** | Search results, deal cards and product pages |
 | **Akakce** | Product and merchant price listings |
-| **Sahibinden** | Classified listings, search results and favourites |
-| **Any other shop** | On-demand generic detection after clicking **Convert this page**, plus a JSON-LD product fallback |
+| **Sahibinden** | Listings, search results and favourites |
+| **Any other shop** | **Convert this page** or **Always convert**: common price selectors, JSON-LD / Open Graph / microdata prices, then a text scan |
 
-Built-in support depends on the sites' HTML. If a site changes its markup, update the selectors in [`src/content/selectors.js`](src/content/selectors.js) and add a test fixture.
+Built-in support depends on each site's HTML. If a site changes its markup, update [`src/content/selectors.js`](src/content/selectors.js), refresh the fixture in `test/fixtures/`, and check the live page for layout shifts (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ---
 
 ## Install from source
 
-Requirements: Node.js 22.22.2+ (Node.js 24+ recommended) and Chrome 105+.
+Requirements: Node.js 22.22.2+ (Node.js 24 recommended) and Chrome 105+.
 
 ```bash
 git clone https://github.com/zolixar/convertili.git
@@ -58,29 +62,24 @@ Then:
 
 1. Open `chrome://extensions/`.
 2. Enable **Developer mode**.
-3. Click **Load unpacked** and select the `dist/` folder.
-4. Visit Trendyol, Akakce or Sahibinden, or any other shop.
+3. Click **Load unpacked** and select the `dist/` folder. The welcome page opens.
+4. Visit a supported shop, or any other shop.
 
-`npm run build` produces an unminified, debuggable build in `dist/`.
+`dist/` is committed, so you can also load it without building.
 
 ---
 
 ## Usage
 
 1. Click the Convertili icon in the toolbar.
-2. Choose currencies and the display mode. Conversion runs on all three built-in sites when enabled.
-3. Open a supported product page and conversions appear next to usable TL prices.
-4. On any other shop, click **Convert this page** in the popup. The page is converted until you navigate away; click the button again on the next page.
-5. Click a conversion to copy it. A screen-reader status message confirms the copy.
-6. Toggle conversion with `Alt+Shift+C`, or change the shortcut at `chrome://extensions/shortcuts`.
+2. Choose currencies (**+ Add** opens the searchable list), an optional card fee, and the display mode.
+3. Open a supported shop: conversions appear next to TL prices.
+4. On any other shop, click **Convert this page**, or tick **Always convert on _site_** so it converts on every visit.
+5. Select an amount anywhere, right-click, and choose **Convert “…” with Convertili**.
+6. Click a conversion to copy it.
+7. Toggle conversion with `Alt+Shift+C`, or change the shortcut at `chrome://extensions/shortcuts`.
 
-Compact product cards show the first selected currency plus the number of additional currencies. Hover or focus a conversion to see the full list, or set **Display** to **All** to show every currency.
-
-### Generic pages and JSON-LD
-
-The generic converter uses a conservative list of common price selectors and still requires a single TL amount. It is injected only from the popup using `activeTab` and `scripting`, so it never runs automatically on arbitrary websites.
-
-If no generic element matches but the page exposes a `Product` JSON-LD offer in TRY, Convertili shows a small floating product-price panel. The panel can be copied or dismissed.
+Compact product cards show the first selected currency plus a count; hover or focus a conversion to see all of them, or set **Display** to **All**.
 
 ---
 
@@ -90,12 +89,14 @@ If no generic element matches but the page exposes a `Product` JSON-LD offer in 
 |---|---|
 | `storage` | Save preferences in `chrome.storage.sync` and cache rates in `chrome.storage.local` |
 | `alarms` | Refresh rates periodically in the background |
-| `activeTab` | Ask the active tab whether Convertili is available and inject the generic converter on that page |
-| `scripting` | Inject the on-demand generic converter after the user clicks **Convert this page** |
+| `activeTab` | Check the active tab, convert it after **Convert this page**, and show a right-click result |
+| `scripting` | Inject the converter after **Convert this page**, register it for **Always convert** sites, and show right-click results |
+| `contextMenus` | The **Convert “…” with Convertili** menu item for selected text |
 | `https://open.er-api.com/*` | Fetch exchange rates from the service worker |
-| Content-script matches for the three built-in sites | Detect and convert prices automatically on those sites |
+| Optional host access (`https://*/*`, `http://*/*`) | Requested for **one site at a time**, only when you tick **Always convert** on it. Nothing is granted at install. |
+| Content-script matches for the five built-in shops | Convert prices automatically on those shops |
 
-There is no `tabs` permission, no broad host access, no page-content upload and no remote code. See [PRIVACY.md](PRIVACY.md) for details.
+The fallback rate provider needs no permission (it allows cross-origin requests). There is no `tabs` permission, no broad host access granted at install, no page-content upload and no remote code.
 
 ---
 
@@ -103,155 +104,105 @@ There is no `tabs` permission, no broad host access, no page-content upload and 
 
 ```text
 src/
-├── manifest.json              # MV3 manifest (version injected at build time)
-├── shared/
-│   ├── constants.js           # storage keys, message types, currencies, sites, limits
-│   ├── dom.js                 # createElement helper (textContent only)
-│   ├── i18n.js                # locale resolution and message lookup
-│   ├── locales/               # en, tr, fr, ar dictionaries
-│   ├── json-ld.js             # Product JSON-LD fallback parser
-│   ├── price-parser.js        # pure Turkish price parsing and filtering
-│   ├── rates.js               # v6 payload validation, conversion, formatting
-│   ├── settings.js            # settings schema, defaults and normalization
-│   └── sites.js               # hostname → site detection
+├── manifest.json              # MV3 manifest; name/description are __MSG__ keys
+├── globals.d.ts               # ambient types for the type checker
+├── shared/                    # no chrome.* dependencies; unit-tested in Node
+│   ├── constants.js           # storage keys, messages, sites, currencies, limits, URLs
+│   ├── currencies.js          # ISO code validation, Intl names and symbols
+│   ├── dom.js                 # createElement and localizeDocument helpers
+│   ├── i18n.js, locales/      # translator and en/tr/fr/ar dictionaries
+│   ├── json-ld.js             # Product JSON-LD price
+│   ├── meta-price.js          # Open Graph and microdata prices
+│   ├── price-parser.js        # Turkish/international price parsing and filtering
+│   ├── rates.js               # provider payloads, conversion with fees, snapshots, formatting
+│   ├── selection.js           # right-click selection → conversions
+│   ├── settings.js            # settings schema, defaults, normalization
+│   └── sites.js               # site detection, remembered-site patterns
 ├── background/
-│   ├── index.js               # alarms, commands, messages, install defaults
-│   └── rate-service.js        # single-flight refresh, cache, last-known-good
+│   ├── index.js               # install, alarms, commands, messages, permissions
+│   ├── rate-service.js        # single-flight refresh, provider fallback, cache
+│   ├── site-access.js         # "Always convert": registered content scripts
+│   └── context-menu.js        # "Convert … with Convertili"
 ├── content/
-│   ├── index.js               # built-in content-script entry
-│   ├── generic.js             # on-demand injection entry
-│   ├── runtime.js             # shared lifecycle, observer and fallback wiring
-│   ├── ui.js                  # UI_CLASS scope/marker and feedback timings
-│   ├── converter.js           # idempotent conversion rendering and copy
-│   ├── linked-conversions.js  # price slots and detached accessible copy buttons
-│   ├── jsonld-panel.js        # floating JSON-LD fallback panel
-│   └── selectors.js           # per-site and generic price selectors
-├── popup/
-│   ├── popup.html
-│   ├── popup.css
-│   └── popup.js
+│   ├── index.js, generic.js   # built-in and on-demand entries
+│   ├── selection.js           # injected right-click result panel
+│   ├── runtime.js             # lifecycle, observer, product-price fallback
+│   ├── converter.js           # idempotent rendering, copy, fee notes
+│   ├── linked-conversions.js  # slots + detached buttons for prices inside links
+│   ├── selectors.js           # per-site selectors, chip anchors, price blocks
+│   ├── text-prices.js         # generic-page text scan
+│   ├── theme.js               # dark-page detection
+│   ├── jsonld-panel.js        # floating product/selection panel
+│   └── ui.js                  # injected-UI class names and timings
+├── popup/                     # popup.html/css/js, currency-picker.js, report.js
+├── welcome/                   # landing page opened on install
 └── styles/
-    ├── tokens.css             # design tokens: palette, scales, semantic colours, themes
-    └── content.css            # isolated styles for injected conversions and panel
+    ├── tokens.css             # design tokens and themes
+    ├── components.css         # shared extension-page components
+    ├── fonts.css              # bundled Inter and Geist Mono
+    └── content.css            # injected UI (system fonts, isolated from hosts)
 ```
 
 Data flow:
 
-1. The service worker fetches rates, validates the v6 payload and stores TRY-per-unit rates plus fetch/provider timestamps.
-2. A content runtime reads settings and cached rates, renders conversions and listens for DOM, settings and rate changes.
-3. The popup reads the same storage, writes settings, and asks the background to refresh rates when requested.
-4. On an unsupported page, the popup injects `generic.js` and `styles.css` only after the user clicks **Convert this page**.
-5. No content script talks to the rate provider directly. Message types (`rates:ensure`, `rates:refresh`, `site:status`) are defined once in `MESSAGES` in `constants.js`.
+1. The service worker fetches rates (primary, then fallback), normalizes them to "TRY per unit", and stores rates plus fetch and publish timestamps.
+2. Content runtimes read settings and cached rates, render conversions, and listen for DOM, settings and rate changes.
+3. The popup reads the same storage, writes settings, and asks the worker to refresh rates.
+4. **Convert this page** injects `generic.js` with `activeTab`. **Always convert** grants host access to one site, and the worker registers `generic.js` for it.
+5. The context-menu click grants `activeTab`; the worker computes the result and injects `selection.js` to show it.
+6. Message types are defined once in `MESSAGES` (`constants.js`).
 
 ### Price handling
 
-The parser accepts Turkish and international formats:
+The parser accepts `1.234,50 TL`, `29.999 TL`, `₺1.234,50`, `TL 2.500`, `TRY 999,90`, `2.500TL`, `1.29 TL`, `49 999 TL`, and NBSP thousand separators. It rejects text with more than one amount rather than joining them, and filters installments, unit prices and dates. Crossed-out original prices are never converted.
 
-- `1.234,50 TL`, `29.999 TL`, `1.234.567,89 TL`
-- `₺1.234,50`, `TL 2.500`, `TRY 999,90`, `2.500TL`
-- `1.29 TL`, `1234.56 TL` (dot decimals)
-- NBSP and narrow-NBSP thousand separators
-- `49 999 TL`
+### Placement
 
-It rejects containers with multiple amounts instead of concatenating them into a nonsense number. Installments, unit prices and dated text are filtered before rendering.
-
-### Conversion lifecycle
-
-- One conversion per innermost matching price element.
-- A map tracks each price and its conversion. If the price changes or disappears, the old conversion is removed.
-- Linked prices reserve space inside their price area. Their native copy buttons sit in a separate layer aligned with those slots, preserving merchant/card grids and avoiding buttons nested inside product links.
-- Turning the extension off, changing currencies or changing display mode removes and re-renders conversions without reloading the page.
-- The observer handles dynamically inserted cards, infinite scroll, text changes and SPA re-renders. There is no fixed scan-count limit.
-- Scans are debounced and deferred while the tab is hidden.
-- If no DOM price is found, a `Product` JSON-LD offer in TRY can provide the fallback price panel.
-
-### Design system
-
-Both stylesheets import [`src/styles/tokens.css`](src/styles/tokens.css), and the build bundles the tokens into each one. Components use semantic tokens such as `--cv-color-accent` and scales such as `--cv-space-100`, never raw values. Tokens are scoped to `.convertili-ui`, so injected UI never leaks variables into a host page. The popup follows the OS theme; injected UI stays light. A test enforces these rules and checks WCAG AA contrast. [DESIGN.md](DESIGN.md) documents every token and component and explains how to extend them.
-
-### Localization
-
-The UI follows Chrome's UI language. English, Turkish, French and Arabic dictionaries are included; Arabic switches the popup and injected panel to RTL. Number and relative-time formatting use the resolved locale.
+- One conversion per innermost price element; it updates or disappears with the price.
+- Prices inside links or buttons get an invisible slot in their price area, and the copy button sits in a separate fixed layer aligned with it. That keeps buttons out of links and grids intact, and only on-screen slots are measured.
+- Where a shop's price box is fixed-height and clipped (Hepsiburada listings), the conversion goes just above it instead (`chipAnchor`).
+- Conversions never stretch inside flex or grid containers.
 
 ---
 
 ## Development
 
 ```bash
-npm ci              # install exact dependencies
-npm test            # unit, jsdom DOM and design-token tests
-npm run lint        # ESLint
-npm run check       # lint + tests
-npm run build       # development build → dist/ (JS and CSS bundled by esbuild)
-npm run build:prod  # minified build → release/unpacked/
-npm run package     # minified build + release/convertili-<version>.zip
-npm run stats       # source line counts
+npm ci                # install exact dependencies
+npm test              # unit, jsdom, design-token and release-script tests
+npm run test:e2e      # build, then Playwright tests in Chromium with dist/ loaded
+npm run lint          # ESLint
+npm run typecheck     # TypeScript over the JSDoc types (no emit)
+npm run check         # lint + typecheck + unit tests
+npm run build         # development build → dist/
+npm run build:prod    # minified build → release/unpacked/
+npm run package       # minified build + release/convertili-<version>.zip
 ```
 
-### Tests
+First-time end-to-end setup: `npx playwright install chromium`.
 
-- [`test/price-parser.test.js`](test/price-parser.test.js) covers Turkish and international price formats, multi-price rejection, filtering and manual input.
-- [`test/rates.test.js`](test/rates.test.js) covers v6 payload validation, conversion, cross rates, staleness and localized formatting.
-- [`test/settings.test.js`](test/settings.test.js) covers settings normalization, display mode and migration-safe defaults.
-- [`test/rate-service.test.js`](test/rate-service.test.js) covers cache hits, force refresh, single-flight requests, storage failures and last-known-good behavior.
-- [`test/converter.test.js`](test/converter.test.js) covers duplicate prevention, nested selectors, prefix prices, stale text updates, disable/enable, compact/full display, generic selectors, Turkish/Arabic output, link safety, copy feedback and site detection.
-- [`test/content-runtime.test.js`](test/content-runtime.test.js) checks layout-change observation, avoiding observer loops and cleanup when the last product disappears.
-- [`test/popup.test.js`](test/popup.test.js) checks section order, supported currencies, reference rates, quick conversion, refresh-failure messages and upgrades from older settings.
-- [`test/design-tokens.test.js`](test/design-tokens.test.js) checks that stylesheets use only defined tokens with no raw colours or off-scale values, and that text colour pairs meet WCAG AA in light and dark themes.
-- [`test/i18n.test.js`](test/i18n.test.js) verifies locale resolution, interpolation, RTL and key parity across all four dictionaries.
-- [`test/json-ld.test.js`](test/json-ld.test.js) verifies Product/Offer extraction, `@graph`, offers arrays, currency safety and malformed scripts.
-- [`test/jsonld-panel.test.js`](test/jsonld-panel.test.js) verifies the fallback panel, close control, copy feedback and RTL rendering.
+Tests live in `test/` (Node test runner with jsdom) and `e2e/` (Playwright). The end-to-end tests load the real extension and serve shop pages from fixtures with CSS that reproduces each shop's layout traps (fixed-height price boxes, stretching flex columns), so placement regressions fail in CI. They run offline: rate providers and shops are routed, and DNS is blocked.
 
-CI runs lint, tests, build and packaging on every push and pull request. Store submission notes and permission justifications live in [STORE.md](STORE.md).
-
-### Adding a site
-
-1. Add the site to `SITES` in [`src/shared/constants.js`](src/shared/constants.js).
-2. Add its URL pattern to [`src/manifest.json`](src/manifest.json).
-3. Add selectors in [`src/content/selectors.js`](src/content/selectors.js).
-4. Add a jsdom fixture to [`test/converter.test.js`](test/converter.test.js).
-
-### Changing the design
-
-Edit tokens in [`src/styles/tokens.css`](src/styles/tokens.css), not component colours or sizes, then run `npm test`. See [DESIGN.md](DESIGN.md) for adding components, tokens and injected elements.
-
-### Adding a locale
-
-1. Copy [`src/shared/locales/en.js`](src/shared/locales/en.js) and translate every key.
-2. Register it in [`src/shared/i18n.js`](src/shared/i18n.js).
-3. Run `npm test`; the locale-parity test catches missing keys.
-4. If the language is RTL, set it in the `rtl` check in `createTranslator`.
-
-### Rate provider
-
-The service worker fetches `https://open.er-api.com/v6/latest/TRY`. It validates `result`, `base_code` and `rates`, converts each per-TRY value into “TRY per unit”, and stores:
-
-- `convertili_rates`
-- `convertili_rates_updated_at` (when this extension fetched them)
-- `convertili_rates_provider_updated_at` (when the provider last updated them)
-- `convertili_rates_source`
-
-A failure keeps the last-known-good cache. There is no hardcoded fallback rate; if no rates exist, no conversions are rendered and the popup says rates are unavailable.
+CI (`.github/workflows/ci.yml`) runs lint, type check, unit tests, the build, a check that the committed `dist/` matches the source, packaging, and the end-to-end suite. Releases are automated; see [CONTRIBUTING.md](CONTRIBUTING.md#releasing).
 
 ---
 
 ## Known limitations
 
-- Generic mode uses heuristics and common selectors; bespoke markup can still be missed. The JSON-LD fallback helps only when a `Product` offer in TRY is present.
-- Built-in selectors can break when a site changes its markup. Report broken selectors with the page URL and the relevant element.
-- Generic conversion is per page: a full navigation requires clicking **Convert this page** again.
+- **Amazon.com.tr** is not supported yet; its markup could not be captured for this release (see [ROADMAP.md](ROADMAP.md)).
+- Built-in selectors break when a shop changes its markup. Use **Report a problem** in the popup.
+- Generic mode is heuristic; bespoke markup can still be missed.
 - Provider rates update daily; the one-hour cache is a refresh cadence, not a live feed.
-- Chrome/Edge 105+ only. Firefox would need a separate MV3 build and browser API polyfill.
-- The popup is intentionally compact; larger currency sets make it scroll.
+- Chrome/Edge 105+ only.
 
 ---
 
 ## Contributing
 
-Issues and pull requests are welcome. Please run `npm run check` and `npm run build` before opening a pull request, and add a regression test for any parsing, rendering, localization or fallback change.
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Ideas we have not scheduled yet are in [ROADMAP.md](ROADMAP.md).
 
 ---
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Bundled fonts (Inter, Geist Mono) are under the SIL Open Font License 1.1.

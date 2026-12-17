@@ -2,7 +2,8 @@ import { createTranslator } from '../shared/i18n.js';
 import { createElement } from '../shared/dom.js';
 import { formatMoney, joinConversions } from '../shared/rates.js';
 import { copyToClipboard } from './clipboard.js';
-import { COPY_FEEDBACK_MS, UI_CLASS } from './ui.js';
+import { isDarkSurface } from './theme.js';
+import { COPY_FEEDBACK_MS, UI_CLASS, UI_DARK_CLASS } from './ui.js';
 
 /**
  * A small fixed panel used when a generic page has a JSON-LD Product price but
@@ -31,18 +32,27 @@ export class JsonLdPanel {
   }
 
   /**
+   * Show the panel. With conversions it lists them with a copy button; with
+   * only a note it shows the message (e.g. an unreadable right-click
+   * selection).
+   *
    * @param {{
-   *   product: { price: number, name?: string },
+   *   product: { price: number, name?: string }|null,
    *   conversions: { code: string, formatted: string }[],
+   *   heading?: string,
+   *   original?: string,
+   *   note?: string,
    *   onDismiss?: () => void,
    * }} options
    */
-  render({ product, conversions, onDismiss }) {
+  render({ product, conversions, heading, original, note = '', onDismiss }) {
     this.remove();
     this.onDismiss = onDismiss ?? null;
-    if (!product || conversions.length === 0) return null;
+    const hasValues = Boolean(product) && conversions.length > 0;
+    if (!hasValues && !note) return null;
 
     const el = (tag, options, children) => createElement(this.document, tag, options, children);
+    const title = heading ?? this.t('jsonld.heading');
 
     const close = el('button', {
       className: 'convertili-jsonld-close',
@@ -54,36 +64,50 @@ export class JsonLdPanel {
       this.onDismiss?.();
     });
 
-    const copy = el('button', {
-      className: 'convertili-jsonld-copy',
-      text: this.t('jsonld.copy'),
-      attrs: { type: 'button' },
-    });
-    copy.addEventListener('click', () => void this.handleCopy(copy, conversions));
-
     const live = el('span', {
       className: 'convertili-sr-only',
       attrs: { role: 'status', 'aria-live': 'polite' },
     });
 
-    const aside = el(
-      'aside',
-      {
-        className: `${UI_CLASS} convertili-jsonld-panel`,
-        attrs: { 'aria-label': this.t('jsonld.heading'), lang: this.locale, dir: this.rtl ? 'rtl' : 'ltr' },
-      },
-      [
-        el('div', { className: 'convertili-jsonld-header' }, [
-          el('span', { className: 'convertili-jsonld-title', text: this.t('jsonld.heading') }),
-          close,
-        ]),
+    /** @type {HTMLElement[]} */
+    const body = [];
+    if (hasValues) {
+      const copy = el('button', {
+        className: 'convertili-jsonld-copy',
+        text: this.t('jsonld.copy'),
+        attrs: { type: 'button' },
+      });
+      copy.addEventListener('click', () => void this.handleCopy(copy, conversions));
+      body.push(
         ...(product.name ? [el('p', { className: 'convertili-jsonld-name', text: product.name })] : []),
         el('p', {
           className: 'convertili-jsonld-original',
-          text: `${formatMoney(product.price, this.locale)} TL`,
+          text: original ?? `${formatMoney(product.price, this.locale)} TL`,
         }),
         el('p', { className: 'convertili-jsonld-values', text: joinConversions(conversions, ' · ') }),
+        ...(note ? [el('p', { className: 'convertili-jsonld-note', text: note })] : []),
         copy,
+      );
+    } else {
+      body.push(el('p', { className: 'convertili-jsonld-note convertili-jsonld-message', text: note }));
+    }
+
+    const aside = el(
+      'aside',
+      {
+        className: [
+          UI_CLASS,
+          'convertili-jsonld-panel',
+          isDarkSurface(this.document.body) ? UI_DARK_CLASS : '',
+        ].join(' ').trim(),
+        attrs: { 'aria-label': title, lang: this.locale, dir: this.rtl ? 'rtl' : 'ltr' },
+      },
+      [
+        el('div', { className: 'convertili-jsonld-header' }, [
+          el('span', { className: 'convertili-jsonld-title', text: title }),
+          close,
+        ]),
+        ...body,
         live,
       ],
     );

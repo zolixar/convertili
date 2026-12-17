@@ -4,6 +4,7 @@
     enabled: "convertili_enabled",
     currencies: "convertili_currencies",
     displayMode: "convertili_display_mode",
+    feePercent: "convertili_fee_percent",
     settingsVersion: "convertili_settings_version",
     rates: "convertili_rates",
     ratesUpdatedAt: "convertili_rates_updated_at",
@@ -11,28 +12,103 @@
     ratesSource: "convertili_rates_source"
   });
   var LEGACY_SYNC_KEYS = Object.freeze(["convertili_sites"]);
-  var SETTINGS_VERSION = 4;
+  var SETTINGS_VERSION = 5;
   var DISPLAY_MODES = Object.freeze(["compact", "full"]);
   var DEFAULT_DISPLAY_MODE = "compact";
   var RATE_CACHE_MS = 60 * 60 * 1e3;
   var RATE_STALE_MS = 24 * 60 * 60 * 1e3;
-  var CURRENCY_CODES = Object.freeze(["EUR", "USD", "TND"]);
-  var DEFAULT_CURRENCIES = CURRENCY_CODES;
+  var RATE_PROVIDER_STALE_MS = 48 * 60 * 60 * 1e3;
+  var DEFAULT_CURRENCIES = Object.freeze(["EUR", "USD", "TND"]);
+  var REFERENCE_CURRENCIES = DEFAULT_CURRENCIES;
+  var MAX_CURRENCIES = 6;
   var CURRENCY_SYMBOLS = Object.freeze({ EUR: "€", USD: "$", TND: "DT" });
+  var MAX_FEE_PERCENT = 10;
   var CROSS_RATES = Object.freeze([["EUR", "TND"], ["USD", "TND"]]);
   var SITES = Object.freeze([
     { id: "trendyol", name: "Trendyol", hostname: "trendyol.com" },
+    { id: "hepsiburada", name: "Hepsiburada", hostname: "hepsiburada.com" },
+    { id: "n11", name: "N11", hostname: "n11.com" },
     { id: "akakce", name: "Akakce", hostname: "akakce.com" },
     { id: "sahibinden", name: "Sahibinden", hostname: "sahibinden.com" }
   ]);
   var COMMAND_TOGGLE = "toggle-conversion";
+  var PROJECT_URL = "https://github.com/zolixar/convertili";
+  var PRIVACY_URL = `${PROJECT_URL}/blob/main/PRIVACY.md`;
+  var REPORT_ISSUE_URL = `${PROJECT_URL}/issues/new?template=broken-page.md`;
   var MESSAGES = Object.freeze({
     ensureRates: "rates:ensure",
     refreshRates: "rates:refresh",
     siteStatus: "site:status"
   });
 
+  // src/shared/currencies.js
+  var CODE = /^[A-Z]{3}$/;
+  var KNOWN = (() => {
+    try {
+      return new Set(Intl.supportedValuesOf("currency"));
+    } catch {
+      return null;
+    }
+  })();
+  function isCurrencyCode(value) {
+    return typeof value === "string" && CODE.test(value) && value !== "TRY" && (KNOWN?.has(value) ?? true);
+  }
+  var displayNames = /* @__PURE__ */ new Map();
+  function currencyName(code, locale2) {
+    if (!displayNames.has(locale2)) {
+      try {
+        displayNames.set(locale2, new Intl.DisplayNames([locale2], { type: "currency" }));
+      } catch {
+        displayNames.set(locale2, null);
+      }
+    }
+    try {
+      return displayNames.get(locale2)?.of(code) ?? code;
+    } catch {
+      return code;
+    }
+  }
+  function currencySymbol(code, locale2) {
+    if (CURRENCY_SYMBOLS[code]) return CURRENCY_SYMBOLS[code];
+    try {
+      const symbol = new Intl.NumberFormat(locale2, {
+        style: "currency",
+        currency: code,
+        currencyDisplay: "narrowSymbol"
+      }).formatToParts(0).find((part) => part.type === "currency")?.value;
+      return symbol && symbol !== code ? symbol : "";
+    } catch {
+      return "";
+    }
+  }
+
   // src/shared/dom.js
+  function localizeDocument(root, t2) {
+    for (const node of root.querySelectorAll("[data-i18n]")) {
+      node.textContent = t2(
+        /** @type {HTMLElement} */
+        node.dataset.i18n
+      );
+    }
+    for (const node of root.querySelectorAll("[data-i18n-aria-label]")) {
+      node.setAttribute("aria-label", t2(
+        /** @type {HTMLElement} */
+        node.dataset.i18nAriaLabel
+      ));
+    }
+    for (const node of root.querySelectorAll("[data-i18n-title]")) {
+      node.setAttribute("title", t2(
+        /** @type {HTMLElement} */
+        node.dataset.i18nTitle
+      ));
+    }
+    for (const node of root.querySelectorAll("[data-i18n-placeholder]")) {
+      node.setAttribute("placeholder", t2(
+        /** @type {HTMLElement} */
+        node.dataset.i18nPlaceholder
+      ));
+    }
+  }
   function createElement(document2, tagName, options = {}, children = []) {
     const { className, text, attrs = {} } = options;
     const element = document2.createElement(tagName);
@@ -47,10 +123,19 @@
   var ar_default = {
     "app.title": "Convertili — الإعدادات",
     "app.subtitle": "الليرة التركية، محوّلة.",
+    "manifest.name": "Convertili — محوّل الليرة التركية",
+    "manifest.description": "حوّل أسعار الليرة التركية إلى EUR وUSD وTND على Trendyol وHepsiburada وN11 وAkakce وSahibinden والمتاجر التي تختارها.",
+    "manifest.actionTitle": "إعدادات Convertili",
+    "manifest.toggleCommand": "تشغيل تحويل العملة أو إيقافه",
     "toggle.label": "تفعيل تحويل العملة",
     "currencies.heading": "العملات",
     "currencies.hint": "اختر عملة واحدة على الأقل. تُطبّق التغييرات على علامات التبويب المفتوحة فورًا.",
     "currencies.count": "{count} محددة",
+    "currencies.add": "إضافة",
+    "currencies.addLabel": "إضافة عملات أو إزالتها",
+    "currencies.search": "ابحث عن عملة",
+    "currencies.remove": "إزالة {currency}",
+    "currencies.noMatch": "لا توجد عملة مطابقة.",
     "sites.active": "مفعّل على {site}",
     "sites.paused": "متوقف مؤقتًا · {site}",
     "sites.notActive": "غير مفعّل على هذا الموقع",
@@ -59,6 +144,11 @@
     "sites.converting": "جارٍ التحويل…",
     "sites.convertError": "تعذّر تحويل هذه الصفحة",
     "sites.generic": "هذه الصفحة",
+    "sites.always": "التحويل دائمًا على {site}",
+    "sites.alwaysHint": "يطلب Chrome الإذن مرة واحدة لهذا الموقع فقط.",
+    "sites.heading": "يُحوَّل دائمًا",
+    "sites.count": "{count} مواقع",
+    "sites.remove": "إيقاف التحويل على {site}",
     "rates.heading": "الأسعار",
     "rates.refresh": "تحديث",
     "rates.refreshLabel": "تحديث أسعار الصرف",
@@ -69,6 +159,7 @@
     "rates.unavailable": "أسعار الصرف غير متاحة الآن. جرّب تحديث.",
     "rates.notDownloaded": "لم يتم تنزيل أسعار الصرف بعد.",
     "rates.source": "المصدر: {source}",
+    "rates.checked": "آخر فحص {age}",
     "rates.refreshFailed": "فشل التحديث؛ تُعرض آخر الأسعار الصحيحة",
     "rates.refreshError": "تعذّر تحديث الأسعار",
     "rates.noConnection": "الأسعار غير متاحة. تحقّق من اتصالك.",
@@ -81,23 +172,106 @@
     "display.cards": "بطاقات المنتجات",
     "display.compact": "مضغوط",
     "display.full": "الكل",
+    "fee.heading": "رسوم البطاقة",
+    "fee.hint": "تُضاف إلى كل تحويل",
+    "fee.label": "رسوم البطاقة بالنسبة المئوية",
+    "fee.included": "تشمل رسوم بطاقة {fee}٪",
     "status.enabled": "تم تفعيل التحويل",
     "status.disabled": "تم إيقاف التحويل مؤقتًا",
     "status.keepOne": "أبقِ عملة واحدة محددة على الأقل",
+    "status.maxCurrencies": "اختر حتى {max} عملات",
+    "status.feeSaved": "تم ضبط رسوم البطاقة على {fee}٪",
     "status.saveError": "تعذّر حفظ الإعدادات",
     "status.ratesUpdated": "تم تحديث الأسعار",
     "status.pageConverted": "تم تحويل الصفحة. ستظهر الأسعار عند تحميل أسعار الصرف.",
+    "status.alwaysOn": "سيتم تحويل {site} تلقائيًا",
+    "status.alwaysOff": "لن يتم تحويل {site} تلقائيًا بعد الآن",
+    "status.alwaysDenied": "لم يتم منح الإذن لهذا الموقع",
     "status.initError": "تعذّر على Convertili تحميل إعداداته",
     "shortcut.notSet": "لم يتم تعيين اختصار",
     "shortcut.change": "غيّر هذا الاختصار من chrome://extensions/shortcuts",
-    "currency.EUR": "يورو",
-    "currency.USD": "دولار أمريكي",
-    "currency.TND": "دينار تونسي",
+    "report.label": "الإبلاغ عن مشكلة في هذه الصفحة",
+    "report.copied": "تم نسخ التقرير. الصقه في بلاغ GitHub.",
+    "report.failed": "تعذّر نسخ التقرير",
+    "welcome.title": "مرحبًا بك في Convertili",
+    "welcome.heading": "Convertili جاهز",
+    "welcome.intro": "تعرض أسعار الليرة التركية الآن قيمتها بالعملات التي تختارها، بجوار السعر مباشرةً.",
+    "welcome.exampleName": "مثال: قلاية هوائية، 6 لتر",
+    "welcome.sitesHeading": "أين يعمل",
+    "welcome.pinHeading": "اجعله على بُعد نقرة",
+    "welcome.pinSteps": "انقر على أيقونة قطعة الأحجية في شريط أدوات Chrome، ثم على الدبوس بجوار Convertili.",
+    "welcome.privacy": "لا تتبّع، ولا يغادر أي محتوى من الصفحات متصفحك. الطلب الوحيد الذي يجريه Convertili هو لأسعار الصرف.",
+    "welcome.hero": "أسعار الليرة التركية، بعملتك.",
+    "welcome.nav.how": "كيف يعمل",
+    "welcome.nav.features": "الميزات",
+    "welcome.nav.shops": "المتاجر",
+    "welcome.nav.shortcut": "الاختصار",
+    "welcome.nav.cta": "ثبّت Convertili",
+    "welcome.cta.try": "جرّب المحوّل",
+    "welcome.cta.shortcut": "يشغّل التحويل أو يوقفه",
+    "welcome.launcher.label": "المبلغ بالليرة التركية، أو عملة للتصفية",
+    "welcome.launcher.placeholder": "اكتب مبلغًا، مثل 1.299,90",
+    "welcome.launcher.tab.convert": "تحويل",
+    "welcome.launcher.tab.rates": "الأسعار",
+    "welcome.launcher.tab.shops": "المتاجر",
+    "welcome.launcher.empty": "اكتب مبلغًا بالليرة لتحويله.",
+    "welcome.launcher.noMatch": "لا توجد نتائج تطابق “{query}”.",
+    "welcome.launcher.copy": "نسخ",
+    "welcome.launcher.open": "فتح",
+    "welcome.launcher.navigate": "تنقّل",
+    "welcome.launcher.copied": "تم نسخ {value}",
+    "welcome.launcher.example": "أسعار تجريبية حتى تُحمَّل أسعارك الحقيقية.",
+    "welcome.launcher.auto": "تلقائي",
+    "welcome.launcher.onDemand": "عند الطلب",
+    "welcome.features.heading": "مصمّم لطريقة تسوّقك",
+    "welcome.features.inline.title": "بجوار السعر مباشرةً",
+    "welcome.features.inline.text": "يعرض كل سعر قيمته بعملاتك دون فتح أي شيء.",
+    "welcome.features.copy.title": "انقر للنسخ",
+    "welcome.features.copy.text": "الصق السعر المحوَّل في محادثة أو ملاحظة أو جدول. جرّب ذلك.",
+    "welcome.features.always.title": "أي متجر، والقرار لك",
+    "welcome.features.always.text": "حوّل صفحة واحدة، أو فعّل التحويل دائمًا لتذكّر الموقع.",
+    "welcome.features.theme.title": "الصفحات الفاتحة والداكنة",
+    "welcome.features.theme.text": "تتحول التحويلات إلى ألوان داكنة في المتاجر الداكنة.",
+    "welcome.features.rates.title": "شفاف بشأن حداثة الأسعار",
+    "welcome.features.rates.text": "اعرف متى نشر المزوّد الأسعار، لا متى جُلبت فقط.",
+    "welcome.features.privacy.title": "الخصوصية في التصميم",
+    "welcome.keyboard.heading": "اختصار واحد لكل الألسنة",
+    "welcome.keyboard.intro": "شغّل التحويل أو أوقفه من أي صفحة. جرّب الضغط على المفاتيح.",
+    "welcome.keyboard.fast.title": "سريع",
+    "welcome.keyboard.fast.text": "بلا نقرات ولا نوافذ.",
+    "welcome.keyboard.live.title": "فوري",
+    "welcome.keyboard.live.text": "تتحدّث الألسنة المفتوحة فورًا.",
+    "welcome.keyboard.local.title": "محلي",
+    "welcome.keyboard.local.text": "لا شيء يغادر متصفحك.",
+    "welcome.keyboard.yours.title": "خاص بك",
+    "welcome.keyboard.yours.text": "غيّره من chrome://extensions/shortcuts.",
+    "welcome.shops.intro": "دعم مدمج لأكبر المتاجر التركية، ونقرة واحدة لبقية المتاجر.",
+    "welcome.shops.all": "الكل",
+    "welcome.shops.marketplace": "الأسواق",
+    "welcome.shops.comparison": "مقارنة الأسعار",
+    "welcome.shops.classifieds": "الإعلانات المبوّبة",
+    "welcome.shops.anyShop": "أي متجر",
+    "welcome.shop.trendyol": "بطاقات المنتجات وصفحاتها والسلة والطلبات",
+    "welcome.shop.hepsiburada": "نتائج البحث والقوائم وصفحات المنتجات",
+    "welcome.shop.n11": "البحث والعروض وصفحات المنتجات",
+    "welcome.shop.akakce": "كل عرض تاجر في قائمة الأسعار",
+    "welcome.shop.sahibinden": "الإعلانات ونتائج البحث والمفضلة",
+    "welcome.shop.any.title": "أي متجر آخر",
+    "welcome.shop.any": "حوّل الصفحة مرة واحدة، أو دائمًا على ذلك الموقع",
+    "welcome.footer.product": "المنتج",
+    "welcome.footer.help": "المساعدة",
+    "welcome.footer.source": "الشيفرة المصدرية",
+    "welcome.footer.privacy": "الخصوصية",
+    "welcome.footer.license": "مرخّص بـ MIT · بلا تتبّع",
     "conversion.aria": "الأسعار المحوّلة: {prices}. فعّل للنسخ.",
     "conversion.copied": "✓ تم النسخ",
     "conversion.copyFailed": "تعذّر نسخ الأسعار المحوّلة",
     "conversion.copyAnnounce": "تم النسخ: {prices}",
     "conversion.ratesTitle": "{prices} · الأسعار {age}",
+    "conversion.fee": "شاملة رسوم بطاقة {fee}٪",
+    "context.convert": "تحويل “%s” باستخدام Convertili",
+    "selection.heading": "المبلغ المحدد",
+    "selection.invalid": "حدد مبلغًا بالليرة التركية، مثل 1.234,56 TL.",
     "jsonld.heading": "سعر المنتج",
     "jsonld.copy": "نسخ",
     "jsonld.copied": "✓ تم النسخ",
@@ -109,10 +283,19 @@
   var en_default = {
     "app.title": "Convertili — settings",
     "app.subtitle": "Turkish Lira, converted.",
+    "manifest.name": "Convertili — Turkish Lira Converter",
+    "manifest.description": "Convert Turkish Lira prices to EUR, USD and TND on Trendyol, Hepsiburada, N11, Akakce, Sahibinden and shops you choose.",
+    "manifest.actionTitle": "Convertili settings",
+    "manifest.toggleCommand": "Toggle currency conversion on or off",
     "toggle.label": "Enable currency conversion",
     "currencies.heading": "Currencies",
     "currencies.hint": "Pick at least one. Changes apply to open tabs immediately.",
     "currencies.count": "{count} selected",
+    "currencies.add": "Add",
+    "currencies.addLabel": "Add or remove currencies",
+    "currencies.search": "Search currencies",
+    "currencies.remove": "Remove {currency}",
+    "currencies.noMatch": "No currency matches.",
     "sites.active": "Active on {site}",
     "sites.paused": "Paused · {site}",
     "sites.notActive": "Not active on this site",
@@ -121,6 +304,11 @@
     "sites.converting": "Converting…",
     "sites.convertError": "Could not convert this page",
     "sites.generic": "this page",
+    "sites.always": "Always convert on {site}",
+    "sites.alwaysHint": "Chrome asks once for access to this site only.",
+    "sites.heading": "Always converted",
+    "sites.count": "{count} sites",
+    "sites.remove": "Stop converting {site}",
     "rates.heading": "Rates",
     "rates.refresh": "Refresh",
     "rates.refreshLabel": "Refresh exchange rates",
@@ -131,6 +319,7 @@
     "rates.unavailable": "Rates are unavailable right now. Try Refresh.",
     "rates.notDownloaded": "Rates have not been downloaded yet.",
     "rates.source": "Source: {source}",
+    "rates.checked": "Checked {age}",
     "rates.refreshFailed": "Refresh failed; showing last good rates",
     "rates.refreshError": "Could not refresh rates",
     "rates.noConnection": "Rates unavailable. Check your connection.",
@@ -143,23 +332,106 @@
     "display.cards": "Product cards",
     "display.compact": "Compact",
     "display.full": "All",
+    "fee.heading": "Card fee",
+    "fee.hint": "Added to every conversion",
+    "fee.label": "Card fee in percent",
+    "fee.included": "Includes a {fee}% card fee",
     "status.enabled": "Conversion enabled",
     "status.disabled": "Conversion paused",
     "status.keepOne": "Keep at least one currency selected",
+    "status.maxCurrencies": "Pick up to {max} currencies",
+    "status.feeSaved": "Card fee set to {fee}%",
     "status.saveError": "Could not save settings",
     "status.ratesUpdated": "Rates updated",
     "status.pageConverted": "Page converted. Prices will appear as rates load.",
+    "status.alwaysOn": "{site} will be converted automatically",
+    "status.alwaysOff": "{site} will no longer be converted automatically",
+    "status.alwaysDenied": "Access to this site was not granted",
     "status.initError": "Convertili could not load its settings",
     "shortcut.notSet": "Shortcut not set",
     "shortcut.change": "Change this shortcut at chrome://extensions/shortcuts",
-    "currency.EUR": "Euro",
-    "currency.USD": "US Dollar",
-    "currency.TND": "Tunisian Dinar",
+    "report.label": "Report a problem with this page",
+    "report.copied": "Report copied. Paste it into the GitHub issue.",
+    "report.failed": "Could not copy the report",
+    "welcome.title": "Welcome to Convertili",
+    "welcome.heading": "Convertili is ready",
+    "welcome.intro": "Turkish Lira prices now show their value in the currencies you choose, right next to the price.",
+    "welcome.exampleName": "Example: air fryer, 6 L",
+    "welcome.sitesHeading": "Where it works",
+    "welcome.pinHeading": "Keep it one click away",
+    "welcome.pinSteps": "Click the puzzle icon in Chrome's toolbar, then the pin next to Convertili.",
+    "welcome.privacy": "No tracking, and no page content leaves your browser. The only request Convertili makes is for exchange rates.",
+    "welcome.hero": "Turkish Lira prices, in your currency.",
+    "welcome.nav.how": "How it works",
+    "welcome.nav.features": "Features",
+    "welcome.nav.shops": "Shops",
+    "welcome.nav.shortcut": "Shortcut",
+    "welcome.nav.cta": "Pin Convertili",
+    "welcome.cta.try": "Try the converter",
+    "welcome.cta.shortcut": "turns conversion on or off",
+    "welcome.launcher.label": "Amount in Turkish Lira, or a currency to filter",
+    "welcome.launcher.placeholder": "Type an amount, like 1.299,90",
+    "welcome.launcher.tab.convert": "Convert",
+    "welcome.launcher.tab.rates": "Rates",
+    "welcome.launcher.tab.shops": "Shops",
+    "welcome.launcher.empty": "Type an amount in TL to convert it.",
+    "welcome.launcher.noMatch": "Nothing matches “{query}”.",
+    "welcome.launcher.copy": "Copy",
+    "welcome.launcher.open": "Open",
+    "welcome.launcher.navigate": "Navigate",
+    "welcome.launcher.copied": "Copied {value}",
+    "welcome.launcher.example": "Example rates until your real rates load.",
+    "welcome.launcher.auto": "Automatic",
+    "welcome.launcher.onDemand": "On demand",
+    "welcome.features.heading": "Built for the way you shop",
+    "welcome.features.inline.title": "Right next to the price",
+    "welcome.features.inline.text": "Every price shows its value in your currencies, without opening anything.",
+    "welcome.features.copy.title": "Click to copy",
+    "welcome.features.copy.text": "Paste a converted price into a chat, a note or a spreadsheet. Try it.",
+    "welcome.features.always.title": "Any shop, your call",
+    "welcome.features.always.text": "Convert one page, or tick Always convert to remember the site.",
+    "welcome.features.theme.title": "Light and dark pages",
+    "welcome.features.theme.text": "Conversions switch to dark colours on dark shops.",
+    "welcome.features.rates.title": "Honest about freshness",
+    "welcome.features.rates.text": "See when the provider published the rates, not just when they were fetched.",
+    "welcome.features.privacy.title": "Private by design",
+    "welcome.keyboard.heading": "One shortcut, every tab",
+    "welcome.keyboard.intro": "Turn conversion on or off from any page. Try pressing the keys.",
+    "welcome.keyboard.fast.title": "Fast",
+    "welcome.keyboard.fast.text": "No clicks, no popup.",
+    "welcome.keyboard.live.title": "Live",
+    "welcome.keyboard.live.text": "Open tabs update right away.",
+    "welcome.keyboard.local.title": "Local",
+    "welcome.keyboard.local.text": "Nothing leaves your browser.",
+    "welcome.keyboard.yours.title": "Yours",
+    "welcome.keyboard.yours.text": "Change it at chrome://extensions/shortcuts.",
+    "welcome.shops.intro": "Built-in support for Turkey’s biggest shops, and one click for the rest.",
+    "welcome.shops.all": "All",
+    "welcome.shops.marketplace": "Marketplaces",
+    "welcome.shops.comparison": "Price comparison",
+    "welcome.shops.classifieds": "Classifieds",
+    "welcome.shops.anyShop": "Any shop",
+    "welcome.shop.trendyol": "Product cards, product pages, basket and orders",
+    "welcome.shop.hepsiburada": "Search results, listings and product pages",
+    "welcome.shop.n11": "Search, deals and product pages",
+    "welcome.shop.akakce": "Every merchant offer in a price list",
+    "welcome.shop.sahibinden": "Listings, search results and favourites",
+    "welcome.shop.any.title": "Any other shop",
+    "welcome.shop.any": "Convert this page once, or always on that site",
+    "welcome.footer.product": "Product",
+    "welcome.footer.help": "Help",
+    "welcome.footer.source": "Source code",
+    "welcome.footer.privacy": "Privacy",
+    "welcome.footer.license": "MIT licensed · No tracking",
     "conversion.aria": "Converted prices: {prices}. Activate to copy.",
     "conversion.copied": "✓ Copied",
     "conversion.copyFailed": "Could not copy converted prices",
     "conversion.copyAnnounce": "Copied {prices}",
     "conversion.ratesTitle": "{prices} · rates {age}",
+    "conversion.fee": "incl. {fee}% card fee",
+    "context.convert": "Convert “%s” with Convertili",
+    "selection.heading": "Selected amount",
+    "selection.invalid": "Select an amount in Turkish Lira, like 1.234,56 TL.",
     "jsonld.heading": "Product price",
     "jsonld.copy": "Copy",
     "jsonld.copied": "✓ Copied",
@@ -171,10 +443,19 @@
   var fr_default = {
     "app.title": "Convertili — paramètres",
     "app.subtitle": "La livre turque, convertie.",
+    "manifest.name": "Convertili — Convertisseur de livre turque",
+    "manifest.description": "Convertit les prix en livres turques en EUR, USD et TND sur Trendyol, Hepsiburada, N11, Akakce, Sahibinden et vos boutiques.",
+    "manifest.actionTitle": "Paramètres de Convertili",
+    "manifest.toggleCommand": "Activer ou désactiver la conversion de devise",
     "toggle.label": "Activer la conversion de devise",
     "currencies.heading": "Devises",
     "currencies.hint": "Choisissez-en au moins une. Les modifications s’appliquent immédiatement aux onglets ouverts.",
     "currencies.count": "{count} sélectionnée(s)",
+    "currencies.add": "Ajouter",
+    "currencies.addLabel": "Ajouter ou retirer des devises",
+    "currencies.search": "Rechercher une devise",
+    "currencies.remove": "Retirer {currency}",
+    "currencies.noMatch": "Aucune devise ne correspond.",
     "sites.active": "Actif sur {site}",
     "sites.paused": "En pause · {site}",
     "sites.notActive": "Inactif sur ce site",
@@ -183,6 +464,11 @@
     "sites.converting": "Conversion…",
     "sites.convertError": "Impossible de convertir cette page",
     "sites.generic": "cette page",
+    "sites.always": "Toujours convertir sur {site}",
+    "sites.alwaysHint": "Chrome demande une seule fois l’accès à ce site uniquement.",
+    "sites.heading": "Toujours convertis",
+    "sites.count": "{count} sites",
+    "sites.remove": "Ne plus convertir {site}",
     "rates.heading": "Taux",
     "rates.refresh": "Actualiser",
     "rates.refreshLabel": "Actualiser les taux de change",
@@ -193,6 +479,7 @@
     "rates.unavailable": "Les taux sont indisponibles pour le moment. Essayez Actualiser.",
     "rates.notDownloaded": "Les taux n’ont pas encore été téléchargés.",
     "rates.source": "Source : {source}",
+    "rates.checked": "Vérifié {age}",
     "rates.refreshFailed": "Échec de l’actualisation ; affichage des derniers taux valides",
     "rates.refreshError": "Impossible d’actualiser les taux",
     "rates.noConnection": "Taux indisponibles. Vérifiez votre connexion.",
@@ -205,23 +492,106 @@
     "display.cards": "Cartes produit",
     "display.compact": "Compact",
     "display.full": "Toutes",
+    "fee.heading": "Frais de carte",
+    "fee.hint": "Ajoutés à chaque conversion",
+    "fee.label": "Frais de carte en pourcentage",
+    "fee.included": "Inclut {fee} % de frais de carte",
     "status.enabled": "Conversion activée",
     "status.disabled": "Conversion en pause",
     "status.keepOne": "Gardez au moins une devise sélectionnée",
+    "status.maxCurrencies": "Choisissez jusqu’à {max} devises",
+    "status.feeSaved": "Frais de carte réglés sur {fee} %",
     "status.saveError": "Impossible d’enregistrer les paramètres",
     "status.ratesUpdated": "Taux mis à jour",
     "status.pageConverted": "Page convertie. Les prix apparaîtront dès que les taux seront chargés.",
+    "status.alwaysOn": "{site} sera converti automatiquement",
+    "status.alwaysOff": "{site} ne sera plus converti automatiquement",
+    "status.alwaysDenied": "L’accès à ce site n’a pas été accordé",
     "status.initError": "Convertili n’a pas pu charger ses paramètres",
     "shortcut.notSet": "Raccourci non défini",
     "shortcut.change": "Modifiez ce raccourci sur chrome://extensions/shortcuts",
-    "currency.EUR": "Euro",
-    "currency.USD": "Dollar américain",
-    "currency.TND": "Dinar tunisien",
+    "report.label": "Signaler un problème sur cette page",
+    "report.copied": "Rapport copié. Collez-le dans le ticket GitHub.",
+    "report.failed": "Impossible de copier le rapport",
+    "welcome.title": "Bienvenue dans Convertili",
+    "welcome.heading": "Convertili est prêt",
+    "welcome.intro": "Les prix en livres turques affichent désormais leur valeur dans les devises de votre choix, juste à côté du prix.",
+    "welcome.exampleName": "Exemple : friteuse sans huile, 6 L",
+    "welcome.sitesHeading": "Où cela fonctionne",
+    "welcome.pinHeading": "Gardez-le à portée de clic",
+    "welcome.pinSteps": "Cliquez sur l’icône de puzzle dans la barre d’outils de Chrome, puis sur l’épingle à côté de Convertili.",
+    "welcome.privacy": "Aucun suivi, et aucun contenu de page ne quitte votre navigateur. La seule requête de Convertili concerne les taux de change.",
+    "welcome.hero": "Les prix en livres turques, dans votre devise.",
+    "welcome.nav.how": "Fonctionnement",
+    "welcome.nav.features": "Fonctionnalités",
+    "welcome.nav.shops": "Boutiques",
+    "welcome.nav.shortcut": "Raccourci",
+    "welcome.nav.cta": "Épingler Convertili",
+    "welcome.cta.try": "Essayer le convertisseur",
+    "welcome.cta.shortcut": "active ou désactive la conversion",
+    "welcome.launcher.label": "Montant en livres turques, ou une devise à filtrer",
+    "welcome.launcher.placeholder": "Saisissez un montant, ex. 1.299,90",
+    "welcome.launcher.tab.convert": "Convertir",
+    "welcome.launcher.tab.rates": "Taux",
+    "welcome.launcher.tab.shops": "Boutiques",
+    "welcome.launcher.empty": "Saisissez un montant en TL pour le convertir.",
+    "welcome.launcher.noMatch": "Aucun résultat pour « {query} ».",
+    "welcome.launcher.copy": "Copier",
+    "welcome.launcher.open": "Ouvrir",
+    "welcome.launcher.navigate": "Naviguer",
+    "welcome.launcher.copied": "{value} copié",
+    "welcome.launcher.example": "Taux d’exemple en attendant vos vrais taux.",
+    "welcome.launcher.auto": "Automatique",
+    "welcome.launcher.onDemand": "À la demande",
+    "welcome.features.heading": "Pensé pour votre façon d’acheter",
+    "welcome.features.inline.title": "Juste à côté du prix",
+    "welcome.features.inline.text": "Chaque prix affiche sa valeur dans vos devises, sans rien ouvrir.",
+    "welcome.features.copy.title": "Cliquer pour copier",
+    "welcome.features.copy.text": "Collez un prix converti dans une discussion, une note ou un tableur. Essayez.",
+    "welcome.features.always.title": "N’importe quelle boutique, à vous de choisir",
+    "welcome.features.always.text": "Convertissez une page, ou cochez Toujours convertir pour retenir le site.",
+    "welcome.features.theme.title": "Pages claires et sombres",
+    "welcome.features.theme.text": "Les conversions passent en couleurs sombres sur les boutiques sombres.",
+    "welcome.features.rates.title": "Transparent sur la fraîcheur",
+    "welcome.features.rates.text": "Voyez quand le fournisseur a publié les taux, pas seulement quand ils ont été récupérés.",
+    "welcome.features.privacy.title": "Respect de la vie privée",
+    "welcome.keyboard.heading": "Un raccourci, tous les onglets",
+    "welcome.keyboard.intro": "Activez ou désactivez la conversion depuis n’importe quelle page. Essayez d’appuyer sur les touches.",
+    "welcome.keyboard.fast.title": "Rapide",
+    "welcome.keyboard.fast.text": "Sans clic, sans fenêtre.",
+    "welcome.keyboard.live.title": "Instantané",
+    "welcome.keyboard.live.text": "Les onglets ouverts se mettent à jour aussitôt.",
+    "welcome.keyboard.local.title": "Local",
+    "welcome.keyboard.local.text": "Rien ne quitte votre navigateur.",
+    "welcome.keyboard.yours.title": "Personnalisable",
+    "welcome.keyboard.yours.text": "Modifiez-le dans chrome://extensions/shortcuts.",
+    "welcome.shops.intro": "Prise en charge intégrée des plus grandes boutiques turques, et un clic pour les autres.",
+    "welcome.shops.all": "Toutes",
+    "welcome.shops.marketplace": "Places de marché",
+    "welcome.shops.comparison": "Comparateurs",
+    "welcome.shops.classifieds": "Petites annonces",
+    "welcome.shops.anyShop": "Toute boutique",
+    "welcome.shop.trendyol": "Fiches produits, pages produit, panier et commandes",
+    "welcome.shop.hepsiburada": "Résultats de recherche, listes et pages produit",
+    "welcome.shop.n11": "Recherche, bons plans et pages produit",
+    "welcome.shop.akakce": "Chaque offre marchande d’une liste de prix",
+    "welcome.shop.sahibinden": "Annonces, résultats de recherche et favoris",
+    "welcome.shop.any.title": "Toute autre boutique",
+    "welcome.shop.any": "Convertir cette page une fois, ou toujours sur ce site",
+    "welcome.footer.product": "Produit",
+    "welcome.footer.help": "Aide",
+    "welcome.footer.source": "Code source",
+    "welcome.footer.privacy": "Confidentialité",
+    "welcome.footer.license": "Licence MIT · Aucun suivi",
     "conversion.aria": "Prix convertis : {prices}. Activez pour copier.",
     "conversion.copied": "✓ Copié",
     "conversion.copyFailed": "Impossible de copier les prix convertis",
     "conversion.copyAnnounce": "Copié : {prices}",
     "conversion.ratesTitle": "{prices} · taux {age}",
+    "conversion.fee": "frais de carte de {fee} % inclus",
+    "context.convert": "Convertir « %s » avec Convertili",
+    "selection.heading": "Montant sélectionné",
+    "selection.invalid": "Sélectionnez un montant en livres turques, comme 1.234,56 TL.",
     "jsonld.heading": "Prix du produit",
     "jsonld.copy": "Copier",
     "jsonld.copied": "✓ Copié",
@@ -233,10 +603,19 @@
   var tr_default = {
     "app.title": "Convertili — ayarlar",
     "app.subtitle": "Türk lirası, dönüştürüldü.",
+    "manifest.name": "Convertili — Türk Lirası Çevirici",
+    "manifest.description": "Trendyol, Hepsiburada, N11, Akakçe, Sahibinden ve seçtiğiniz mağazalarda TL fiyatlarını EUR, USD ve TND'ye çevirin.",
+    "manifest.actionTitle": "Convertili ayarları",
+    "manifest.toggleCommand": "Para birimi dönüşümünü aç veya kapat",
     "toggle.label": "Para birimi dönüşümünü etkinleştir",
     "currencies.heading": "Para birimleri",
     "currencies.hint": "En az bir tane seçin. Değişiklikler açık sekmelere hemen uygulanır.",
     "currencies.count": "{count} seçili",
+    "currencies.add": "Ekle",
+    "currencies.addLabel": "Para birimi ekle veya kaldır",
+    "currencies.search": "Para birimi ara",
+    "currencies.remove": "{currency} kaldır",
+    "currencies.noMatch": "Eşleşen para birimi yok.",
     "sites.active": "{site} üzerinde etkin",
     "sites.paused": "Duraklatıldı · {site}",
     "sites.notActive": "Bu sitede etkin değil",
@@ -245,6 +624,11 @@
     "sites.converting": "Dönüştürülüyor…",
     "sites.convertError": "Bu sayfa dönüştürülemedi",
     "sites.generic": "Bu sayfa",
+    "sites.always": "{site} sitesinde her zaman çevir",
+    "sites.alwaysHint": "Chrome yalnızca bu site için bir kez izin ister.",
+    "sites.heading": "Her zaman çevrilenler",
+    "sites.count": "{count} site",
+    "sites.remove": "{site} için çevirmeyi durdur",
     "rates.heading": "Kurlar",
     "rates.refresh": "Yenile",
     "rates.refreshLabel": "Döviz kurlarını yenile",
@@ -255,6 +639,7 @@
     "rates.unavailable": "Kurlar şu anda kullanılamıyor. Yenile’yi deneyin.",
     "rates.notDownloaded": "Kurlar henüz indirilmedi.",
     "rates.source": "Kaynak: {source}",
+    "rates.checked": "Kontrol edildi: {age}",
     "rates.refreshFailed": "Yenileme başarısız; son geçerli kurlar gösteriliyor",
     "rates.refreshError": "Kurlar yenilenemedi",
     "rates.noConnection": "Kurlar kullanılamıyor. Bağlantınızı kontrol edin.",
@@ -267,23 +652,106 @@
     "display.cards": "Ürün kartları",
     "display.compact": "Kompakt",
     "display.full": "Tümü",
+    "fee.heading": "Kart ücreti",
+    "fee.hint": "Her dönüşüme eklenir",
+    "fee.label": "Yüzde olarak kart ücreti",
+    "fee.included": "%{fee} kart ücreti dahildir",
     "status.enabled": "Dönüşüm etkinleştirildi",
     "status.disabled": "Dönüşüm duraklatıldı",
     "status.keepOne": "En az bir para birimi seçili tutun",
+    "status.maxCurrencies": "En fazla {max} para birimi seçin",
+    "status.feeSaved": "Kart ücreti %{fee} olarak ayarlandı",
     "status.saveError": "Ayarlar kaydedilemedi",
     "status.ratesUpdated": "Kurlar güncellendi",
     "status.pageConverted": "Sayfa dönüştürüldü. Fiyatlar kurlar yüklendikçe görünecek.",
+    "status.alwaysOn": "{site} artık otomatik çevrilecek",
+    "status.alwaysOff": "{site} artık otomatik çevrilmeyecek",
+    "status.alwaysDenied": "Bu site için izin verilmedi",
     "status.initError": "Convertili ayarlarını yükleyemedi",
     "shortcut.notSet": "Kısayol atanmadı",
     "shortcut.change": "Bu kısayolu chrome://extensions/shortcuts adresinden değiştirin",
-    "currency.EUR": "Euro",
-    "currency.USD": "ABD Doları",
-    "currency.TND": "Tunus Dinarı",
+    "report.label": "Bu sayfadaki bir sorunu bildir",
+    "report.copied": "Rapor kopyalandı. GitHub sorununa yapıştırın.",
+    "report.failed": "Rapor kopyalanamadı",
+    "welcome.title": "Convertili'ye hoş geldiniz",
+    "welcome.heading": "Convertili hazır",
+    "welcome.intro": "Türk lirası fiyatlarının seçtiğiniz para birimlerindeki karşılığı artık fiyatın hemen yanında görünür.",
+    "welcome.exampleName": "Örnek: airfryer, 6 L",
+    "welcome.sitesHeading": "Nerede çalışır",
+    "welcome.pinHeading": "Bir tık uzağınızda tutun",
+    "welcome.pinSteps": "Chrome araç çubuğundaki yapboz simgesine, ardından Convertili'nin yanındaki raptiyeye tıklayın.",
+    "welcome.privacy": "İzleme yok ve hiçbir sayfa içeriği tarayıcınızdan çıkmaz. Convertili'nin yaptığı tek istek döviz kurları içindir.",
+    "welcome.hero": "Türk lirası fiyatları, kendi para biriminizde.",
+    "welcome.nav.how": "Nasıl çalışır",
+    "welcome.nav.features": "Özellikler",
+    "welcome.nav.shops": "Mağazalar",
+    "welcome.nav.shortcut": "Kısayol",
+    "welcome.nav.cta": "Convertili'yi sabitle",
+    "welcome.cta.try": "Çeviriciyi deneyin",
+    "welcome.cta.shortcut": "dönüşümü açar veya kapatır",
+    "welcome.launcher.label": "Türk lirası tutarı veya filtrelenecek para birimi",
+    "welcome.launcher.placeholder": "Bir tutar yazın, ör. 1.299,90",
+    "welcome.launcher.tab.convert": "Çevir",
+    "welcome.launcher.tab.rates": "Kurlar",
+    "welcome.launcher.tab.shops": "Mağazalar",
+    "welcome.launcher.empty": "Çevirmek için TL cinsinden bir tutar yazın.",
+    "welcome.launcher.noMatch": "“{query}” ile eşleşen sonuç yok.",
+    "welcome.launcher.copy": "Kopyala",
+    "welcome.launcher.open": "Aç",
+    "welcome.launcher.navigate": "Gezin",
+    "welcome.launcher.copied": "{value} kopyalandı",
+    "welcome.launcher.example": "Gerçek kurlar yüklenene kadar örnek kurlar.",
+    "welcome.launcher.auto": "Otomatik",
+    "welcome.launcher.onDemand": "İsteğe bağlı",
+    "welcome.features.heading": "Alışveriş şeklinize göre tasarlandı",
+    "welcome.features.inline.title": "Fiyatın hemen yanında",
+    "welcome.features.inline.text": "Her fiyat, hiçbir şey açmadan seçtiğiniz para birimlerindeki karşılığını gösterir.",
+    "welcome.features.copy.title": "Kopyalamak için tıklayın",
+    "welcome.features.copy.text": "Çevrilmiş fiyatı bir sohbete, nota veya tabloya yapıştırın. Deneyin.",
+    "welcome.features.always.title": "Her mağaza, sizin seçiminiz",
+    "welcome.features.always.text": "Tek bir sayfayı çevirin veya siteyi hatırlamak için her zaman çevirmeyi işaretleyin.",
+    "welcome.features.theme.title": "Açık ve koyu sayfalar",
+    "welcome.features.theme.text": "Dönüşümler koyu mağazalarda koyu renklere geçer.",
+    "welcome.features.rates.title": "Güncelliği konusunda dürüst",
+    "welcome.features.rates.text": "Kurların ne zaman alındığını değil, sağlayıcının ne zaman yayımladığını görün.",
+    "welcome.features.privacy.title": "Tasarımı gereği gizli",
+    "welcome.keyboard.heading": "Tek kısayol, tüm sekmeler",
+    "welcome.keyboard.intro": "Dönüşümü herhangi bir sayfadan açıp kapatın. Tuşlara basmayı deneyin.",
+    "welcome.keyboard.fast.title": "Hızlı",
+    "welcome.keyboard.fast.text": "Tıklama yok, açılır pencere yok.",
+    "welcome.keyboard.live.title": "Anında",
+    "welcome.keyboard.live.text": "Açık sekmeler hemen güncellenir.",
+    "welcome.keyboard.local.title": "Yerel",
+    "welcome.keyboard.local.text": "Hiçbir şey tarayıcınızdan çıkmaz.",
+    "welcome.keyboard.yours.title": "Sizin",
+    "welcome.keyboard.yours.text": "chrome://extensions/shortcuts adresinden değiştirin.",
+    "welcome.shops.intro": "Türkiye'nin en büyük mağazaları için yerleşik destek, diğerleri için tek tık.",
+    "welcome.shops.all": "Tümü",
+    "welcome.shops.marketplace": "Pazaryerleri",
+    "welcome.shops.comparison": "Fiyat karşılaştırma",
+    "welcome.shops.classifieds": "İlanlar",
+    "welcome.shops.anyShop": "Her mağaza",
+    "welcome.shop.trendyol": "Ürün kartları, ürün sayfaları, sepet ve siparişler",
+    "welcome.shop.hepsiburada": "Arama sonuçları, listeler ve ürün sayfaları",
+    "welcome.shop.n11": "Arama, fırsatlar ve ürün sayfaları",
+    "welcome.shop.akakce": "Fiyat listesindeki her satıcı teklifi",
+    "welcome.shop.sahibinden": "İlanlar, arama sonuçları ve favoriler",
+    "welcome.shop.any.title": "Diğer mağazalar",
+    "welcome.shop.any": "Sayfayı bir kez veya o sitede her zaman çevirin",
+    "welcome.footer.product": "Ürün",
+    "welcome.footer.help": "Yardım",
+    "welcome.footer.source": "Kaynak kod",
+    "welcome.footer.privacy": "Gizlilik",
+    "welcome.footer.license": "MIT lisanslı · İzleme yok",
     "conversion.aria": "Dönüştürülen fiyatlar: {prices}. Kopyalamak için etkinleştirin.",
     "conversion.copied": "✓ Kopyalandı",
     "conversion.copyFailed": "Dönüştürülen fiyatlar kopyalanamadı",
     "conversion.copyAnnounce": "Kopyalandı: {prices}",
     "conversion.ratesTitle": "{prices} · kurlar {age}",
+    "conversion.fee": "%{fee} kart ücreti dahil",
+    "context.convert": "“%s” tutarını Convertili ile çevir",
+    "selection.heading": "Seçilen tutar",
+    "selection.invalid": "1.234,56 TL gibi bir Türk lirası tutarı seçin.",
     "jsonld.heading": "Ürün fiyatı",
     "jsonld.copy": "Kopyala",
     "jsonld.copied": "✓ Kopyalandı",
@@ -297,7 +765,10 @@
   var DEFAULT_LOCALE = "en";
   function resolveLocale(input) {
     const code = String(input ?? "").toLowerCase().split(/[-_]/)[0];
-    return Object.hasOwn(DICTIONARIES, code) ? code : DEFAULT_LOCALE;
+    return (
+      /** @type {'en'|'tr'|'fr'|'ar'} */
+      Object.hasOwn(DICTIONARIES, code) ? code : DEFAULT_LOCALE
+    );
   }
   function detectLocale() {
     try {
@@ -393,15 +864,56 @@
   }
 
   // src/shared/rates.js
+  var RATE_STORAGE_KEYS = Object.freeze([
+    STORAGE_KEYS.rates,
+    STORAGE_KEYS.ratesUpdatedAt,
+    STORAGE_KEYS.ratesProviderUpdatedAt,
+    STORAGE_KEYS.ratesSource
+  ]);
+  function finiteOrUndefined(value) {
+    return typeof value === "number" && Number.isFinite(value) ? value : void 0;
+  }
+  function ratesFromStorage(raw = {}) {
+    const rates = raw[STORAGE_KEYS.rates];
+    const source = raw[STORAGE_KEYS.ratesSource];
+    return {
+      rates: rates && typeof rates === "object" ? (
+        /** @type {Record<string, number>} */
+        rates
+      ) : {},
+      updatedAt: finiteOrUndefined(raw[STORAGE_KEYS.ratesUpdatedAt]),
+      providerUpdatedAt: finiteOrUndefined(raw[STORAGE_KEYS.ratesProviderUpdatedAt]),
+      source: typeof source === "string" ? source : ""
+    };
+  }
+  function applyRateChanges(current, changes) {
+    if (!RATE_STORAGE_KEYS.some((key) => key in changes)) return null;
+    const raw = {
+      [STORAGE_KEYS.rates]: current.rates,
+      [STORAGE_KEYS.ratesUpdatedAt]: current.updatedAt,
+      [STORAGE_KEYS.ratesProviderUpdatedAt]: current.providerUpdatedAt,
+      [STORAGE_KEYS.ratesSource]: current.source
+    };
+    for (const key of RATE_STORAGE_KEYS) {
+      if (key in changes) raw[key] = changes[key].newValue;
+    }
+    return ratesFromStorage(raw);
+  }
+  function ratesPublishedAt(snapshot) {
+    return snapshot.providerUpdatedAt ?? snapshot.updatedAt;
+  }
+  function hasRates(snapshot) {
+    return Object.keys(snapshot.rates).length > 0;
+  }
   function tryPerUnit(rates, code) {
-    if (!CURRENCY_CODES.includes(code)) return null;
+    if (!isCurrencyCode(code)) return null;
     const rate = rates?.[code];
     return typeof rate === "number" && Number.isFinite(rate) && rate > 0 ? rate : null;
   }
-  function convertAmount(amount, rates, code) {
+  function convertAmount(amount, rates, code, feePercent = 0) {
     const rate = tryPerUnit(rates, code);
     if (rate === null || !Number.isFinite(amount)) return null;
-    return amount / rate;
+    return amount / rate * (1 + (feePercent > 0 ? feePercent : 0) / 100);
   }
   function crossRate(rates, from, to) {
     const fromRate = tryPerUnit(rates, from);
@@ -409,8 +921,8 @@
     if (fromRate === null || toRate === null) return null;
     return fromRate / toRate;
   }
-  function isStale(updatedAt, now = Date.now()) {
-    return !Number.isFinite(updatedAt) || now - Number(updatedAt) > RATE_STALE_MS;
+  function isStale(timestamp, now = Date.now(), maxAge = RATE_STALE_MS) {
+    return !Number.isFinite(timestamp) || now - Number(timestamp) > maxAge;
   }
   function formatMoney(value, locale2 = "en-US") {
     if (typeof value !== "number" || !Number.isFinite(value)) return "—";
@@ -419,13 +931,16 @@
       maximumFractionDigits: 2
     }).format(value);
   }
-  function buildConversions(amount, rates, codes, locale2) {
+  function buildConversions(amount, rates, codes, locale2, feePercent = 0) {
     const conversions = [];
     for (const code of codes) {
-      const value = convertAmount(amount, rates, code);
+      const value = convertAmount(amount, rates, code, feePercent);
       if (value !== null) conversions.push({ code, value, formatted: formatMoney(value, locale2) });
     }
     return conversions;
+  }
+  function formatFee(feePercent, locale2 = "en-US") {
+    return new Intl.NumberFormat(locale2, { maximumFractionDigits: 1 }).format(feePercent);
   }
   function formatAge(timestamp, now = Date.now(), locale2 = "en-US", style = "long") {
     if (!Number.isFinite(timestamp)) return "unknown";
@@ -441,17 +956,25 @@
   }
 
   // src/shared/settings.js
-  function isValidCurrency(value) {
-    return typeof value === "string" && CURRENCY_CODES.includes(value);
+  function normalizeFeePercent(value) {
+    const number = typeof value === "string" ? Number(value.replace(",", ".")) : Number(value);
+    if (!Number.isFinite(number) || number <= 0) return 0;
+    return Math.round(Math.min(number, MAX_FEE_PERCENT) * 10) / 10;
   }
   function settingsFromStorage(raw = {}) {
-    const requested = Array.isArray(raw[STORAGE_KEYS.currencies]) ? raw[STORAGE_KEYS.currencies].filter(isValidCurrency) : [];
-    const currencies = [...new Set(requested)];
-    const displayMode = DISPLAY_MODES.includes(raw[STORAGE_KEYS.displayMode]) ? raw[STORAGE_KEYS.displayMode] : DEFAULT_DISPLAY_MODE;
+    const storedCurrencies = raw[STORAGE_KEYS.currencies];
+    const requested = Array.isArray(storedCurrencies) ? storedCurrencies.filter(isCurrencyCode) : [];
+    const currencies = [...new Set(requested)].slice(0, MAX_CURRENCIES);
+    const storedMode = raw[STORAGE_KEYS.displayMode];
+    const displayMode = (
+      /** @type {DisplayMode} */
+      typeof storedMode === "string" && DISPLAY_MODES.includes(storedMode) ? storedMode : DEFAULT_DISPLAY_MODE
+    );
     return {
       enabled: raw[STORAGE_KEYS.enabled] !== false,
       currencies: currencies.length > 0 ? currencies : [...DEFAULT_CURRENCIES],
-      displayMode
+      displayMode,
+      feePercent: normalizeFeePercent(raw[STORAGE_KEYS.feePercent])
     };
   }
   function settingsToStorage(settings) {
@@ -459,10 +982,16 @@
       [STORAGE_KEYS.enabled]: settings.enabled !== false,
       [STORAGE_KEYS.currencies]: [...settings.currencies],
       [STORAGE_KEYS.displayMode]: settings.displayMode ?? DEFAULT_DISPLAY_MODE,
+      [STORAGE_KEYS.feePercent]: normalizeFeePercent(settings.feePercent),
       [STORAGE_KEYS.settingsVersion]: SETTINGS_VERSION
     };
   }
-  var SETTING_KEYS = [STORAGE_KEYS.enabled, STORAGE_KEYS.currencies, STORAGE_KEYS.displayMode];
+  var SETTING_KEYS = [
+    STORAGE_KEYS.enabled,
+    STORAGE_KEYS.currencies,
+    STORAGE_KEYS.displayMode,
+    STORAGE_KEYS.feePercent
+  ];
   function applySettingsChanges(current, changes) {
     if (!SETTING_KEYS.some((key) => key in changes)) return null;
     const raw = settingsToStorage(current);
@@ -483,56 +1012,274 @@
   function siteName(siteId) {
     return SITES.find((site) => site.id === siteId)?.name ?? siteId;
   }
+  function originPattern(url) {
+    try {
+      const { protocol, hostname } = new URL(url ?? "");
+      return /^https?:$/.test(protocol) && hostname ? `${protocol}//${hostname}/*` : null;
+    } catch {
+      return null;
+    }
+  }
+  function rememberedOrigins(granted, manifest) {
+    const required = /* @__PURE__ */ new Set([
+      ...manifest.host_permissions ?? [],
+      ...(manifest.content_scripts ?? []).flatMap((script) => script.matches ?? [])
+    ]);
+    return granted.filter((origin) => !required.has(origin));
+  }
+  function patternLabel(pattern) {
+    const match = /^https?:\/\/([^/*]+)\/\*$/.exec(pattern);
+    return match ? match[1] : pattern;
+  }
+
+  // src/popup/currency-picker.js
+  function createCurrencyPicker({
+    document: document2,
+    chips,
+    toggle,
+    picker,
+    search,
+    options,
+    noMatch,
+    count,
+    t: t2,
+    locale: locale2,
+    onChange,
+    notify
+  }) {
+    const el2 = (tag, opts, children) => createElement(document2, tag, opts, children);
+    let selected = [];
+    let available = [];
+    toggle.addEventListener("click", () => {
+      const open = picker.hidden;
+      picker.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      if (open) search.focus();
+    });
+    search.addEventListener("input", filter);
+    search.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      picker.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.focus();
+    });
+    function change(code, add) {
+      if (add && !selected.includes(code)) {
+        if (selected.length >= MAX_CURRENCIES) {
+          notify(t2("status.maxCurrencies", { max: MAX_CURRENCIES }), "warning");
+          return false;
+        }
+        selected = [...selected, code];
+      } else if (!add && selected.includes(code)) {
+        if (selected.length === 1) {
+          notify(t2("status.keepOne"), "warning");
+          return false;
+        }
+        selected = selected.filter((item) => item !== code);
+      } else {
+        return false;
+      }
+      renderChips();
+      onChange([...selected]);
+      return true;
+    }
+    function renderChips() {
+      count.textContent = t2("currencies.count", { count: selected.length });
+      chips.replaceChildren(...selected.map((code) => {
+        const name = currencyName(code, locale2);
+        const remove = el2("button", {
+          className: "chip__remove",
+          text: "×",
+          attrs: { type: "button", "aria-label": t2("currencies.remove", { currency: name }), title: name }
+        });
+        remove.addEventListener("click", () => {
+          if (change(code, false)) syncChecks();
+        });
+        return el2("span", { className: "chip chip--selected", attrs: { "data-code": code, title: name } }, [
+          el2("span", { className: "chip__symbol", text: currencySymbol(code, locale2), attrs: { "aria-hidden": "true" } }),
+          el2("span", { text: code }),
+          remove
+        ]);
+      }));
+    }
+    function renderOptions() {
+      const byName = (a, b) => currencyName(a, locale2).localeCompare(currencyName(b, locale2), locale2);
+      const rest = available.filter((code) => !selected.includes(code)).sort(byName);
+      options.replaceChildren(...[...selected, ...rest].map((code) => {
+        const name = currencyName(code, locale2);
+        const input = el2("input", {
+          className: "visually-hidden",
+          attrs: { type: "checkbox", name: "convertili-currency", value: code }
+        });
+        input.checked = selected.includes(code);
+        input.addEventListener("change", () => {
+          if (!change(code, input.checked)) input.checked = !input.checked;
+        });
+        return el2("label", {
+          className: "picker__option",
+          attrs: { "data-search": `${code} ${name}`.toLowerCase() }
+        }, [
+          input,
+          el2("span", { className: "picker__symbol", text: currencySymbol(code, locale2), attrs: { "aria-hidden": "true" } }),
+          el2("span", { className: "picker__name truncate", text: name }),
+          el2("span", { className: "picker__code", text: code })
+        ]);
+      }));
+      filter();
+    }
+    function syncChecks() {
+      for (const input of options.querySelectorAll("input")) {
+        input.checked = selected.includes(
+          /** @type {HTMLInputElement} */
+          input.value
+        );
+      }
+    }
+    function filter() {
+      const query = search.value.trim().toLowerCase();
+      let shown = 0;
+      for (
+        const option of
+        /** @type {NodeListOf<HTMLElement>} */
+        options.querySelectorAll(".picker__option")
+      ) {
+        const match = !query || option.dataset.search.includes(query);
+        option.hidden = !match;
+        if (match) shown += 1;
+      }
+      noMatch.hidden = shown > 0;
+    }
+    return {
+      /** @param {string[]} codes */
+      setSelected(codes) {
+        selected = [...codes];
+        renderChips();
+        renderOptions();
+      },
+      /** @param {string[]} codes currencies with a usable rate */
+      setAvailable(codes) {
+        const next = [...new Set(codes)].filter(isCurrencyCode);
+        if (next.length === available.length && next.every((code, i) => code === available[i])) return;
+        available = next;
+        renderOptions();
+      }
+    };
+  }
+
+  // src/popup/report.js
+  function pageForReport(url) {
+    try {
+      const { protocol, origin, pathname } = new URL(url ?? "");
+      return /^https?:$/.test(protocol) ? `${origin}${pathname}` : `${protocol} page`;
+    } catch {
+      return "unknown";
+    }
+  }
+  function isoOrUnknown(timestamp) {
+    return Number.isFinite(timestamp) ? new Date(timestamp).toISOString().replace(/\.\d+Z$/, "Z") : "unknown";
+  }
+  function buildReport({ version, url, status, settings, rates, browser, locale: locale2 }) {
+    const count = (value) => Number.isFinite(value) ? String(value) : "n/a";
+    return [
+      `Convertili ${version} page report`,
+      `Page: ${pageForReport(url)}`,
+      `Site: ${status?.site ?? "not running"}`,
+      `Conversion: ${settings.enabled ? "on" : "off"} · ${settings.currencies.join(", ")} · ${settings.displayMode} cards`,
+      `Price elements matched: ${count(status?.candidates)}`,
+      `Conversions shown: ${count(status?.conversions)}`,
+      `Product panel: ${status ? status.fallbackPanel ? "shown" : "not shown" : "n/a"}`,
+      `Rates: published ${isoOrUnknown(rates.providerUpdatedAt)}, checked ${isoOrUnknown(rates.updatedAt)}, ${rates.source || "no source"}`,
+      `Browser: ${browser} · UI language: ${locale2}`,
+      "",
+      "What looks wrong? (a price without a conversion, a wrong amount, a misplaced or overlapping chip…)",
+      ""
+    ].join("\n");
+  }
+  function browserName(userAgent) {
+    const edge = /Edg\/(\d+)/.exec(userAgent ?? "");
+    if (edge) return `Edge ${edge[1]}`;
+    const chrome2 = /Chrome\/(\d+)/.exec(userAgent ?? "");
+    return chrome2 ? `Chrome ${chrome2[1]}` : "unknown";
+  }
 
   // src/popup/popup.js
   var TOAST_MS = 2200;
   var CONVERT_CHECK_DELAYS_MS = [300, 500];
-  var RATE_KEYS = [STORAGE_KEYS.rates, STORAGE_KEYS.ratesUpdatedAt, STORAGE_KEYS.ratesSource];
+  var REPORT_OPEN_DELAY_MS = 1200;
   var { t, locale, rtl } = createTranslator(detectLocale());
-  var byId = (id) => document.getElementById(id);
+  var byId = (id) => (
+    /** @type {HTMLElement} */
+    document.getElementById(id)
+  );
   var el = (tag, options, children) => createElement(document, tag, options, children);
   var elements = {
-    toggle: byId("enableToggle"),
+    toggle: (
+      /** @type {HTMLInputElement} */
+      byId("enableToggle")
+    ),
     pageActions: byId("pageActions"),
-    convertPage: byId("convertPage"),
-    amount: byId("amountInput"),
+    convertPage: (
+      /** @type {HTMLButtonElement} */
+      byId("convertPage")
+    ),
+    alwaysRow: byId("alwaysRow"),
+    alwaysToggle: (
+      /** @type {HTMLInputElement} */
+      byId("alwaysToggle")
+    ),
+    alwaysLabel: byId("alwaysLabel"),
+    sitesSection: byId("sitesSection"),
+    sitesCount: byId("sitesCount"),
+    sitesList: byId("sitesList"),
+    amount: (
+      /** @type {HTMLInputElement} */
+      byId("amountInput")
+    ),
     quickResults: byId("quickResults"),
     lastUpdated: byId("lastUpdated"),
-    refresh: byId("refreshRates"),
+    refresh: (
+      /** @type {HTMLButtonElement} */
+      byId("refreshRates")
+    ),
     exchanges: byId("exchangeRates"),
-    currencyOptions: byId("currencyOptions"),
     currencyCount: byId("currencyCount"),
+    fee: (
+      /** @type {HTMLInputElement} */
+      byId("feeInput")
+    ),
+    /** @type {NodeListOf<HTMLInputElement>} */
     displayInputs: document.querySelectorAll('input[name="displayMode"]'),
     siteStatus: byId("siteStatus"),
     shortcut: byId("shortcutHint"),
+    report: byId("reportProblem"),
     version: byId("version"),
     toast: byId("statusNotification")
   };
-  var currencyInputs = /* @__PURE__ */ new Map();
   var state = {
     settings: settingsFromStorage({}),
-    /** @type {Record<string, number>} */
-    rates: {},
-    /** @type {number|undefined} */
-    ratesUpdatedAt: void 0,
-    ratesSource: "",
-    /** @type {{ id: number, url?: string }|null} */
+    rates: ratesFromStorage({}),
+    /** @type {chrome.tabs.Tab|null} */
     activeTab: null,
+    /** @type {SiteStatus|null} */
+    siteStatus: null,
+    /** @type {string|null} match pattern offered by "Always convert on …" */
+    alwaysPattern: null,
     converting: false,
-    toastTimer: 0
+    /** @type {ReturnType<typeof setTimeout>|undefined} */
+    toastTimer: void 0
   };
   void init();
   async function init() {
     try {
       localizeStatic();
-      buildCurrencyChips();
       bindEvents();
       await loadState();
       render();
       renderVersion();
       void renderShortcut();
       installStorageListener();
-      await updateSiteStatus();
+      installPermissionListener();
+      await Promise.all([updateSiteStatus(), renderRememberedSites()]);
       void ensureRates();
     } catch (error) {
       console.error("Convertili popup failed to initialise", error);
@@ -543,43 +1290,40 @@
     document.documentElement.lang = locale;
     document.documentElement.dir = rtl ? "rtl" : "ltr";
     document.title = t("app.title");
-    for (const node of document.querySelectorAll("[data-i18n]")) {
-      node.textContent = t(node.dataset.i18n);
-    }
-    for (const node of document.querySelectorAll("[data-i18n-aria-label]")) {
-      node.setAttribute("aria-label", t(node.dataset.i18nAriaLabel));
-    }
-    for (const node of document.querySelectorAll("[data-i18n-title]")) {
-      node.title = t(node.dataset.i18nTitle);
-    }
+    localizeDocument(document, t);
   }
-  function buildCurrencyChips() {
-    const chips = CURRENCY_CODES.map((code) => {
-      const name = t(`currency.${code}`);
-      const input = el("input", {
-        className: "visually-hidden",
-        attrs: { type: "checkbox", name: "convertili-currency", value: code }
-      });
-      input.addEventListener("change", onCurrencyChange);
-      currencyInputs.set(code, input);
-      return el("label", { className: "chip", attrs: { title: name } }, [
-        input,
-        el("span", {
-          className: "chip__symbol",
-          text: CURRENCY_SYMBOLS[code] ?? "",
-          attrs: { "aria-hidden": "true" }
-        }),
-        el("span", { text: code }),
-        el("span", { className: "visually-hidden", text: name })
-      ]);
-    });
-    elements.currencyOptions.replaceChildren(...chips);
-  }
+  var currencyPicker = createCurrencyPicker({
+    document,
+    chips: byId("currencyChips"),
+    toggle: (
+      /** @type {HTMLButtonElement} */
+      byId("addCurrency")
+    ),
+    picker: byId("currencyPicker"),
+    search: (
+      /** @type {HTMLInputElement} */
+      byId("currencySearch")
+    ),
+    options: byId("currencyOptions"),
+    noMatch: byId("currencyNoMatch"),
+    count: elements.currencyCount,
+    t,
+    locale,
+    onChange: (currencies) => {
+      state.settings = { ...state.settings, currencies };
+      renderQuickConvert();
+      void persistSettings();
+    },
+    notify: showToast
+  });
   function bindEvents() {
     elements.toggle.addEventListener("change", onToggleChange);
     elements.refresh.addEventListener("click", () => void refreshRates({ force: true }));
     elements.amount.addEventListener("input", renderQuickConvert);
     elements.convertPage.addEventListener("click", () => void convertCurrentPage());
+    elements.alwaysToggle.addEventListener("change", onAlwaysChange);
+    elements.report.addEventListener("click", () => void reportProblem());
+    elements.fee.addEventListener("change", onFeeChange);
     for (const input of elements.displayInputs) {
       input.addEventListener("change", onDisplayModeChange);
     }
@@ -587,14 +1331,15 @@
   async function loadState() {
     const [sync, local] = await Promise.all([
       chrome.storage.sync.get(Object.values(STORAGE_KEYS)),
-      chrome.storage.local.get(RATE_KEYS)
+      chrome.storage.local.get([...RATE_STORAGE_KEYS])
     ]);
     state.settings = settingsFromStorage(sync);
-    setRates({
-      rates: local[STORAGE_KEYS.rates],
-      updatedAt: local[STORAGE_KEYS.ratesUpdatedAt],
-      source: local[STORAGE_KEYS.ratesSource]
-    });
+    state.rates = ratesFromStorage(local);
+  }
+  function installPermissionListener() {
+    const refresh = () => void Promise.all([renderRememberedSites(), updateSiteStatus()]);
+    chrome.permissions.onAdded.addListener(refresh);
+    chrome.permissions.onRemoved.addListener(refresh);
   }
   function installStorageListener() {
     chrome.storage.onChanged.addListener((changes, areaName) => {
@@ -608,21 +1353,26 @@
     renderQuickConvert();
   }
   function renderSettings() {
-    const { enabled, currencies, displayMode } = state.settings;
+    const { enabled, currencies, displayMode, feePercent } = state.settings;
     elements.toggle.checked = enabled;
-    for (const [code, input] of currencyInputs) input.checked = currencies.includes(code);
+    currencyPicker.setSelected(currencies);
     for (const input of elements.displayInputs) input.checked = input.value === displayMode;
-    elements.currencyCount.textContent = t("currencies.count", { count: currencies.length });
+    elements.fee.value = feePercent > 0 ? String(feePercent) : "";
   }
   function renderRates() {
+    currencyPicker.setAvailable([
+      ...DEFAULT_CURRENCIES,
+      ...state.settings.currencies,
+      ...Object.keys(state.rates.rates)
+    ]);
     const tryRows = [];
-    for (const code of CURRENCY_CODES) {
-      const rate = tryPerUnit(state.rates, code);
+    for (const code of REFERENCE_CURRENCIES) {
+      const rate = tryPerUnit(state.rates.rates, code);
       if (rate !== null) tryRows.push([`1 ${code}`, `= ${formatMoney(rate, locale)} TRY`]);
     }
     const crossRows = [];
     for (const [from, to] of CROSS_RATES) {
-      const rate = crossRate(state.rates, from, to);
+      const rate = crossRate(state.rates.rates, from, to);
       if (rate !== null) crossRows.push([`1 ${from}`, `= ${formatMoney(rate, locale)} ${to}`]);
     }
     elements.exchanges.replaceChildren(
@@ -632,17 +1382,22 @@
   }
   function renderFreshness() {
     const label = elements.lastUpdated;
-    const { ratesUpdatedAt: updatedAt, ratesSource: source } = state;
-    if (!Number.isFinite(updatedAt)) {
+    const { updatedAt, source } = state.rates;
+    const publishedAt = ratesPublishedAt(state.rates);
+    if (!Number.isFinite(publishedAt)) {
       label.textContent = t("rates.notDownloaded");
       label.removeAttribute("title");
       setTone(label, null);
       return;
     }
-    const stale = isStale(updatedAt);
-    const age = formatAge(updatedAt, Date.now(), locale, "short");
-    label.textContent = t("rates.updated", { age }) + (stale ? ` · ${t("rates.stale")}` : "");
-    label.title = source ? t("rates.source", { source }) : "";
+    const now = Date.now();
+    const stale = isStale(updatedAt, now) || isStale(publishedAt, now, RATE_PROVIDER_STALE_MS);
+    const age = (timestamp) => formatAge(timestamp, now, locale, "short");
+    label.textContent = t("rates.updated", { age: age(publishedAt) }) + (stale ? ` · ${t("rates.stale")}` : "");
+    label.title = [
+      Number.isFinite(updatedAt) ? t("rates.checked", { age: age(updatedAt) }) : "",
+      source ? t("rates.source", { source }) : ""
+    ].filter(Boolean).join(" · ");
     setTone(label, stale ? "warning" : null);
   }
   function renderQuickConvert() {
@@ -652,11 +1407,15 @@
   function quickResult(raw) {
     const amount = parseAmountInput(raw);
     if (amount === null) return notice(t("quick.invalid"));
-    const conversions = buildConversions(amount, state.rates, state.settings.currencies, locale);
+    const { currencies, feePercent } = state.settings;
+    const conversions = buildConversions(amount, state.rates.rates, currencies, locale, feePercent);
     if (conversions.length === 0) return notice(t("quick.unavailable"));
-    return rateList(
-      conversions.map(({ code, formatted }) => [t(`currency.${code}`), `≈ ${formatted} ${code}`])
+    const list = rateList(
+      conversions.map(({ code, formatted }) => [currencyName(code, locale), `≈ ${formatted} ${code}`])
     );
+    if (feePercent <= 0) return list;
+    const fee = el("p", { className: "caption", text: t("fee.included", { fee: formatFee(feePercent, locale) }) });
+    return el("div", {}, [list, fee]);
   }
   function rateList(rows) {
     return el(
@@ -694,23 +1453,21 @@
     void updateSiteStatus();
     showToast(t(enabled ? "status.enabled" : "status.disabled"), enabled ? "success" : "warning");
   }
-  function onCurrencyChange(event) {
-    const currencies = CURRENCY_CODES.filter((code) => currencyInputs.get(code)?.checked);
-    if (currencies.length === 0) {
-      event.target.checked = true;
-      showToast(t("status.keepOne"), "warning");
-      return;
-    }
-    state.settings = { ...state.settings, currencies };
-    renderSettings();
+  function onFeeChange() {
+    const feePercent = normalizeFeePercent(elements.fee.value);
+    elements.fee.value = feePercent > 0 ? String(feePercent) : "";
+    if (feePercent === state.settings.feePercent) return;
+    state.settings = { ...state.settings, feePercent };
     renderQuickConvert();
     void persistSettings();
+    showToast(t("status.feeSaved", { fee: formatFee(feePercent, locale) }), "success");
   }
   function onDisplayModeChange(event) {
-    state.settings = { ...state.settings, displayMode: (
+    const { value } = (
       /** @type {HTMLInputElement} */
-      event.target.value
-    ) };
+      event.target
+    );
+    state.settings = { ...state.settings, displayMode: value === "full" ? "full" : "compact" };
     void persistSettings();
   }
   function onSettingsStored(changes) {
@@ -729,30 +1486,17 @@
       showToast(t("status.saveError"), "danger");
     }
   }
-  function setRates({ rates, updatedAt, source }) {
-    state.rates = rates && typeof rates === "object" ? (
-      /** @type {Record<string, number>} */
-      rates
-    ) : {};
-    state.ratesUpdatedAt = updatedAt;
-    state.ratesSource = source ?? "";
-  }
-  function hasRates() {
-    return Object.keys(state.rates).length > 0;
-  }
-  function onRatesStored(changes) {
-    if (!RATE_KEYS.some((key) => key in changes)) return;
-    const valueOf = (key, current) => key in changes ? changes[key].newValue : current;
-    setRates({
-      rates: valueOf(STORAGE_KEYS.rates, state.rates),
-      updatedAt: valueOf(STORAGE_KEYS.ratesUpdatedAt, state.ratesUpdatedAt),
-      source: valueOf(STORAGE_KEYS.ratesSource, state.ratesSource)
-    });
+  function setRates(snapshot) {
+    state.rates = snapshot;
     renderRates();
     renderQuickConvert();
   }
+  function onRatesStored(changes) {
+    const next = applyRateChanges(state.rates, changes);
+    if (next) setRates(next);
+  }
   async function ensureRates() {
-    if (hasRates() && !isStale(state.ratesUpdatedAt)) return;
+    if (hasRates(state.rates) && !isStale(state.rates.updatedAt)) return;
     await refreshRates({ force: false, silent: true });
   }
   async function refreshRates({ force, silent = false }) {
@@ -762,17 +1506,17 @@
         type: force ? MESSAGES.refreshRates : MESSAGES.ensureRates
       });
       if (response?.ok) {
-        setRates({
-          rates: response.rates ?? state.rates,
-          updatedAt: response.updatedAt ?? state.ratesUpdatedAt,
-          source: response.source ?? state.ratesSource
-        });
-        renderRates();
-        renderQuickConvert();
+        const { rates, updatedAt, providerUpdatedAt, source } = state.rates;
+        setRates(ratesFromStorage({
+          [STORAGE_KEYS.rates]: response.rates ?? rates,
+          [STORAGE_KEYS.ratesUpdatedAt]: response.updatedAt ?? updatedAt,
+          [STORAGE_KEYS.ratesProviderUpdatedAt]: response.providerUpdatedAt ?? providerUpdatedAt,
+          [STORAGE_KEYS.ratesSource]: response.source ?? source
+        }));
         if (!silent) showToast(t("status.ratesUpdated"), "success");
       } else if (!silent) {
         showToast(t(response?.rates ? "rates.refreshFailed" : "rates.refreshError"), "danger");
-      } else if (!hasRates()) {
+      } else if (!hasRates(state.rates)) {
         showToast(t("rates.noConnection"), "warning");
       }
     } catch (error) {
@@ -792,18 +1536,26 @@
   }
   async function updateSiteStatus() {
     const tab = await queryActiveTab();
+    const status = tab ? await querySite(tab.id) : null;
     state.activeTab = tab;
-    const site = tab ? await querySite(tab.id) : null;
-    if (site) {
-      const name = site === "generic" ? t("sites.generic") : siteName(site);
+    state.siteStatus = status;
+    const builtIn = siteFromUrl(tab?.url);
+    const pattern = builtIn ? null : originPattern(tab?.url);
+    const always = pattern ? await hasSiteAccess(pattern) : false;
+    state.alwaysPattern = pattern;
+    if (status) {
+      const name = status.site === "generic" ? t("sites.generic") : siteName(status.site);
       const { enabled } = state.settings;
       setSiteStatus(t(enabled ? "sites.active" : "sites.paused", { site: name }), enabled ? "success" : "warning");
-      setConvertPageVisible(false);
-      return true;
+    } else {
+      setSiteStatus(t("sites.notActive"), null);
     }
-    setSiteStatus(t("sites.notActive"), null);
-    setConvertPageVisible(state.settings.enabled && /^https?:/i.test(tab?.url ?? ""));
-    return false;
+    renderPageActions({
+      canConvert: !status && state.settings.enabled && /^https?:/i.test(tab?.url ?? ""),
+      host: pattern ? new URL(tab.url).hostname : null,
+      always
+    });
+    return Boolean(status);
   }
   async function queryActiveTab() {
     try {
@@ -816,9 +1568,16 @@
   async function querySite(tabId) {
     try {
       const response = await chrome.tabs.sendMessage(tabId, { type: MESSAGES.siteStatus });
-      return response?.site ?? null;
+      return response?.site ? response : null;
     } catch {
       return null;
+    }
+  }
+  async function hasSiteAccess(pattern) {
+    try {
+      return await chrome.permissions.contains({ origins: [pattern] });
+    } catch {
+      return false;
     }
   }
   async function convertCurrentPage() {
@@ -846,6 +1605,54 @@
       elements.convertPage.textContent = t("sites.convertPage");
     }
   }
+  function onAlwaysChange() {
+    const pattern = state.alwaysPattern;
+    const input = elements.alwaysToggle;
+    if (!pattern) return;
+    const site = new URL(pattern.replace("/*", "/")).hostname;
+    const enable = input.checked;
+    const change = enable ? chrome.permissions.request({ origins: [pattern] }) : chrome.permissions.remove({ origins: [pattern] });
+    void change.then(async (applied) => {
+      if (!applied) {
+        input.checked = !enable;
+        if (enable) showToast(t("status.alwaysDenied"), "warning");
+        return;
+      }
+      showToast(t(enable ? "status.alwaysOn" : "status.alwaysOff", { site }), "success");
+      if (enable) await waitForConversion();
+    }).catch((error) => {
+      console.error("Convertili: could not change site access", error);
+      input.checked = !enable;
+      showToast(t("status.alwaysDenied"), "danger");
+    });
+  }
+  async function renderRememberedSites() {
+    let patterns = [];
+    try {
+      const { origins = [] } = await chrome.permissions.getAll();
+      patterns = rememberedOrigins(origins, chrome.runtime.getManifest());
+    } catch {
+    }
+    elements.sitesSection.hidden = patterns.length === 0;
+    elements.sitesCount.textContent = t("sites.count", { count: patterns.length });
+    elements.sitesList.replaceChildren(...patterns.map(rememberedSiteItem));
+  }
+  function rememberedSiteItem(pattern) {
+    const site = patternLabel(pattern);
+    const label = t("sites.remove", { site });
+    const remove = el("button", {
+      className: "btn btn--ghost btn--icon btn--sm",
+      text: "×",
+      attrs: { type: "button", "aria-label": label, title: label }
+    });
+    remove.addEventListener("click", () => void forgetSite(pattern, site));
+    return el("li", { className: "site-list__item" }, [el("span", { className: "truncate", text: site }), remove]);
+  }
+  async function forgetSite(pattern, site) {
+    const removed = await chrome.permissions.remove({ origins: [pattern] }).catch(() => false);
+    if (removed) showToast(t("status.alwaysOff", { site }), "success");
+    await Promise.all([renderRememberedSites(), updateSiteStatus()]);
+  }
   async function waitForConversion() {
     for (const delay of CONVERT_CHECK_DELAYS_MS) {
       await new Promise((resolve) => setTimeout(resolve, delay));
@@ -860,12 +1667,38 @@
       return null;
     }
   }
-  function setConvertPageVisible(visible) {
-    elements.pageActions.hidden = !visible;
+  function renderPageActions({ canConvert, host, always }) {
+    elements.convertPage.hidden = !canConvert;
+    elements.alwaysRow.hidden = !host;
+    if (host) {
+      elements.alwaysLabel.textContent = t("sites.always", { site: host });
+      elements.alwaysToggle.checked = always;
+    }
+    elements.pageActions.hidden = !canConvert && !host;
   }
   function setSiteStatus(text, tone) {
     elements.siteStatus.textContent = text;
     setTone(elements.siteStatus, tone);
+  }
+  async function reportProblem() {
+    const report = buildReport({
+      version: chrome.runtime.getManifest().version,
+      url: state.activeTab?.url,
+      status: state.siteStatus,
+      settings: state.settings,
+      rates: state.rates,
+      browser: browserName(navigator.userAgent),
+      locale
+    });
+    try {
+      await navigator.clipboard.writeText(report);
+    } catch (error) {
+      console.error("Convertili: could not copy the report", error);
+      showToast(t("report.failed"), "danger");
+      return;
+    }
+    showToast(t("report.copied"), "success");
+    setTimeout(() => void chrome.tabs.create({ url: REPORT_ISSUE_URL }), REPORT_OPEN_DELAY_MS);
   }
   function setTone(element, tone) {
     if (tone) element.dataset.tone = tone;

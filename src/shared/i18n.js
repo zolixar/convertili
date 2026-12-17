@@ -15,7 +15,7 @@ export function resolveLocale(input) {
   const code = String(input ?? '')
     .toLowerCase()
     .split(/[-_]/)[0];
-  return Object.hasOwn(DICTIONARIES, code) ? code : DEFAULT_LOCALE;
+  return /** @type {'en'|'tr'|'fr'|'ar'} */ (Object.hasOwn(DICTIONARIES, code) ? code : DEFAULT_LOCALE);
 }
 
 /**

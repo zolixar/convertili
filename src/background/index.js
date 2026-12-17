@@ -7,7 +7,9 @@ import {
   STORAGE_KEYS,
 } from '../shared/constants.js';
 import { settingsFromStorage, settingsToStorage } from '../shared/settings.js';
+import { createContextMenu } from './context-menu.js';
 import { createRateService } from './rate-service.js';
+import { createSiteAccess } from './site-access.js';
 
 // Toolbar badge shown briefly after the keyboard toggle. These mirror the
 // --cv-green-700 / --cv-red-700 design tokens; chrome.action cannot read CSS.
@@ -22,8 +24,17 @@ const rateService = createRateService({
   fetchImpl: fetch,
 });
 
+const siteAccess = createSiteAccess(chrome);
+const contextMenu = createContextMenu({
+  api: chrome,
+  ensureRates: () => rateService.refresh({ force: false }),
+});
+
 chrome.runtime.onInstalled.addListener((details) => {
-  void initialise(details.reason === 'install');
+  const isInstall = details.reason === 'install';
+  contextMenu.install();
+  if (isInstall) void chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
+  void initialise(isInstall);
 });
 
 chrome.runtime.onStartup.addListener(() => {
@@ -32,6 +43,19 @@ chrome.runtime.onStartup.addListener(() => {
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === RATE_ALARM) void rateService.refresh({ force: false });
+});
+
+// "Always convert" sites are optional host permissions granted from the popup.
+chrome.permissions.onAdded.addListener(({ origins = [] }) => {
+  void syncAlwaysSites().then(() => siteAccess.convertOpenTabs(origins));
+});
+
+chrome.permissions.onRemoved.addListener(() => {
+  void syncAlwaysSites();
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  void contextMenu.onClicked(info, tab);
 });
 
 chrome.commands.onCommand.addListener((command) => {
@@ -51,6 +75,7 @@ ensureAlarm();
 async function initialise(isInstall) {
   await ensureDefaults();
   ensureAlarm();
+  await syncAlwaysSites();
   await rateService.refresh({ force: isInstall });
 }
 
@@ -68,6 +93,14 @@ async function ensureDefaults() {
     await chrome.storage.sync.remove([...LEGACY_SYNC_KEYS]);
   } catch (error) {
     console.warn('Convertili: could not initialise settings', error);
+  }
+}
+
+async function syncAlwaysSites() {
+  try {
+    await siteAccess.sync();
+  } catch (error) {
+    console.warn('Convertili: could not update always-convert sites', error);
   }
 }
 

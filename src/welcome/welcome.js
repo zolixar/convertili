@@ -1,0 +1,162 @@
+import {
+  COMMAND_TOGGLE,
+  PRIVACY_URL,
+  PROJECT_URL,
+  REPORT_ISSUE_URL,
+  SITES,
+} from '../shared/constants.js';
+import { createElement, localizeDocument } from '../shared/dom.js';
+import { createTranslator, detectLocale } from '../shared/i18n.js';
+import {
+  RATE_STORAGE_KEYS,
+  applyRateChanges,
+  buildConversions,
+  formatAge,
+  formatMoney,
+  hasRates,
+  joinConversions,
+  ratesFromStorage,
+  ratesPublishedAt,
+} from '../shared/rates.js';
+import { COPY_FEEDBACK_MS, UI_CLASS, UI_DARK_CLASS } from '../content/ui.js';
+import { renderKeycaps, shortcutKeys, smallKeycaps } from './keyboard.js';
+import { createLauncher } from './launcher.js';
+import { renderShops, shopEntries } from './shops.js';
+
+// Shown until the first real rates arrive (the service worker fetches them
+// right after install).
+const EXAMPLE_RATES = Object.freeze({ EUR: 50, USD: 43, TND: 14.6 });
+const EXAMPLE_PRICE = 3499;
+const DEFAULT_SHORTCUT = 'Alt+Shift+C';
+
+const { t, locale, rtl } = createTranslator(detectLocale());
+const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const el = (tag, options, children) => createElement(document, tag, options, children);
+
+let snapshot = ratesFromStorage({});
+const currentRates = () => (hasRates(snapshot)
+  ? { rates: snapshot.rates, example: false }
+  : { rates: EXAMPLE_RATES, example: true });
+
+document.documentElement.lang = locale;
+document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+document.title = t('welcome.title');
+localizeDocument(document, t);
+setLinks();
+
+const shops = shopEntries(SITES, t);
+const launcher = createLauncher({
+  document,
+  input: /** @type {HTMLInputElement} */ (byId('launcherInput')),
+  tabs: /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('.launcher__tab')]),
+  list: byId('launcherList'),
+  note: byId('launcherNote'),
+  status: byId('launcherStatus'),
+  actionHint: byId('launcherAction'),
+  t,
+  locale,
+  getRates: currentRates,
+  shops,
+  copyText,
+  openUrl: (url) => window.open(url, '_blank', 'noopener'),
+});
+renderShops({ document, filters: byId('shopFilters'), grid: byId('shopGrid'), entries: shops, t });
+renderDemos();
+byId('tryLauncher').addEventListener('click', () => byId('launcherInput').focus({ preventScroll: true }));
+void init();
+
+async function init() {
+  const keys = shortcutKeys((await readShortcut()) || DEFAULT_SHORTCUT);
+  byId('heroKeys').replaceChildren(...smallKeycaps(document, keys));
+  renderKeycaps(document, byId('keycaps'), keys);
+
+  try {
+    snapshot = ratesFromStorage(await chrome.storage.local.get([...RATE_STORAGE_KEYS]));
+    chrome.storage.onChanged.addListener((changes, area) => {
+      const next = area === 'local' ? applyRateChanges(snapshot, changes) : null;
+      if (!next) return;
+      snapshot = next;
+      launcher.render();
+      renderFreshness();
+    });
+  } catch {
+    // Outside the extension (tests, previews) the example rates stay.
+  }
+  launcher.render();
+  renderFreshness();
+}
+
+function setLinks() {
+  byId('reportLink').setAttribute('href', REPORT_ISSUE_URL);
+  byId('sourceLink').setAttribute('href', PROJECT_URL);
+  byId('privacyLink').setAttribute('href', PRIVACY_URL);
+  try {
+    byId('version').textContent = `v${chrome.runtime.getManifest().version}`;
+  } catch {
+    byId('version').textContent = '';
+  }
+}
+
+async function readShortcut() {
+  try {
+    const commands = await chrome.commands.getAll();
+    return commands.find((command) => command.name === COMMAND_TOGGLE)?.shortcut ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** Real conversion chips, with the same classes the content script uses. */
+function renderDemos() {
+  const conversions = buildConversions(EXAMPLE_PRICE, EXAMPLE_RATES, Object.keys(EXAMPLE_RATES), locale);
+  const label = `(≈ ${joinConversions(conversions, ' · ')})`;
+  const compact = `(≈ ${conversions[0].formatted} ${conversions[0].code} +${conversions.length - 1})`;
+  const chip = (text, ...classes) => el('span', { className: [UI_CLASS, 'convertili-conversion', ...classes].join(' '), text });
+
+  byId('examplePrice').textContent = `${formatMoney(EXAMPLE_PRICE, locale)} TL`;
+  byId('exampleChip').replaceChildren(chip(label, UI_DARK_CLASS));
+  byId('lightChip').replaceChildren(chip(compact, 'convertili-conversion--compact'));
+  byId('darkChip').replaceChildren(chip(compact, 'convertili-conversion--compact', UI_DARK_CLASS));
+  byId('alwaysDemo').textContent = t('sites.always', { site: 'example.com' });
+
+  const copyButton = el('button', {
+    className: `${UI_CLASS} ${UI_DARK_CLASS} convertili-conversion`,
+    text: label,
+    attrs: { type: 'button' },
+  });
+  let timer;
+  copyButton.addEventListener('click', async () => {
+    if (!(await copyText(joinConversions(conversions, ' | ')))) return;
+    clearTimeout(timer);
+    copyButton.classList.add('convertili-conversion--copied');
+    copyButton.textContent = t('conversion.copied');
+    timer = setTimeout(() => {
+      copyButton.classList.remove('convertili-conversion--copied');
+      copyButton.textContent = label;
+    }, COPY_FEEDBACK_MS);
+  });
+  byId('copyDemo').replaceChildren(copyButton);
+}
+
+function renderFreshness() {
+  const badge = byId('freshness');
+  const publishedAt = ratesPublishedAt(snapshot);
+  if (!hasRates(snapshot) || !Number.isFinite(publishedAt)) {
+    badge.textContent = t('welcome.launcher.example');
+    badge.dataset.tone = 'warning';
+    return;
+  }
+  const age = formatAge(publishedAt, Date.now(), locale, 'short');
+  badge.textContent = [t('rates.updated', { age }), snapshot.source].filter(Boolean).join(' · ');
+  badge.dataset.tone = 'success';
+}
+
+/** @param {string} text */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}

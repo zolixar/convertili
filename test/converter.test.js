@@ -20,7 +20,7 @@ function setup(html, options = {}) {
     site: 'trendyol',
     settings: SETTINGS,
     rates: RATES,
-    ratesUpdatedAt: Date.UTC(2026, 10, 4, 12),
+    ratesPublishedAt: Date.UTC(2026, 10, 4, 12),
     locale: 'en-US',
     now: () => Date.UTC(2026, 10, 4, 12, 5),
     copyText: async () => true,
@@ -528,6 +528,87 @@ test('Sahibinden listing detail converts the price once, even with the offer dia
   assert.equal(converter.conversionCount, 1);
 });
 
+test('Trendyol search cards (2026 markup) convert the price the buyer pays', () => {
+  const { document, converter } = setup(fixture('trendyol-search'));
+
+  converter.enable();
+
+  const slots = [...document.querySelectorAll('convertili-slot')];
+  assert.deepEqual(slots.map((slot) => slot.textContent), [
+    '(≈ 99.98 EUR +2)', '(≈ 62.48 EUR +2)', '(≈ 44.10 EUR +2)',
+  ]);
+  // One line under the whole price block, after the Plus strip, so the
+  // sale and crossed-out prices stay side by side.
+  for (const slot of slots) {
+    assert.equal(slot.parentElement.dataset.testid, 'price-div');
+    assert.equal(slot.parentElement.lastElementChild, slot);
+  }
+  assert.equal(document.querySelectorAll('a .convertili-conversion').length, 0);
+});
+
+test('N11 cards convert the final price under it, inside the price column', () => {
+  const { document, converter } = setup(fixture('n11-search'), { site: 'n11' });
+
+  converter.enable();
+
+  const slots = [...document.querySelectorAll('convertili-slot')];
+  assert.deepEqual(slots.map((slot) => slot.textContent), [
+    '(≈ 203.73 EUR +2)', '(≈ 749.98 EUR +2)', '(≈ 84.98 EUR +2)',
+  ]);
+  assert.equal(slots[0].previousElementSibling.className, 'price-currency');
+  assert.equal(slots[0].parentElement.className, 'price-area');
+  assert.equal(slots[2].previousElementSibling.className, 'product-card__detail-prices-price');
+  assert.equal(document.querySelectorAll('a .convertili-conversion').length, 0);
+  assert.equal(detectSite('www.n11.com'), 'n11');
+});
+
+test('N11 product page converts the main price only', () => {
+  const { document, converter } = setup(fixture('n11-detail'), { site: 'n11' });
+
+  converter.enable();
+
+  assert.deepEqual(conversionTexts(document), ['(≈ 203.73 EUR · 162.98 USD · 407.45 TND)']);
+  assert.equal(document.querySelector('.convertili-conversion').previousElementSibling.className, 'price-wrapper');
+  assert.equal(document.querySelector('.unifiedProduct convertili-slot, .unifiedProduct .convertili-conversion'), null);
+});
+
+test('Hepsiburada listings convert the final price above the price box, never inside it', () => {
+  const { document, converter } = setup(fixture('hepsiburada-search'), { site: 'hepsiburada' });
+
+  converter.enable();
+
+  // Grid cards: a plain in-flow button right before the add-to-cart price
+  // box (a fixed-height, overflow-hidden control that must stay untouched).
+  const inline = [...document.querySelectorAll('li .convertili-conversion')];
+  assert.deepEqual(inline.map((button) => button.textContent), ['(≈ 180.80 EUR +2)', '(≈ 214.98 EUR +2)']);
+  for (const button of inline) {
+    assert.match(button.nextElementSibling.dataset.testId, /^add-to-cart-button-/);
+  }
+  assert.equal(document.querySelectorAll('[role="button"] .convertili-conversion, [role="button"] convertili-slot').length, 0);
+
+  // Sponsored horizontal card: the price box sits inside the product link, so
+  // a slot reserves the space before it and the copy button stays outside the link.
+  const slot = document.querySelector('article[class^="horizontalProductCard"] convertili-slot');
+  assert.equal(slot.textContent, '(≈ 99.98 EUR +2)');
+  assert.match(slot.nextElementSibling.dataset.testId, /^add-to-cart-button-/);
+  assert.equal(document.querySelectorAll('a .convertili-conversion').length, 0);
+
+  assert.equal(converter.conversionCount, 3);
+  assert.equal(document.querySelector('[data-test-id="vertical-scroll-filter"] .convertili-conversion'), null);
+});
+
+test('Hepsiburada product detail converts the effective price once', () => {
+  const { document, converter } = setup(fixture('hepsiburada-detail'), { site: 'hepsiburada' });
+
+  converter.enable();
+
+  assert.deepEqual(conversionTexts(document), ['(≈ 87.48 EUR · 69.98 USD · 174.95 TND)']);
+  const button = document.querySelector('.convertili-conversion');
+  // After the whole price block, so the crossed-out price stays next to it.
+  assert.equal(button.previousElementSibling.dataset.testId, 'default-price');
+  assert.equal(detectSite('www.hepsiburada.com'), 'hepsiburada');
+});
+
 test('a linked full label that wraps past its card falls back to the one-line summary', () => {
   const { dom, document, converter } = setup(`
     <ul id="Hpl_69_17">
@@ -577,4 +658,123 @@ test('a linked full label that wraps past its card falls back to the one-line su
   assert.ok(document.querySelector('convertili-slot').classList.contains('convertili-conversion--compact'));
   // The summary still copies and announces every currency.
   assert.match(buttons[0].getAttribute('aria-label'), /50\.00 EUR \| 40\.00 USD \| 100\.00 TND/);
+});
+
+test('linked layout measures only slots near the viewport', () => {
+  const { dom, document, converter } = setup(`
+    <ul id="Hpl_1">
+      <li><a href="#"><span class="pt_v8">100 TL</span></a></li>
+      <li><a href="#"><span class="pt_v8">200 TL</span></a></li>
+    </ul>
+  `, { site: 'akakce' });
+
+  const win = dom.window;
+  const frames = [];
+  win.requestAnimationFrame = (callback) => frames.push(callback);
+  const flush = () => { while (frames.length) frames.shift()(); };
+  let notify = () => {};
+  const observed = new Set();
+  win.IntersectionObserver = class {
+    constructor(callback) { notify = (target, isIntersecting) => callback([{ target, isIntersecting }]); }
+    observe(target) { observed.add(target); }
+    unobserve(target) { observed.delete(target); }
+    disconnect() { observed.clear(); }
+  };
+  const measured = [];
+  win.Element.prototype.getBoundingClientRect = function () {
+    if (this.localName === 'convertili-slot') measured.push(this.textContent);
+    return { left: 0, right: 100, width: 100, top: 10, bottom: 30, height: 20 };
+  };
+  win.Element.prototype.getClientRects = function () { return [this.getBoundingClientRect()]; };
+  document.elementsFromPoint = () => [document.querySelector('a')];
+
+  converter.enable();
+  flush();
+  const [first, second] = document.querySelectorAll('convertili-slot');
+  assert.equal(observed.size, 2);
+  assert.deepEqual(measured, [], 'nothing is measured before the observer reports');
+
+  notify(first, true);
+  flush();
+  assert.deepEqual(measured, [first.textContent]);
+  const buttons = [...document.querySelectorAll('.convertili-conversion')];
+  assert.equal(buttons[0].style.getPropertyValue('visibility'), 'visible');
+  assert.equal(buttons[1].style.getPropertyValue('visibility'), 'hidden');
+
+  measured.length = 0;
+  notify(first, false);
+  notify(second, true);
+  flush();
+  assert.deepEqual(measured, [second.textContent]);
+  assert.equal(buttons[0].style.getPropertyValue('visibility'), 'hidden');
+
+  converter.disable();
+  assert.equal(observed.size, 0, 'the observer is disconnected with the layer');
+});
+
+test('conversions on a dark page use the dark theme', () => {
+  const { document, converter } = setup(`
+    <div class="product-card" style="background: #18181b">
+      <div class="price-wrapper"><div class="price-container"><span class="discounted">100 TL</span></div></div>
+    </div>
+    <div class="product-card" style="background: #ffffff">
+      <div class="price-wrapper"><div class="price-container"><span class="discounted">200 TL</span></div></div>
+    </div>
+  `);
+
+  converter.enable();
+
+  const [dark, light] = document.querySelectorAll('.convertili-conversion');
+  assert.ok(dark.classList.contains('convertili-ui--dark'));
+  assert.equal(light.classList.contains('convertili-ui--dark'), false);
+});
+
+test('a card fee raises conversions and is named in the title and label', () => {
+  const { document, converter } = setup(`
+    <div class="price-wrapper"><div class="price-container"><span class="discounted">100 TL</span></div></div>
+  `, { settings: { ...SETTINGS, displayMode: 'full', feePercent: 2.5 } });
+
+  converter.enable();
+
+  const button = document.querySelector('.convertili-conversion');
+  assert.equal(button.textContent, '(≈ 2.56 EUR · 2.05 USD · 5.13 TND)');
+  assert.match(button.title, / · incl\. 2\.5% card fee$/);
+  assert.match(button.getAttribute('aria-label'), /incl\. 2\.5% card fee/);
+
+  converter.setSettings({ ...SETTINGS, displayMode: 'full', feePercent: 0 });
+  assert.equal(document.querySelector('.convertili-conversion').textContent, '(≈ 2.50 EUR · 2.00 USD · 5.00 TND)');
+});
+
+test('generic pages fall back to prices found in the text', () => {
+  const { document, converter } = setup(`
+    <article>
+      <h2>Kahve makinesi</h2>
+      <div class="pdp-box"><b>1.299<sup>,90</sup> TL</b></div>
+      <p>Kargo: <em>₺49</em></p>
+      <p>Bu ürün için 12 taksit seçeneği ve 250 TL üzeri ücretsiz kargo sunuyoruz.</p>
+      <script>window.price = "999 TL";</script>
+      <input value="500 TL">
+      <span hidden>777 TL</span>
+    </article>
+  `, { site: 'generic', settings: { ...SETTINGS, displayMode: 'full' } });
+
+  converter.enable();
+
+  assert.deepEqual(conversionTexts(document), [
+    '(≈ 32.50 EUR · 26.00 USD · 65.00 TND)',
+    '(≈ 1.23 EUR · 0.98 USD · 2.45 TND)',
+  ]);
+  assert.equal(document.querySelector('b + .convertili-conversion, b .convertili-conversion') !== null, true);
+});
+
+test('generic pages skip the text scan when a known price selector already converts', () => {
+  const { document, converter } = setup(`
+    <span class="price">200 TL</span>
+    <div><b>1.299,90 TL</b></div>
+  `, { site: 'generic', settings: { ...SETTINGS, displayMode: 'full' } });
+
+  converter.enable();
+
+  assert.equal(converter.conversionCount, 1);
+  assert.equal(document.querySelector('.convertili-conversion').previousElementSibling.className, 'price');
 });

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Convertili — Turkish Lira Converter"
+  },
+  "extDescription": {
+    "message": "Convert Turkish Lira prices to EUR, USD and TND on Trendyol, Hepsiburada, N11, Akakce, Sahibinden and shops you choose."
+  },
+  "actionTitle": {
+    "message": "Convertili settings"
+  },
+  "toggleCommand": {
+    "message": "Toggle currency conversion on or off"
+  }
+}

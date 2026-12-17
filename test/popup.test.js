@@ -21,7 +21,14 @@ async function openPopup(t, {
   rates = { EUR: 56, USD: 50, TND: 16 },
   generic = false,
   refreshResponse = { ok: false },
+  fetchedAt = Date.now(),
+  publishedAt,
+  grant = true,
+  granted = new Set(),
 } = {}) {
+  const requests = [];
+  const opened = [];
+  const clipboard = [];
   const dom = new JSDOM(html, { runScripts: 'outside-only' });
   t.after(() => dom.window.close());
   const saved = [];
@@ -35,7 +42,8 @@ async function openPopup(t, {
       },
       local: { get: async () => ({
         [STORAGE_KEYS.rates]: rates,
-        [STORAGE_KEYS.ratesUpdatedAt]: Date.now(),
+        [STORAGE_KEYS.ratesUpdatedAt]: fetchedAt,
+        [STORAGE_KEYS.ratesProviderUpdatedAt]: publishedAt,
       }) },
       onChanged: { addListener: (listener) => { storageListener = listener; } },
     },
@@ -44,16 +52,31 @@ async function openPopup(t, {
       sendMessage: async () => refreshResponse,
     },
     tabs: {
-      query: async () => [{ id: 1, url: generic ? 'https://example.com/shop' : 'https://www.trendyol.com' }],
-      sendMessage: async () => generic ? undefined : { site: 'trendyol', active: true },
+      create: async (options) => { opened.push(options.url); },
+      query: async () => [{ id: 1, url: generic ? 'https://example.com/shop?session=secret' : 'https://www.trendyol.com' }],
+      sendMessage: async () => generic ? undefined : { site: 'trendyol', active: true, candidates: 12, conversions: 12 },
     },
     commands: { getAll: async () => [] },
+    permissions: {
+      getAll: async () => ({ origins: [...granted] }),
+      onAdded: { addListener: () => {} },
+      onRemoved: { addListener: () => {} },
+      contains: async ({ origins }) => granted.has(origins[0]),
+      request: async ({ origins }) => { requests.push(origins[0]); if (grant) granted.add(origins[0]); return grant; },
+      remove: async ({ origins }) => granted.delete(origins[0]),
+    },
   };
+  Object.defineProperty(dom.window.navigator, 'clipboard', {
+    value: { writeText: async (text) => { clipboard.push(text); } },
+  });
   dom.window.eval(bundle.outputFiles[0].text);
   await nextTurn();
   const { document, Event } = dom.window;
   assert.notEqual(document.getElementById('statusNotification').textContent, 'Convertili could not load its settings');
-  return { document, Event, saved, storageChanged: (changes) => storageListener(changes, 'local') };
+  return {
+    document, Event, saved, requests, granted, opened, clipboard, window: dom.window,
+    storageChanged: (changes) => storageListener(changes, 'local'),
+  };
 }
 
 function rateRows(document) {
@@ -61,10 +84,10 @@ function rateRows(document) {
     .map((row) => `${row.querySelector('dt').textContent} ${row.querySelector('dd')?.textContent ?? ''}`.trim());
 }
 
-test('popup orders sections, offers exactly three currencies, and has no site switches', async (t) => {
+test('popup orders sections, lists selected currencies first, and has no site switches', async (t) => {
   const { document } = await openPopup(t);
   assert.deepEqual([...document.querySelectorAll('main > section')].map((section) => section.getAttribute('aria-labelledby')), [
-    'convert-heading', 'rates-heading', 'currencies-heading', 'display-heading',
+    'convert-heading', 'rates-heading', 'currencies-heading', 'fee-heading', 'display-heading', 'remembered-heading',
   ]);
   assert.deepEqual([...document.querySelectorAll('[name="convertili-currency"]')].map((input) => input.value), ['EUR', 'USD', 'TND']);
   assert.equal(document.querySelector('#siteOptions, #sites-heading, [name="convertili-site"]'), null);
@@ -90,7 +113,8 @@ test('EUR reference rates remain visible when only TND conversions are selected'
   euro.checked = true;
   euro.dispatchEvent(new Event('change'));
   await nextTurn();
-  assert.deepEqual(Array.from(saved.at(-1)[STORAGE_KEYS.currencies]), ['EUR', 'TND']);
+  // Kept in the order picked: compact cards lead with the first currency.
+  assert.deepEqual(Array.from(saved.at(-1)[STORAGE_KEYS.currencies]), ['TND', 'EUR']);
   assert.equal('convertili_sites' in saved.at(-1), false);
   assert.equal(document.querySelectorAll('#quickResults .rate-row').length, 2);
 
@@ -119,6 +143,148 @@ test('on-demand page conversion is offered above the settings', async (t) => {
   assert.equal(actions.nextElementSibling.tagName, 'MAIN');
 });
 
+test('other shops offer "Always convert", which asks for that site only', async (t) => {
+  const { document, Event, requests, granted } = await openPopup(t, { generic: true });
+  const row = document.getElementById('alwaysRow');
+  const toggle = document.getElementById('alwaysToggle');
+  assert.equal(row.hidden, false);
+  assert.equal(document.getElementById('alwaysLabel').textContent, 'Always convert on example.com');
+  assert.equal(toggle.checked, false);
+
+  toggle.checked = true;
+  toggle.dispatchEvent(new Event('change'));
+  await nextTurn();
+  assert.deepEqual(requests, ['https://example.com/*']);
+  assert.ok(granted.has('https://example.com/*'));
+  assert.equal(document.getElementById('statusNotification').textContent, 'example.com will be converted automatically');
+
+  toggle.checked = false;
+  toggle.dispatchEvent(new Event('change'));
+  await nextTurn();
+  assert.equal(granted.size, 0);
+});
+
+test('a declined permission unticks "Always convert"', async (t) => {
+  const { document, Event } = await openPopup(t, { generic: true, grant: false });
+  const toggle = document.getElementById('alwaysToggle');
+  toggle.checked = true;
+  toggle.dispatchEvent(new Event('change'));
+  await nextTurn();
+  assert.equal(toggle.checked, false);
+  assert.equal(document.getElementById('statusNotification').textContent, 'Access to this site was not granted');
+});
+
+test('"Report a problem" copies counts without the query string and opens the issue form', async (t) => {
+  const { document, clipboard, opened, window } = await openPopup(t, { generic: true });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  document.getElementById('reportProblem').click();
+  await nextTurn();
+  assert.equal(clipboard.length, 1);
+  assert.match(clipboard[0], /^Page: https:\/\/example\.com\/shop$/m);
+  assert.doesNotMatch(clipboard[0], /secret/);
+  assert.match(clipboard[0], /^Site: not running$/m);
+  assert.equal(document.getElementById('statusNotification').textContent, 'Report copied. Paste it into the GitHub issue.');
+  t.mock.timers.tick(1200);
+  assert.deepEqual(opened, ['https://github.com/zolixar/convertili/issues/new?template=broken-page.md']);
+  assert.ok(window);
+});
+
+test('remembered sites are listed and can be removed', async (t) => {
+  const granted = new Set(['https://shop.example.com/*', 'https://store.test/*']);
+  const { document } = await openPopup(t, { granted });
+  const section = document.getElementById('sitesSection');
+  assert.equal(section.hidden, false);
+  assert.equal(document.getElementById('sitesCount').textContent, '2 sites');
+  const items = [...document.querySelectorAll('#sitesList li')];
+  assert.deepEqual(items.map((item) => item.querySelector('span').textContent), ['shop.example.com', 'store.test']);
+
+  const remove = items[0].querySelector('button');
+  assert.equal(remove.getAttribute('aria-label'), 'Stop converting shop.example.com');
+  remove.click();
+  await nextTurn();
+  await nextTurn();
+  assert.deepEqual([...granted], ['https://store.test/*']);
+  assert.equal(document.querySelectorAll('#sitesList li').length, 1);
+  assert.equal(document.getElementById('statusNotification').textContent, 'shop.example.com will no longer be converted automatically');
+});
+
+test('the remembered list stays hidden when no site is remembered', async (t) => {
+  const { document } = await openPopup(t);
+  assert.equal(document.getElementById('sitesSection').hidden, true);
+});
+
+test('built-in sites never offer "Always convert"', async (t) => {
+  const { document } = await openPopup(t);
+  assert.equal(document.getElementById('alwaysRow').hidden, true);
+  assert.equal(document.getElementById('pageActions').hidden, true);
+});
+
+test('the currency picker offers every currency with a rate, searchable, up to six', async (t) => {
+  const rates = { EUR: 56, USD: 50, TND: 16, GBP: 64, JPY: 0.3, CHF: 60, SEK: 5, NOK: 5 };
+  const { document, Event, saved } = await openPopup(t, { rates });
+  const chips = () => [...document.querySelectorAll('#currencyChips .chip')].map((chip) => chip.dataset.code);
+  const option = (code) => document.querySelector(`#currencyOptions input[value="${code}"]`);
+  assert.deepEqual(chips(), ['EUR', 'USD', 'TND']);
+  assert.equal(document.querySelectorAll('#currencyOptions input').length, 8);
+  assert.equal(document.querySelector('#currencyOptions .picker__option').textContent.includes('Euro'), true);
+
+  const toggle = document.getElementById('addCurrency');
+  toggle.click();
+  assert.equal(document.getElementById('currencyPicker').hidden, false);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+
+  const search = document.getElementById('currencySearch');
+  search.value = 'pound';
+  search.dispatchEvent(new Event('input'));
+  const visible = [...document.querySelectorAll('#currencyOptions .picker__option')].filter((item) => !item.hidden);
+  assert.deepEqual(visible.map((item) => item.querySelector('input').value), ['GBP']);
+
+  for (const code of ['GBP', 'JPY', 'CHF']) {
+    option(code).checked = true;
+    option(code).dispatchEvent(new Event('change'));
+  }
+  assert.deepEqual(chips(), ['EUR', 'USD', 'TND', 'GBP', 'JPY', 'CHF']);
+  assert.deepEqual(Array.from(saved.at(-1)[STORAGE_KEYS.currencies]), ['EUR', 'USD', 'TND', 'GBP', 'JPY', 'CHF']);
+
+  option('SEK').checked = true;
+  option('SEK').dispatchEvent(new Event('change'));
+  assert.equal(option('SEK').checked, false, 'a seventh currency is refused');
+  assert.equal(document.getElementById('statusNotification').textContent, 'Pick up to 6 currencies');
+
+  document.querySelector('#currencyChips [data-code="USD"] .chip__remove').click();
+  assert.deepEqual(chips(), ['EUR', 'TND', 'GBP', 'JPY', 'CHF']);
+  assert.equal(option('USD').checked, false);
+});
+
+test('the last currency cannot be removed', async (t) => {
+  const { document } = await openPopup(t, { sync: { [STORAGE_KEYS.currencies]: ['TND'] } });
+  document.querySelector('#currencyChips [data-code="TND"] .chip__remove').click();
+  assert.equal(document.querySelectorAll('#currencyChips .chip').length, 1);
+  assert.equal(document.getElementById('statusNotification').textContent, 'Keep at least one currency selected');
+});
+
+test('a card fee is saved, applied to quick conversions and called out', async (t) => {
+  const { document, Event, saved } = await openPopup(t);
+  const fee = document.getElementById('feeInput');
+  fee.value = '2,54';
+  fee.dispatchEvent(new Event('change'));
+  assert.equal(fee.value, '2.5');
+  assert.equal(saved.at(-1)[STORAGE_KEYS.feePercent], 2.5);
+
+  const amount = document.getElementById('amountInput');
+  amount.value = '1.120';
+  amount.dispatchEvent(new Event('input'));
+  // 1,120 / 56 = 20 EUR, plus 2.5% = 20.50 EUR.
+  assert.equal(document.querySelector('#quickResults dd').textContent, '≈ 20.50 EUR');
+  assert.match(document.getElementById('quickResults').textContent, /Includes a 2\.5% card fee/);
+  // Reference rates stay raw.
+  assert.ok(rateRows(document).includes('1 EUR = 56.00 TRY'));
+
+  fee.value = '50';
+  fee.dispatchEvent(new Event('change'));
+  assert.equal(fee.value, '10', 'capped at 10%');
+});
+
 test('missing rates show an unavailable message instead of invalid numbers', async (t) => {
   const { document, Event } = await openPopup(t, { rates: {} });
   assert.match(document.getElementById('exchangeRates').textContent, /Rates are unavailable/);
@@ -143,6 +309,22 @@ test('a failed refresh only mentions last good rates when it returned some', asy
   }
 });
 
+test('freshness shows when the provider published rates and when they were checked', async (t) => {
+  const hour = 60 * 60 * 1000;
+  const { document } = await openPopup(t, {
+    fetchedAt: Date.now() - 5 * 60 * 1000,
+    publishedAt: Date.now() - 6 * hour,
+  });
+  const label = document.getElementById('lastUpdated');
+  assert.equal(label.textContent, 'Updated 6 hr. ago');
+  assert.equal(label.title, 'Checked 5 min. ago');
+  assert.equal(label.dataset.tone, undefined);
+
+  const stale = await openPopup(t, { publishedAt: Date.now() - 72 * hour });
+  assert.match(stale.document.getElementById('lastUpdated').textContent, /· stale$/);
+  assert.equal(stale.document.getElementById('lastUpdated').dataset.tone, 'warning');
+});
+
 test('background upgrade cleans unsupported saved currencies and retired site switches', async (t) => {
   const background = await build({
     entryPoints: [fileURLToPath(new URL('../src/background/index.js', import.meta.url))],
@@ -158,18 +340,34 @@ test('background upgrade cleans unsupported saved currencies and retired site sw
     convertili_sites: { trendyol: false },
   };
   let installed;
+  const openedTabs = [];
+  const menus = [];
   dom.window.fetch = async () => { throw new Error('Fresh cache should avoid a fetch'); };
   dom.window.chrome = {
     runtime: {
+      getManifest: () => ({ host_permissions: [], content_scripts: [] }),
+      getURL: (file) => `chrome-extension://test/${file}`,
       onInstalled: { addListener: (listener) => { installed = listener; } },
       onStartup: { addListener: () => {} },
       onMessage: { addListener: () => {} },
     },
+    permissions: {
+      getAll: async () => ({ origins: [] }),
+      onAdded: { addListener: () => {} },
+      onRemoved: { addListener: () => {} },
+    },
+    scripting: { getRegisteredContentScripts: async () => [] },
     alarms: {
       get: (_name, callback) => callback({ periodInMinutes: 15 }),
       onAlarm: { addListener: () => {} },
     },
     commands: { onCommand: { addListener: () => {} } },
+    tabs: { create: async (options) => { openedTabs.push(options.url); } },
+    contextMenus: {
+      onClicked: { addListener: () => {} },
+      removeAll: (callback) => { menus.length = 0; callback(); },
+      create: (item) => { menus.push(item); },
+    },
     storage: {
       sync: {
         get: async () => stored,
@@ -190,4 +388,10 @@ test('background upgrade cleans unsupported saved currencies and retired site sw
   assert.equal(stored[STORAGE_KEYS.displayMode], 'full');
   assert.equal(stored[STORAGE_KEYS.settingsVersion], SETTINGS_VERSION);
   assert.equal('convertili_sites' in stored, false);
+  assert.deepEqual(openedTabs, [], 'updates do not reopen the welcome page');
+  assert.deepEqual(menus.map((item) => [item.id, item.contexts[0]]), [['convertili-convert-selection', 'selection']]);
+
+  installed({ reason: 'install' });
+  await nextTurn();
+  assert.deepEqual(openedTabs, ['chrome-extension://test/welcome.html']);
 });

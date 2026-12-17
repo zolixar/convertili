@@ -3,56 +3,72 @@
  * spacing, shape, elevation and motion. See DESIGN.md.
  *
  * Two layers:
- *   1. Primitives (--cv-green-600, --cv-space-100, ...) hold raw values.
- *      Only this file may reference palette primitives.
- *   2. Semantic tokens (--cv-color-text, --cv-color-accent, ...) say what a
+ *   1. Primitives (--cv-green-700, --cv-ray-canvas, --cv-space-100, ...) hold
+ *      raw values. Only this file may reference palette primitives.
+ *   2. Semantic tokens (--cv-color-text, --cv-color-primary, ...) say what a
  *      value is for. Themes remap them; components use only these and the
  *      scales (space, font, radius, shadow, motion, z).
  *
- * Tokens are scoped to `.convertili-ui` instead of `:root` so injected UI
- * carries them without leaking variables into host pages. Every element
- * Convertili renders, and the popup's <html>, has that class.
- * `.convertili-ui--adaptive` follows the OS colour scheme (popup). Injected UI
- * stays light because most host shops are light.
+ * Themes, scoped to `.convertili-ui` (never `:root`, so nothing leaks into
+ * host pages):
+ *   - Light (base): injected chips and panel on light shop pages.
+ *   - Dark (`.convertili-ui--dark`): Raycast-inspired. The extension's own
+ *     pages (popup, welcome) always use it; injected UI uses it on dark pages.
  *
  * test/design-tokens.test.js checks that components use tokens only, that
  * every token they use exists, and that text pairs meet WCAG AA in each theme.
  */
 
 .convertili-ui {
-  /* Primitives: palette */
+  /* Primitives: light palette (zinc + green) */
   --cv-neutral-0: #ffffff;
   --cv-neutral-50: #f4f4f5;
   --cv-neutral-100: #ededef;
   --cv-neutral-200: #d4d4d8;
-  --cv-neutral-300: #b8b8c0;
-  --cv-neutral-400: #a1a1aa;
-  --cv-neutral-450: #85868e;
   --cv-neutral-500: #6b6b74;
   --cv-neutral-600: #52525b;
   --cv-neutral-700: #3f3f46;
   --cv-neutral-800: #27272a;
-  --cv-neutral-850: #1a1b1f;
   --cv-neutral-900: #18181b;
-  --cv-neutral-950: #0f1012;
+  --cv-neutral-950: #09090b;
 
   --cv-green-50: #f0fdf4;
   --cv-green-100: #dcfce7;
   --cv-green-200: #bbf7d0;
   --cv-green-300: #86efac;
-  --cv-green-400: #3ecf6e;
   --cv-green-700: #15803d;
   --cv-green-800: #166534;
   --cv-green-900: #14532d;
-  --cv-green-950: #052e14;
 
-  --cv-amber-400: #f5b544;
   --cv-amber-700: #b45309;
-
-  --cv-red-400: #f87171;
+  --cv-red-600: #dc2626;
   --cv-red-700: #b91c1c;
+  --cv-blue-700: #0369a1;
 
-  /* Scale: spacing (100 = 8px) */
+  /* Primitives: dark palette (Raycast-inspired) */
+  --cv-ray-canvas: #07080a;
+  --cv-ray-surface: #101111;
+  --cv-ray-fill: #1b1c1e;
+  --cv-ray-border: #252829;
+  --cv-ray-white: #ffffff;
+  --cv-ray-text: #f9f9f9;
+  --cv-ray-secondary: #9c9c9d;
+  /* The template's #6a6b6c captions are 3.75:1 on the canvas; raised to AA. */
+  --cv-ray-muted: #858687;
+  --cv-ray-faint: #6a6b6c;
+  --cv-ray-button: #e6e6e6;
+  --cv-ray-button-hover: #ffffff;
+  --cv-ray-button-ink: #2f3031;
+  --cv-ray-red: #ff6363;
+  --cv-ray-blue: #56c2ff;
+  --cv-ray-green: #59d499;
+  --cv-ray-green-light: #8be3b9;
+  --cv-ray-yellow: #ffc531;
+  --cv-ray-keycap-top: #121212;
+  --cv-ray-keycap-bottom: #0d0d0d;
+  --cv-ray-black: #000000;
+
+  /* Scale: spacing (100 = 8px, a 4px/8px grid) */
   --cv-space-px: 1px;
   --cv-space-025: 2px;
   --cv-space-050: 4px;
@@ -62,11 +78,19 @@
   --cv-space-150: 12px;
   --cv-space-175: 14px;
   --cv-space-200: 16px;
+  --cv-space-250: 20px;
   --cv-space-300: 24px;
+  --cv-space-400: 32px;
+  --cv-space-500: 40px;
+  --cv-space-600: 48px;
+  --cv-space-800: 64px;
+  --cv-space-1200: 96px;
 
   /* Scale: typography */
-  --cv-font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --cv-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --cv-font-sans: 'Inter Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --cv-font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Injected UI never loads bundled fonts. */
+  --cv-font-system: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --cv-font-size-2xs: 10px;
   --cv-font-size-xs: 11px;
   --cv-font-size-sm: 12px;
@@ -74,13 +98,20 @@
   --cv-font-size-lg: 15px;
   --cv-font-size-xl: 16px;
   --cv-font-size-2xl: 20px;
+  --cv-font-size-3xl: 32px;
+  --cv-font-size-4xl: 40px;
+  --cv-font-size-5xl: 56px;
   --cv-font-weight-regular: 400;
   --cv-font-weight-medium: 500;
   --cv-font-weight-semibold: 600;
   --cv-font-weight-bold: 650;
   --cv-line-height-none: 1;
+  --cv-line-height-display: 1.1;
   --cv-line-height-tight: 1.35;
   --cv-line-height-base: 1.4;
+  --cv-line-height-relaxed: 1.5;
+  --cv-letter-spacing-display: -0.03em;
+  --cv-letter-spacing-heading: -0.02em;
   --cv-letter-spacing-tight: -0.01em;
   --cv-letter-spacing-normal: normal;
 
@@ -90,16 +121,19 @@
   --cv-radius-md: 8px;
   --cv-radius-lg: 10px;
   --cv-radius-xl: 12px;
-  --cv-radius-full: 999px;
+  --cv-radius-2xl: 20px;
+  --cv-radius-full: 9999px;
   --cv-border-width: 1px;
   --cv-focus-width: 2px;
   --cv-focus-offset: 2px;
 
-  /* Scale: elevation */
+  /* Scale: elevation. Hairlines and inset highlights, not heavy shadows. */
   --cv-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.12);
   --cv-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --cv-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.24);
   --cv-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --cv-shadow-overlay: 0 24px 80px rgba(0, 0, 0, 0.5);
+  --cv-blur-glass: 12px;
 
   /* Scale: motion */
   --cv-duration-fast: 150ms;
@@ -109,17 +143,26 @@
   --cv-ease-out: ease-out;
 
   /* Scale: stacking */
+  --cv-z-raised: 1;
+  --cv-z-sticky: 5;
   --cv-z-toast: 10;
   --cv-z-overlay: 2147483646;
 
   /* Semantic colours: light theme (default) */
   --cv-color-bg: var(--cv-neutral-0);
   --cv-color-surface: var(--cv-neutral-50);
+  --cv-color-surface-raised: var(--cv-neutral-100);
   --cv-color-border: rgba(0, 0, 0, 0.08);
   --cv-color-border-strong: rgba(0, 0, 0, 0.16);
+  --cv-color-text-strong: var(--cv-neutral-950);
   --cv-color-text: var(--cv-neutral-900);
   --cv-color-text-muted: var(--cv-neutral-600);
   --cv-color-text-subtle: var(--cv-neutral-500);
+  --cv-color-primary: var(--cv-neutral-900);
+  --cv-color-primary-hover: var(--cv-neutral-800);
+  --cv-color-on-primary: var(--cv-neutral-0);
+  --cv-color-brand: var(--cv-red-600);
+  --cv-color-on-brand: var(--cv-neutral-0);
   --cv-color-accent: var(--cv-green-700);
   --cv-color-accent-hover: var(--cv-green-800);
   --cv-color-on-accent: var(--cv-neutral-0);
@@ -129,46 +172,79 @@
   --cv-color-accent-border-hover: var(--cv-green-300);
   --cv-color-accent-text: var(--cv-green-800);
   --cv-color-accent-text-hover: var(--cv-green-900);
+  --cv-color-info: var(--cv-blue-700);
   --cv-color-success: var(--cv-green-700);
   --cv-color-warning: var(--cv-amber-700);
   --cv-color-danger: var(--cv-red-700);
   --cv-color-inverse-bg: var(--cv-neutral-900);
   --cv-color-inverse-text: var(--cv-neutral-0);
   --cv-color-knob: var(--cv-neutral-0);
+  --cv-color-keycap-top: var(--cv-neutral-0);
+  --cv-color-keycap-bottom: var(--cv-neutral-50);
   --cv-color-focus: var(--cv-color-accent);
+  --cv-color-focus-glow: rgba(21, 128, 61, 0.15);
+  --cv-color-glow-brand: rgba(220, 38, 38, 0.08);
+  --cv-color-glow-info: rgba(3, 105, 161, 0.08);
+  --cv-color-glass: rgba(255, 255, 255, 0.72);
+  --cv-color-highlight: rgba(255, 255, 255, 0.6);
+  --cv-color-bevel: rgba(0, 0, 0, 0.12);
 
   /* Composite tokens */
   --cv-focus-ring: var(--cv-focus-width) solid var(--cv-color-focus);
+  --cv-shadow-focus-glow: 0 0 0 3px var(--cv-color-focus-glow);
+  --cv-shadow-highlight: inset 0 1px 0 0 var(--cv-color-highlight);
+  /* A raised panel: hairline border plus the light catching its top edge. */
+  --cv-shadow-raised: 0 0 0 var(--cv-border-width) var(--cv-color-border), var(--cv-shadow-highlight);
+  /* A physical keycap: top highlight and a crisp bottom bevel. */
+  --cv-shadow-keycap: var(--cv-shadow-highlight), 0 2px 0 var(--cv-color-bevel);
   --cv-transition-colors:
     background-color var(--cv-duration-fast) var(--cv-ease-standard),
     border-color var(--cv-duration-fast) var(--cv-ease-standard),
-    color var(--cv-duration-fast) var(--cv-ease-standard);
+    color var(--cv-duration-fast) var(--cv-ease-standard),
+    box-shadow var(--cv-duration-fast) var(--cv-ease-standard);
 }
 
-@media (prefers-color-scheme: dark) {
-  .convertili-ui--adaptive {
-    --cv-color-bg: var(--cv-neutral-950);
-    --cv-color-surface: var(--cv-neutral-850);
-    --cv-color-border: rgba(255, 255, 255, 0.08);
-    --cv-color-border-strong: rgba(255, 255, 255, 0.16);
-    --cv-color-text: var(--cv-neutral-100);
-    --cv-color-text-muted: var(--cv-neutral-400);
-    --cv-color-text-subtle: var(--cv-neutral-450);
-    --cv-color-accent: var(--cv-green-400);
-    --cv-color-accent-hover: var(--cv-green-300);
-    --cv-color-on-accent: var(--cv-green-950);
-    --cv-color-accent-subtle: rgba(62, 207, 110, 0.12);
-    --cv-color-accent-subtle-hover: rgba(62, 207, 110, 0.2);
-    --cv-color-accent-border: rgba(62, 207, 110, 0.4);
-    --cv-color-accent-border-hover: var(--cv-green-400);
-    --cv-color-accent-text: var(--cv-green-300);
-    --cv-color-accent-text-hover: var(--cv-green-200);
-    --cv-color-success: var(--cv-green-400);
-    --cv-color-warning: var(--cv-amber-400);
-    --cv-color-danger: var(--cv-red-400);
-    --cv-color-inverse-bg: var(--cv-neutral-100);
-    --cv-color-inverse-text: var(--cv-neutral-950);
-  }
+/* Dark theme (Raycast-inspired): extension pages, and injected UI on dark pages. */
+.convertili-ui.convertili-ui--dark {
+  --cv-color-bg: var(--cv-ray-canvas);
+  --cv-color-surface: var(--cv-ray-surface);
+  --cv-color-surface-raised: var(--cv-ray-fill);
+  --cv-color-border: rgba(255, 255, 255, 0.08);
+  --cv-color-border-strong: var(--cv-ray-border);
+  --cv-color-text-strong: var(--cv-ray-white);
+  --cv-color-text: var(--cv-ray-text);
+  --cv-color-text-muted: var(--cv-ray-secondary);
+  --cv-color-text-subtle: var(--cv-ray-muted);
+  --cv-color-primary: var(--cv-ray-button);
+  --cv-color-primary-hover: var(--cv-ray-button-hover);
+  --cv-color-on-primary: var(--cv-ray-button-ink);
+  --cv-color-brand: var(--cv-ray-red);
+  --cv-color-on-brand: var(--cv-ray-canvas);
+  --cv-color-accent: var(--cv-ray-green);
+  --cv-color-accent-hover: var(--cv-ray-green-light);
+  --cv-color-on-accent: var(--cv-ray-canvas);
+  --cv-color-accent-subtle: rgba(89, 212, 153, 0.12);
+  --cv-color-accent-subtle-hover: rgba(89, 212, 153, 0.2);
+  --cv-color-accent-border: rgba(89, 212, 153, 0.35);
+  --cv-color-accent-border-hover: var(--cv-ray-green);
+  --cv-color-accent-text: var(--cv-ray-green);
+  --cv-color-accent-text-hover: var(--cv-ray-green-light);
+  --cv-color-info: var(--cv-ray-blue);
+  --cv-color-success: var(--cv-ray-green);
+  --cv-color-warning: var(--cv-ray-yellow);
+  --cv-color-danger: var(--cv-ray-red);
+  --cv-color-inverse-bg: var(--cv-ray-fill);
+  --cv-color-inverse-text: var(--cv-ray-text);
+  --cv-color-knob: var(--cv-ray-white);
+  --cv-color-keycap-top: var(--cv-ray-keycap-top);
+  --cv-color-keycap-bottom: var(--cv-ray-keycap-bottom);
+  --cv-color-focus: var(--cv-ray-blue);
+  --cv-color-focus-glow: hsla(202, 100%, 67%, 0.15);
+  --cv-color-glow-brand: rgba(255, 99, 99, 0.12);
+  --cv-color-glow-info: rgba(86, 194, 255, 0.1);
+  --cv-color-glass: rgba(7, 8, 10, 0.72);
+  --cv-color-highlight: rgba(255, 255, 255, 0.06);
+  --cv-color-bevel: var(--cv-ray-black);
 }
 
 @media (prefers-contrast: more) {
@@ -178,13 +254,11 @@
     --cv-color-text-muted: var(--cv-neutral-800);
     --cv-color-text-subtle: var(--cv-neutral-700);
   }
-}
 
-@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
-  .convertili-ui--adaptive {
+  .convertili-ui.convertili-ui--dark {
     --cv-color-border: rgba(255, 255, 255, 0.35);
-    --cv-color-border-strong: var(--cv-neutral-0);
-    --cv-color-text-muted: var(--cv-neutral-200);
-    --cv-color-text-subtle: var(--cv-neutral-300);
+    --cv-color-border-strong: var(--cv-ray-white);
+    --cv-color-text-muted: var(--cv-ray-text);
+    --cv-color-text-subtle: var(--cv-ray-secondary);
   }
 }

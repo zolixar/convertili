@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { STORAGE_KEYS } from '../src/shared/constants.js';
 import {
+  applyRateChanges,
   buildConversions,
   convertAmount,
   crossRate,
@@ -9,6 +11,8 @@ import {
   isStale,
   joinConversions,
   normalizeRatesPayload,
+  ratesFromStorage,
+  ratesPublishedAt,
   tryPerUnit,
 } from '../src/shared/rates.js';
 
@@ -90,4 +94,60 @@ test('buildConversions skips currencies without a usable rate', () => {
     joinConversions([...conversions, { code: 'TND', formatted: '6.00' }], ' | '),
     '2.00 EUR | 6.00 TND',
   );
+});
+
+test('ratesFromStorage normalizes cached rates and drops invalid values', () => {
+  assert.deepEqual(ratesFromStorage({}), {
+    rates: {}, updatedAt: undefined, providerUpdatedAt: undefined, source: '',
+  });
+  assert.deepEqual(ratesFromStorage({
+    [STORAGE_KEYS.rates]: { EUR: 50 },
+    [STORAGE_KEYS.ratesUpdatedAt]: 2000,
+    [STORAGE_KEYS.ratesProviderUpdatedAt]: 'yesterday',
+    [STORAGE_KEYS.ratesSource]: 'open.er-api.com',
+  }), { rates: { EUR: 50 }, updatedAt: 2000, providerUpdatedAt: undefined, source: 'open.er-api.com' });
+});
+
+test('applyRateChanges merges rate keys and ignores unrelated changes', () => {
+  const current = ratesFromStorage({ [STORAGE_KEYS.rates]: { EUR: 50 }, [STORAGE_KEYS.ratesUpdatedAt]: 1 });
+  assert.equal(applyRateChanges(current, { other: { newValue: 1 } }), null);
+  const next = applyRateChanges(current, { [STORAGE_KEYS.ratesProviderUpdatedAt]: { newValue: 5 } });
+  assert.deepEqual(next, { rates: { EUR: 50 }, updatedAt: 1, providerUpdatedAt: 5, source: '' });
+});
+
+test('ratesPublishedAt prefers the provider timestamp and falls back to fetch time', () => {
+  assert.equal(ratesPublishedAt({ rates: {}, updatedAt: 10, providerUpdatedAt: 5, source: '' }), 5);
+  assert.equal(ratesPublishedAt({ rates: {}, updatedAt: 10, source: '' }), 10);
+});
+
+test('isStale accepts a custom maximum age', () => {
+  const now = Date.UTC(2026, 10, 4);
+  const hours = (count) => count * 60 * 60 * 1000;
+  assert.equal(isStale(now - hours(30), now), true);
+  assert.equal(isStale(now - hours(30), now, hours(48)), false);
+});
+
+test('normalizeRatesPayload keeps every real currency the provider returns', () => {
+  const normalized = normalizeRatesPayload({
+    ...v6Payload,
+    rates: { ...v6Payload.rates, GBP: 0.0156, JPY: 3.2, BTC: 0.0000003, xau: 1 },
+  });
+  assert.deepEqual(Object.keys(normalized.rates).sort(), ['EUR', 'GBP', 'JPY', 'TND', 'USD']);
+  assert.equal(tryPerUnit(normalized.rates, 'GBP'), normalized.rates.GBP);
+  assert.equal(tryPerUnit(normalized.rates, 'TRY'), null);
+});
+
+test('a card fee raises every conversion by its percentage', () => {
+  const [eur] = buildConversions(1000, { EUR: 50 }, ['EUR'], 'en-US', 2.5);
+  assert.equal(eur.formatted, '20.50');
+  assert.equal(convertAmount(1000, { EUR: 50 }, 'EUR', -5), 20, 'negative fees are ignored');
+});
+
+test('normalizeFallbackPayload reads lower-case per-TRY rates and the publish date', async () => {
+  const { normalizeFallbackPayload } = await import('../src/shared/rates.js');
+  const normalized = normalizeFallbackPayload({ date: '2026-12-16', try: { eur: 0.02, tnd: 0.0625, ada: 0.16 } });
+  assert.deepEqual(normalized.rates, { EUR: 50, TND: 16 });
+  assert.equal(normalized.providerUpdatedAt, Date.UTC(2026, 11, 16));
+  assert.throws(() => normalizeFallbackPayload({ date: '2026-12-16' }), /no TRY rates/);
+  assert.throws(() => normalizeFallbackPayload({ try: { btc: 1 } }), /no usable rates/);
 });

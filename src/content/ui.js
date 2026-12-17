@@ -7,6 +7,8 @@
 // must ignore when it reads prices or watches mutations.
 export const UI_CLASS = 'convertili-ui';
 export const UI_SELECTOR = `.${UI_CLASS}`;
+// Added to injected UI that sits on a dark host page (see theme.js).
+export const UI_DARK_CLASS = 'convertili-ui--dark';
 
 export const COPY_FEEDBACK_MS = 1200;
 export const ANNOUNCE_CLEAR_MS = 2500;

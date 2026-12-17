@@ -73,3 +73,23 @@ test('applySettingsChanges ignores unrelated sync keys', () => {
   const current = settingsFromStorage({});
   assert.equal(applySettingsChanges(current, { other_key: { newValue: 1 } }), null);
 });
+
+test('any real ISO currency can be selected, up to six, never TRY or placeholders', async () => {
+  const { MAX_CURRENCIES } = await import('../src/shared/constants.js');
+  const settings = settingsFromStorage({
+    [STORAGE_KEYS.currencies]: ['GBP', 'TRY', 'XXX', 'XTS', 'eur', 'JPY', 'GBP', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN'],
+  });
+  assert.deepEqual(settings.currencies, ['GBP', 'JPY', 'CHF', 'SEK', 'NOK', 'DKK']);
+  assert.equal(settings.currencies.length, MAX_CURRENCIES);
+});
+
+test('the card fee is a number from 0 to 10, to one decimal', async () => {
+  const { normalizeFeePercent } = await import('../src/shared/settings.js');
+  assert.equal(settingsFromStorage({}).feePercent, 0);
+  assert.equal(settingsFromStorage({ [STORAGE_KEYS.feePercent]: 2.54 }).feePercent, 2.5);
+  assert.equal(normalizeFeePercent('1,75'), 1.8);
+  assert.equal(normalizeFeePercent(-3), 0);
+  assert.equal(normalizeFeePercent(99), 10);
+  assert.equal(normalizeFeePercent('abc'), 0);
+  assert.equal(settingsToStorage({ ...settingsFromStorage({}), feePercent: 3 })[STORAGE_KEYS.feePercent], 3);
+});

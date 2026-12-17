@@ -1,14 +1,25 @@
 import {
+  FALLBACK_RATE_ENDPOINT,
   RATE_CACHE_MS,
   RATE_ENDPOINT,
   RATE_FETCH_TIMEOUT_MS,
   STORAGE_KEYS,
 } from '../shared/constants.js';
-import { normalizeRatesPayload } from '../shared/rates.js';
+import { normalizeFallbackPayload, normalizeRatesPayload } from '../shared/rates.js';
 
 /**
- * Rate service with a single-flight refresh, a one-hour cache and
- * last-known-good semantics on failure.
+ * Providers in order: the fallback is only asked when the primary fails.
+ *
+ * @type {readonly { url: string, normalize: (payload: unknown) => ReturnType<typeof normalizeRatesPayload> }[]}
+ */
+export const RATE_PROVIDERS = Object.freeze([
+  { url: RATE_ENDPOINT, normalize: normalizeRatesPayload },
+  { url: FALLBACK_RATE_ENDPOINT, normalize: normalizeFallbackPayload },
+]);
+
+/**
+ * Rate service with a single-flight refresh, a one-hour cache, a fallback
+ * provider and last-known-good semantics when every provider fails.
  *
  * @param {{
  *   storage: { local: { get: (keys: string[]) => Promise<Record<string, any>>, set: (items: Record<string, any>) => Promise<void> } },
@@ -63,21 +74,8 @@ export function createRateService(options) {
         return { ok: true, ...fromCache };
       }
 
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), RATE_FETCH_TIMEOUT_MS);
-
       try {
-        const response = await fetchImpl(RATE_ENDPOINT, {
-          signal: controller.signal,
-          cache: 'no-cache',
-        });
-        if (!response.ok) {
-          throw new Error(`Rate provider returned HTTP ${response.status}`);
-        }
-
-        const payload = await response.json();
-        const normalized = normalizeRatesPayload(payload);
-
+        const normalized = await fetchFirstProvider();
         const updatedAt = now();
         await storage.local.set({
           [STORAGE_KEYS.rates]: normalized.rates,
@@ -95,11 +93,9 @@ export function createRateService(options) {
           source: normalized.source,
         };
       } catch (error) {
-        // Keep serving the last known good rates when the provider fails.
+        // Keep serving the last known good rates when every provider fails.
         if (hasCache) return { ok: false, ...fromCache, error: errorMessage(error) };
         throw error;
-      } finally {
-        clearTimeout(timeout);
       }
     })()
       .catch((error) => ({ ok: false, cached: false, error: errorMessage(error) }))
@@ -109,6 +105,25 @@ export function createRateService(options) {
       });
 
     return inflight;
+  }
+
+  /** @returns {Promise<ReturnType<typeof normalizeRatesPayload>>} */
+  async function fetchFirstProvider() {
+    const errors = [];
+    for (const provider of RATE_PROVIDERS) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), RATE_FETCH_TIMEOUT_MS);
+      try {
+        const response = await fetchImpl(provider.url, { signal: controller.signal, cache: 'no-cache' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return provider.normalize(await response.json());
+      } catch (error) {
+        errors.push(`${new URL(provider.url).host}: ${errorMessage(error)}`);
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    throw new Error(`Every rate provider failed (${errors.join('; ')})`);
   }
 
   return { refresh };

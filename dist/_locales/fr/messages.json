@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Convertili — Convertisseur de livre turque"
+  },
+  "extDescription": {
+    "message": "Convertit les prix en livres turques en EUR, USD et TND sur Trendyol, Hepsiburada, N11, Akakce, Sahibinden et vos boutiques."
+  },
+  "actionTitle": {
+    "message": "Paramètres de Convertili"
+  },
+  "toggleCommand": {
+    "message": "Activer ou désactiver la conversion de devise"
+  }
+}

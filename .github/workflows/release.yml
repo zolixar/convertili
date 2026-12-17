@@ -1,0 +1,73 @@
+name: Release
+
+# Push a tag such as v2.2.0 (matching package.json) to build, test, attach the
+# zip to a GitHub release and, when the CWS_* secrets exist, submit it to the
+# Chrome Web Store. See CONTRIBUTING.md > Releasing.
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, test and publish
+    runs-on: ubuntu-latest
+    env:
+      CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+      CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+      CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+      CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+      CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+      CWS_PUBLISH_TYPE: ${{ vars.CWS_PUBLISH_TYPE }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check the tag, and write release notes from CHANGELOG.md
+        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > release-notes.md
+
+      - name: Lint, type check and unit tests
+        run: npm run check
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: npm run test:e2e
+
+      - name: Package production zip
+        run: npm run package
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" "release/convertili-${version}.zip" \
+            --title "Convertili ${version}" \
+            --notes-file release-notes.md \
+            --verify-tag
+
+      - name: Submit to the Chrome Web Store
+        if: env.CWS_REFRESH_TOKEN != ''
+        run: node scripts/publish-webstore.mjs "release/convertili-${GITHUB_REF_NAME#v}.zip"
+
+      - name: Note a skipped store submission
+        if: env.CWS_REFRESH_TOKEN == ''
+        run: echo "::notice::CWS_* secrets are not set; the zip is on the GitHub release for a manual store upload."

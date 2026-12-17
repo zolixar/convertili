@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Convertili — Türk Lirası Çevirici"
+  },
+  "extDescription": {
+    "message": "Trendyol, Hepsiburada, N11, Akakçe, Sahibinden ve seçtiğiniz mağazalarda TL fiyatlarını EUR, USD ve TND'ye çevirin."
+  },
+  "actionTitle": {
+    "message": "Convertili ayarları"
+  },
+  "toggleCommand": {
+    "message": "Para birimi dönüşümünü aç veya kapat"
+  }
+}

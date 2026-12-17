@@ -1,72 +1,104 @@
 import {
   COMMAND_TOGGLE,
   CROSS_RATES,
-  CURRENCY_CODES,
-  CURRENCY_SYMBOLS,
+  DEFAULT_CURRENCIES,
   MESSAGES,
+  REFERENCE_CURRENCIES,
+  RATE_PROVIDER_STALE_MS,
+  REPORT_ISSUE_URL,
   STORAGE_KEYS,
 } from '../shared/constants.js';
-import { createElement } from '../shared/dom.js';
+import { currencyName } from '../shared/currencies.js';
+import { createElement, localizeDocument } from '../shared/dom.js';
 import { createTranslator, detectLocale } from '../shared/i18n.js';
 import { parseAmountInput } from '../shared/price-parser.js';
 import {
+  RATE_STORAGE_KEYS,
+  applyRateChanges,
   buildConversions,
   crossRate,
   formatAge,
+  formatFee,
   formatMoney,
+  hasRates,
   isStale,
+  ratesFromStorage,
+  ratesPublishedAt,
   tryPerUnit,
 } from '../shared/rates.js';
 import {
   applySettingsChanges,
+  normalizeFeePercent,
   settingsFromStorage,
   settingsToStorage,
 } from '../shared/settings.js';
-import { detectSite, siteName } from '../shared/sites.js';
+import {
+  detectSite,
+  originPattern,
+  patternLabel,
+  rememberedOrigins,
+  siteName,
+} from '../shared/sites.js';
+import { createCurrencyPicker } from './currency-picker.js';
+import { browserName, buildReport } from './report.js';
 
 const TOAST_MS = 2200;
 // After injecting a bundle, poll the tab until it reports a site. The bundle
 // may still be reading settings and rates on the first check.
 const CONVERT_CHECK_DELAYS_MS = [300, 500];
-const RATE_KEYS = [STORAGE_KEYS.rates, STORAGE_KEYS.ratesUpdatedAt, STORAGE_KEYS.ratesSource];
+const REPORT_OPEN_DELAY_MS = 1200;
 
 const { t, locale, rtl } = createTranslator(detectLocale());
 
-const byId = (id) => document.getElementById(id);
+/** @param {string} id */
+const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+
+/**
+ * @template {keyof HTMLElementTagNameMap} K
+ * @param {K} tag
+ * @param {Parameters<typeof createElement>[2]} [options]
+ * @param {Parameters<typeof createElement>[3]} [children]
+ */
 const el = (tag, options, children) => createElement(document, tag, options, children);
 
 const elements = {
-  toggle: byId('enableToggle'),
+  toggle: /** @type {HTMLInputElement} */ (byId('enableToggle')),
   pageActions: byId('pageActions'),
-  convertPage: byId('convertPage'),
-  amount: byId('amountInput'),
+  convertPage: /** @type {HTMLButtonElement} */ (byId('convertPage')),
+  alwaysRow: byId('alwaysRow'),
+  alwaysToggle: /** @type {HTMLInputElement} */ (byId('alwaysToggle')),
+  alwaysLabel: byId('alwaysLabel'),
+  sitesSection: byId('sitesSection'),
+  sitesCount: byId('sitesCount'),
+  sitesList: byId('sitesList'),
+  amount: /** @type {HTMLInputElement} */ (byId('amountInput')),
   quickResults: byId('quickResults'),
   lastUpdated: byId('lastUpdated'),
-  refresh: byId('refreshRates'),
+  refresh: /** @type {HTMLButtonElement} */ (byId('refreshRates')),
   exchanges: byId('exchangeRates'),
-  currencyOptions: byId('currencyOptions'),
   currencyCount: byId('currencyCount'),
+  fee: /** @type {HTMLInputElement} */ (byId('feeInput')),
+  /** @type {NodeListOf<HTMLInputElement>} */
   displayInputs: document.querySelectorAll('input[name="displayMode"]'),
   siteStatus: byId('siteStatus'),
   shortcut: byId('shortcutHint'),
+  report: byId('reportProblem'),
   version: byId('version'),
   toast: byId('statusNotification'),
 };
 
-/** @type {Map<string, HTMLInputElement>} */
-const currencyInputs = new Map();
-
 const state = {
   settings: settingsFromStorage({}),
-  /** @type {Record<string, number>} */
-  rates: {},
-  /** @type {number|undefined} */
-  ratesUpdatedAt: undefined,
-  ratesSource: '',
-  /** @type {{ id: number, url?: string }|null} */
+  rates: ratesFromStorage({}),
+  /** @type {chrome.tabs.Tab|null} */
   activeTab: null,
+  /** @type {SiteStatus|null} */
+  siteStatus: null,
+  /** @type {string|null} match pattern offered by "Always convert on …" */
+  alwaysPattern: null,
   converting: false,
-  toastTimer: 0,
+  /** @type {ReturnType<typeof setTimeout>|undefined} */
+  toastTimer: undefined,
 };
 
 void init();
@@ -74,14 +106,14 @@ void init();
 async function init() {
   try {
     localizeStatic();
-    buildCurrencyChips();
     bindEvents();
     await loadState();
     render();
     renderVersion();
     void renderShortcut();
     installStorageListener();
-    await updateSiteStatus();
+    installPermissionListener();
+    await Promise.all([updateSiteStatus(), renderRememberedSites()]);
     void ensureRates();
   } catch (error) {
     console.error('Convertili popup failed to initialise', error);
@@ -95,46 +127,36 @@ function localizeStatic() {
   document.documentElement.lang = locale;
   document.documentElement.dir = rtl ? 'rtl' : 'ltr';
   document.title = t('app.title');
-  for (const node of document.querySelectorAll('[data-i18n]')) {
-    node.textContent = t(node.dataset.i18n);
-  }
-  for (const node of document.querySelectorAll('[data-i18n-aria-label]')) {
-    node.setAttribute('aria-label', t(node.dataset.i18nAriaLabel));
-  }
-  for (const node of document.querySelectorAll('[data-i18n-title]')) {
-    node.title = t(node.dataset.i18nTitle);
-  }
+  localizeDocument(document, t);
 }
 
-function buildCurrencyChips() {
-  const chips = CURRENCY_CODES.map((code) => {
-    const name = t(`currency.${code}`);
-    const input = el('input', {
-      className: 'visually-hidden',
-      attrs: { type: 'checkbox', name: 'convertili-currency', value: code },
-    });
-    input.addEventListener('change', onCurrencyChange);
-    currencyInputs.set(code, input);
-
-    return el('label', { className: 'chip', attrs: { title: name } }, [
-      input,
-      el('span', {
-        className: 'chip__symbol',
-        text: CURRENCY_SYMBOLS[code] ?? '',
-        attrs: { 'aria-hidden': 'true' },
-      }),
-      el('span', { text: code }),
-      el('span', { className: 'visually-hidden', text: name }),
-    ]);
-  });
-  elements.currencyOptions.replaceChildren(...chips);
-}
+const currencyPicker = createCurrencyPicker({
+  document,
+  chips: byId('currencyChips'),
+  toggle: /** @type {HTMLButtonElement} */ (byId('addCurrency')),
+  picker: byId('currencyPicker'),
+  search: /** @type {HTMLInputElement} */ (byId('currencySearch')),
+  options: byId('currencyOptions'),
+  noMatch: byId('currencyNoMatch'),
+  count: elements.currencyCount,
+  t,
+  locale,
+  onChange: (currencies) => {
+    state.settings = { ...state.settings, currencies };
+    renderQuickConvert();
+    void persistSettings();
+  },
+  notify: showToast,
+});
 
 function bindEvents() {
   elements.toggle.addEventListener('change', onToggleChange);
   elements.refresh.addEventListener('click', () => void refreshRates({ force: true }));
   elements.amount.addEventListener('input', renderQuickConvert);
   elements.convertPage.addEventListener('click', () => void convertCurrentPage());
+  elements.alwaysToggle.addEventListener('change', onAlwaysChange);
+  elements.report.addEventListener('click', () => void reportProblem());
+  elements.fee.addEventListener('change', onFeeChange);
   for (const input of elements.displayInputs) {
     input.addEventListener('change', onDisplayModeChange);
   }
@@ -143,14 +165,16 @@ function bindEvents() {
 async function loadState() {
   const [sync, local] = await Promise.all([
     chrome.storage.sync.get(Object.values(STORAGE_KEYS)),
-    chrome.storage.local.get(RATE_KEYS),
+    chrome.storage.local.get([...RATE_STORAGE_KEYS]),
   ]);
   state.settings = settingsFromStorage(sync);
-  setRates({
-    rates: local[STORAGE_KEYS.rates],
-    updatedAt: local[STORAGE_KEYS.ratesUpdatedAt],
-    source: local[STORAGE_KEYS.ratesSource],
-  });
+  state.rates = ratesFromStorage(local);
+}
+
+function installPermissionListener() {
+  const refresh = () => void Promise.all([renderRememberedSites(), updateSiteStatus()]);
+  chrome.permissions.onAdded.addListener(refresh);
+  chrome.permissions.onRemoved.addListener(refresh);
 }
 
 function installStorageListener() {
@@ -169,23 +193,28 @@ function render() {
 }
 
 function renderSettings() {
-  const { enabled, currencies, displayMode } = state.settings;
+  const { enabled, currencies, displayMode, feePercent } = state.settings;
   elements.toggle.checked = enabled;
-  for (const [code, input] of currencyInputs) input.checked = currencies.includes(code);
+  currencyPicker.setSelected(currencies);
   for (const input of elements.displayInputs) input.checked = input.value === displayMode;
-  elements.currencyCount.textContent = t('currencies.count', { count: currencies.length });
+  elements.fee.value = feePercent > 0 ? String(feePercent) : '';
 }
 
 /** Reference rates stay visible regardless of the selected currencies. */
 function renderRates() {
+  currencyPicker.setAvailable([
+    ...DEFAULT_CURRENCIES,
+    ...state.settings.currencies,
+    ...Object.keys(state.rates.rates),
+  ]);
   const tryRows = [];
-  for (const code of CURRENCY_CODES) {
-    const rate = tryPerUnit(state.rates, code);
+  for (const code of REFERENCE_CURRENCIES) {
+    const rate = tryPerUnit(state.rates.rates, code);
     if (rate !== null) tryRows.push([`1 ${code}`, `= ${formatMoney(rate, locale)} TRY`]);
   }
   const crossRows = [];
   for (const [from, to] of CROSS_RATES) {
-    const rate = crossRate(state.rates, from, to);
+    const rate = crossRate(state.rates.rates, from, to);
     if (rate !== null) crossRows.push([`1 ${from}`, `= ${formatMoney(rate, locale)} ${to}`]);
   }
 
@@ -197,21 +226,30 @@ function renderRates() {
   renderFreshness();
 }
 
+/**
+ * The caption shows when the provider published the rates; the tooltip shows
+ * when Convertili last fetched them. Rates are stale when either is too old.
+ */
 function renderFreshness() {
   const label = elements.lastUpdated;
-  const { ratesUpdatedAt: updatedAt, ratesSource: source } = state;
+  const { updatedAt, source } = state.rates;
+  const publishedAt = ratesPublishedAt(state.rates);
 
-  if (!Number.isFinite(updatedAt)) {
+  if (!Number.isFinite(publishedAt)) {
     label.textContent = t('rates.notDownloaded');
     label.removeAttribute('title');
     setTone(label, null);
     return;
   }
 
-  const stale = isStale(updatedAt);
-  const age = formatAge(updatedAt, Date.now(), locale, 'short');
-  label.textContent = t('rates.updated', { age }) + (stale ? ` · ${t('rates.stale')}` : '');
-  label.title = source ? t('rates.source', { source }) : '';
+  const now = Date.now();
+  const stale = isStale(updatedAt, now) || isStale(publishedAt, now, RATE_PROVIDER_STALE_MS);
+  const age = (timestamp) => formatAge(timestamp, now, locale, 'short');
+  label.textContent = t('rates.updated', { age: age(publishedAt) }) + (stale ? ` · ${t('rates.stale')}` : '');
+  label.title = [
+    Number.isFinite(updatedAt) ? t('rates.checked', { age: age(updatedAt) }) : '',
+    source ? t('rates.source', { source }) : '',
+  ].filter(Boolean).join(' · ');
   setTone(label, stale ? 'warning' : null);
 }
 
@@ -225,12 +263,16 @@ function quickResult(raw) {
   const amount = parseAmountInput(raw);
   if (amount === null) return notice(t('quick.invalid'));
 
-  const conversions = buildConversions(amount, state.rates, state.settings.currencies, locale);
+  const { currencies, feePercent } = state.settings;
+  const conversions = buildConversions(amount, state.rates.rates, currencies, locale, feePercent);
   if (conversions.length === 0) return notice(t('quick.unavailable'));
 
-  return rateList(
-    conversions.map(({ code, formatted }) => [t(`currency.${code}`), `≈ ${formatted} ${code}`]),
+  const list = rateList(
+    conversions.map(({ code, formatted }) => [currencyName(code, locale), `≈ ${formatted} ${code}`]),
   );
+  if (feePercent <= 0) return list;
+  const fee = el('p', { className: 'caption', text: t('fee.included', { fee: formatFee(feePercent, locale) }) });
+  return el('div', {}, [list, fee]);
 }
 
 /** @param {[label: string, value: string][]} rows */
@@ -278,23 +320,20 @@ function onToggleChange() {
   showToast(t(enabled ? 'status.enabled' : 'status.disabled'), enabled ? 'success' : 'warning');
 }
 
-/** @param {Event} event */
-function onCurrencyChange(event) {
-  const currencies = CURRENCY_CODES.filter((code) => currencyInputs.get(code)?.checked);
-  if (currencies.length === 0) {
-    /** @type {HTMLInputElement} */ (event.target).checked = true;
-    showToast(t('status.keepOne'), 'warning');
-    return;
-  }
-  state.settings = { ...state.settings, currencies };
-  renderSettings();
+function onFeeChange() {
+  const feePercent = normalizeFeePercent(elements.fee.value);
+  elements.fee.value = feePercent > 0 ? String(feePercent) : '';
+  if (feePercent === state.settings.feePercent) return;
+  state.settings = { ...state.settings, feePercent };
   renderQuickConvert();
   void persistSettings();
+  showToast(t('status.feeSaved', { fee: formatFee(feePercent, locale) }), 'success');
 }
 
 /** @param {Event} event */
 function onDisplayModeChange(event) {
-  state.settings = { ...state.settings, displayMode: /** @type {HTMLInputElement} */ (event.target).value };
+  const { value } = /** @type {HTMLInputElement} */ (event.target);
+  state.settings = { ...state.settings, displayMode: value === 'full' ? 'full' : 'compact' };
   void persistSettings();
 }
 
@@ -319,34 +358,21 @@ async function persistSettings() {
 
 // Rates
 
-/**
- * @param {{ rates?: unknown, updatedAt?: number, source?: string }} next
- */
-function setRates({ rates, updatedAt, source }) {
-  state.rates = rates && typeof rates === 'object' ? /** @type {Record<string, number>} */ (rates) : {};
-  state.ratesUpdatedAt = updatedAt;
-  state.ratesSource = source ?? '';
-}
-
-function hasRates() {
-  return Object.keys(state.rates).length > 0;
-}
-
-/** @param {Record<string, chrome.storage.StorageChange>} changes */
-function onRatesStored(changes) {
-  if (!RATE_KEYS.some((key) => key in changes)) return;
-  const valueOf = (key, current) => (key in changes ? changes[key].newValue : current);
-  setRates({
-    rates: valueOf(STORAGE_KEYS.rates, state.rates),
-    updatedAt: valueOf(STORAGE_KEYS.ratesUpdatedAt, state.ratesUpdatedAt),
-    source: valueOf(STORAGE_KEYS.ratesSource, state.ratesSource),
-  });
+/** @param {import('../shared/rates.js').RateSnapshot} snapshot */
+function setRates(snapshot) {
+  state.rates = snapshot;
   renderRates();
   renderQuickConvert();
 }
 
+/** @param {Record<string, chrome.storage.StorageChange>} changes */
+function onRatesStored(changes) {
+  const next = applyRateChanges(state.rates, changes);
+  if (next) setRates(next);
+}
+
 async function ensureRates() {
-  if (hasRates() && !isStale(state.ratesUpdatedAt)) return;
+  if (hasRates(state.rates) && !isStale(state.rates.updatedAt)) return;
   await refreshRates({ force: false, silent: true });
 }
 
@@ -361,18 +387,20 @@ async function refreshRates({ force, silent = false }) {
     });
 
     if (response?.ok) {
-      setRates({
-        rates: response.rates ?? state.rates,
-        updatedAt: response.updatedAt ?? state.ratesUpdatedAt,
-        source: response.source ?? state.ratesSource,
-      });
-      renderRates();
-      renderQuickConvert();
+      // The service worker also writes storage, so onRatesStored usually got
+      // here first; reading the response covers a missed storage event.
+      const { rates, updatedAt, providerUpdatedAt, source } = state.rates;
+      setRates(ratesFromStorage({
+        [STORAGE_KEYS.rates]: response.rates ?? rates,
+        [STORAGE_KEYS.ratesUpdatedAt]: response.updatedAt ?? updatedAt,
+        [STORAGE_KEYS.ratesProviderUpdatedAt]: response.providerUpdatedAt ?? providerUpdatedAt,
+        [STORAGE_KEYS.ratesSource]: response.source ?? source,
+      }));
       if (!silent) showToast(t('status.ratesUpdated'), 'success');
     } else if (!silent) {
       // A failed refresh may still return the last good rates.
       showToast(t(response?.rates ? 'rates.refreshFailed' : 'rates.refreshError'), 'danger');
-    } else if (!hasRates()) {
+    } else if (!hasRates(state.rates)) {
       showToast(t('rates.noConnection'), 'warning');
     }
   } catch (error) {
@@ -395,23 +423,45 @@ function setRefreshing(busy) {
 
 // Active tab
 
+/**
+ * Status reply from the content runtime in the active tab, or null when
+ * Convertili is not running there.
+ *
+ * @typedef {{
+ *   site: string,
+ *   enabled: boolean,
+ *   active: boolean,
+ *   candidates?: number,
+ *   conversions?: number,
+ *   fallbackPanel?: boolean,
+ * }} SiteStatus
+ */
+
 /** @returns {Promise<boolean>} whether Convertili is running in the active tab */
 async function updateSiteStatus() {
   const tab = await queryActiveTab();
+  const status = tab ? await querySite(tab.id) : null;
   state.activeTab = tab;
-  const site = tab ? await querySite(tab.id) : null;
+  state.siteStatus = status;
 
-  if (site) {
-    const name = site === 'generic' ? t('sites.generic') : siteName(site);
+  const builtIn = siteFromUrl(tab?.url);
+  const pattern = builtIn ? null : originPattern(tab?.url);
+  const always = pattern ? await hasSiteAccess(pattern) : false;
+  state.alwaysPattern = pattern;
+
+  if (status) {
+    const name = status.site === 'generic' ? t('sites.generic') : siteName(status.site);
     const { enabled } = state.settings;
     setSiteStatus(t(enabled ? 'sites.active' : 'sites.paused', { site: name }), enabled ? 'success' : 'warning');
-    setConvertPageVisible(false);
-    return true;
+  } else {
+    setSiteStatus(t('sites.notActive'), null);
   }
-
-  setSiteStatus(t('sites.notActive'), null);
-  setConvertPageVisible(state.settings.enabled && /^https?:/i.test(tab?.url ?? ''));
-  return false;
+  renderPageActions({
+    canConvert: !status && state.settings.enabled && /^https?:/i.test(tab?.url ?? ''),
+    host: pattern ? new URL(tab.url).hostname : null,
+    always,
+  });
+  return Boolean(status);
 }
 
 async function queryActiveTab() {
@@ -423,13 +473,25 @@ async function queryActiveTab() {
   }
 }
 
-/** @param {number} tabId */
+/**
+ * @param {number} tabId
+ * @returns {Promise<SiteStatus|null>}
+ */
 async function querySite(tabId) {
   try {
     const response = await chrome.tabs.sendMessage(tabId, { type: MESSAGES.siteStatus });
-    return response?.site ?? null;
+    return response?.site ? response : null;
   } catch {
     return null;
+  }
+}
+
+/** @param {string} pattern */
+async function hasSiteAccess(pattern) {
+  try {
+    return await chrome.permissions.contains({ origins: [pattern] });
+  } catch {
+    return false;
   }
 }
 
@@ -466,6 +528,76 @@ async function convertCurrentPage() {
   }
 }
 
+/**
+ * "Always convert on <site>". The permission request must run inside the
+ * click's user gesture, so it is the first thing this handler does. The
+ * service worker registers the script and converts open tabs when Chrome
+ * grants access, even if the popup closes during the prompt.
+ */
+function onAlwaysChange() {
+  const pattern = state.alwaysPattern;
+  const input = elements.alwaysToggle;
+  if (!pattern) return;
+  const site = new URL(pattern.replace('/*', '/')).hostname;
+  const enable = input.checked;
+  const change = enable
+    ? chrome.permissions.request({ origins: [pattern] })
+    : chrome.permissions.remove({ origins: [pattern] });
+
+  void change
+    .then(async (applied) => {
+      if (!applied) {
+        input.checked = !enable;
+        if (enable) showToast(t('status.alwaysDenied'), 'warning');
+        return;
+      }
+      showToast(t(enable ? 'status.alwaysOn' : 'status.alwaysOff', { site }), 'success');
+      if (enable) await waitForConversion();
+    })
+    .catch((error) => {
+      console.error('Convertili: could not change site access', error);
+      input.checked = !enable;
+      showToast(t('status.alwaysDenied'), 'danger');
+    });
+}
+
+/** The "Always converted" list: every remembered site, each removable. */
+async function renderRememberedSites() {
+  let patterns = [];
+  try {
+    const { origins = [] } = await chrome.permissions.getAll();
+    patterns = rememberedOrigins(origins, chrome.runtime.getManifest());
+  } catch {
+    // Without the permissions API the list stays hidden.
+  }
+  elements.sitesSection.hidden = patterns.length === 0;
+  elements.sitesCount.textContent = t('sites.count', { count: patterns.length });
+  elements.sitesList.replaceChildren(...patterns.map(rememberedSiteItem));
+}
+
+/** @param {string} pattern */
+function rememberedSiteItem(pattern) {
+  const site = patternLabel(pattern);
+  const label = t('sites.remove', { site });
+  const remove = el('button', {
+    className: 'btn btn--ghost btn--icon btn--sm',
+    text: '×',
+    attrs: { type: 'button', 'aria-label': label, title: label },
+  });
+  remove.addEventListener('click', () => void forgetSite(pattern, site));
+  return el('li', { className: 'site-list__item' }, [el('span', { className: 'truncate', text: site }), remove]);
+}
+
+/**
+ * @param {string} pattern
+ * @param {string} site
+ */
+async function forgetSite(pattern, site) {
+  const removed = await chrome.permissions.remove({ origins: [pattern] }).catch(() => false);
+  if (removed) showToast(t('status.alwaysOff', { site }), 'success');
+  await Promise.all([renderRememberedSites(), updateSiteStatus()]);
+}
+
 async function waitForConversion() {
   for (const delay of CONVERT_CHECK_DELAYS_MS) {
     await new Promise((resolve) => setTimeout(resolve, delay));
@@ -483,9 +615,21 @@ function siteFromUrl(url) {
   }
 }
 
-/** @param {boolean} visible */
-function setConvertPageVisible(visible) {
-  elements.pageActions.hidden = !visible;
+/**
+ * The block under the header: "Convert this page" when Convertili isn't
+ * running yet, and "Always convert on <site>" for sites outside the built-in
+ * list.
+ *
+ * @param {{ canConvert: boolean, host: string|null, always: boolean }} options
+ */
+function renderPageActions({ canConvert, host, always }) {
+  elements.convertPage.hidden = !canConvert;
+  elements.alwaysRow.hidden = !host;
+  if (host) {
+    elements.alwaysLabel.textContent = t('sites.always', { site: host });
+    elements.alwaysToggle.checked = always;
+  }
+  elements.pageActions.hidden = !canConvert && !host;
 }
 
 /**
@@ -498,6 +642,32 @@ function setSiteStatus(text, tone) {
 }
 
 // Feedback
+
+/**
+ * Copy a diagnostics report (counts and settings, no page content) and open
+ * the GitHub issue form for the user to paste it into.
+ */
+async function reportProblem() {
+  const report = buildReport({
+    version: chrome.runtime.getManifest().version,
+    url: state.activeTab?.url,
+    status: state.siteStatus,
+    settings: state.settings,
+    rates: state.rates,
+    browser: browserName(navigator.userAgent),
+    locale,
+  });
+  try {
+    await navigator.clipboard.writeText(report);
+  } catch (error) {
+    console.error('Convertili: could not copy the report', error);
+    showToast(t('report.failed'), 'danger');
+    return;
+  }
+  showToast(t('report.copied'), 'success');
+  // Opening a tab closes the popup; give the toast a moment first.
+  setTimeout(() => void chrome.tabs.create({ url: REPORT_ISSUE_URL }), REPORT_OPEN_DELAY_MS);
+}
 
 /**
  * @param {HTMLElement} element

@@ -1,14 +1,22 @@
 import { MESSAGES, SCAN_DEBOUNCE_MS, STORAGE_KEYS } from '../shared/constants.js';
 import { createTranslator, detectLocale } from '../shared/i18n.js';
 import { findProductPriceFromJsonLd } from '../shared/json-ld.js';
-import { buildConversions, isStale } from '../shared/rates.js';
+import { findProductPriceFromMeta } from '../shared/meta-price.js';
+import {
+  RATE_STORAGE_KEYS,
+  applyRateChanges,
+  buildConversions,
+  formatFee,
+  hasRates,
+  isStale,
+  ratesFromStorage,
+  ratesPublishedAt,
+} from '../shared/rates.js';
 import { applySettingsChanges, settingsFromStorage } from '../shared/settings.js';
 import { PriceConverter } from './converter.js';
 import { JsonLdPanel } from './jsonld-panel.js';
 import { selectorForSite } from './selectors.js';
 import { UI_SELECTOR } from './ui.js';
-
-const RATE_KEYS = [STORAGE_KEYS.rates, STORAGE_KEYS.ratesUpdatedAt];
 
 /**
  * Start the content runtime for a supported site or an on-demand generic page.
@@ -25,10 +33,7 @@ export async function startContent(siteId) {
   if (!selector) return;
 
   let settings = settingsFromStorage({});
-  /** @type {Record<string, number>} */
-  let rates = {};
-  /** @type {number|undefined} */
-  let ratesUpdatedAt;
+  let snapshot = ratesFromStorage({});
   let jsonLdDismissedSignature = '';
   let jsonLdSignature = '';
   let observer = null;
@@ -43,11 +48,10 @@ export async function startContent(siteId) {
   try {
     const [sync, local] = await Promise.all([
       chrome.storage.sync.get(Object.values(STORAGE_KEYS)),
-      chrome.storage.local.get(RATE_KEYS),
+      chrome.storage.local.get([...RATE_STORAGE_KEYS]),
     ]);
     settings = settingsFromStorage(sync);
-    rates = local[STORAGE_KEYS.rates] ?? {};
-    ratesUpdatedAt = local[STORAGE_KEYS.ratesUpdatedAt];
+    snapshot = ratesFromStorage(local);
   } catch (error) {
     console.warn('Convertili: could not load settings', error);
   }
@@ -56,8 +60,8 @@ export async function startContent(siteId) {
     document,
     site: siteId,
     settings,
-    rates,
-    ratesUpdatedAt,
+    rates: snapshot.rates,
+    ratesPublishedAt: ratesPublishedAt(snapshot),
     locale,
   });
   const jsonLdPanel = new JsonLdPanel({ document, translator: i18n });
@@ -73,11 +77,16 @@ export async function startContent(siteId) {
   function installMessageListener() {
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (message?.type !== MESSAGES.siteStatus) return false;
+      // Counts only; never page content. The popup uses them for status and
+      // for the "Report a problem" diagnostics.
       sendResponse({
         ok: true,
         site: siteId,
         enabled: settings.enabled,
         active: converter.active,
+        candidates: document.querySelectorAll(selector).length,
+        conversions: converter.conversionCount,
+        fallbackPanel: Boolean(jsonLdPanel.element?.isConnected),
       });
       return false;
     });
@@ -89,7 +98,7 @@ export async function startContent(siteId) {
     if (settings.enabled && settings.currencies.length > 0) {
       if (!converter.active) converter.enable();
       startObserver();
-      if (Object.keys(rates).length === 0 || isStale(ratesUpdatedAt)) {
+      if (!hasRates(snapshot) || isStale(snapshot.updatedAt)) {
         void requestRates();
       }
     } else {
@@ -106,14 +115,16 @@ export async function startContent(siteId) {
   }
 
   // Show a floating panel only when no on-page price matched but the page
-  // declares a TRY Product price in JSON-LD.
+  // declares a TRY product price in JSON-LD, Open Graph tags or microdata.
   function updateJsonLdFallback() {
     if (!converter.active || converter.conversionCount > 0) return hideJsonLdPanel();
 
-    const product = findProductPriceFromJsonLd(document);
+    const product = findProductPriceFromJsonLd(document) ?? findProductPriceFromMeta(document);
     if (!product) return hideJsonLdPanel();
 
-    const conversions = buildConversions(product.price, rates, settings.currencies, locale);
+    const conversions = buildConversions(
+      product.price, snapshot.rates, settings.currencies, locale, settings.feePercent,
+    );
     if (conversions.length === 0) return hideJsonLdPanel();
 
     const signature = JSON.stringify({
@@ -128,6 +139,9 @@ export async function startContent(siteId) {
     jsonLdPanel.render({
       product,
       conversions,
+      note: settings.feePercent > 0
+        ? i18n.t('conversion.fee', { fee: formatFee(settings.feePercent, locale) })
+        : '',
       onDismiss: () => {
         jsonLdDismissedSignature = signature;
         jsonLdSignature = '';
@@ -159,7 +173,7 @@ export async function startContent(siteId) {
   function onMutations(mutations) {
     const hostMutations = mutations.filter((mutation) => {
       const element = mutation.target.nodeType === Node.ELEMENT_NODE
-        ? mutation.target
+        ? /** @type {Element} */ (mutation.target)
         : mutation.target.parentElement;
       return !element?.closest(UI_SELECTOR);
     });
@@ -182,7 +196,8 @@ export async function startContent(siteId) {
 
     for (const mutation of hostMutations) {
       if (mutation.type === 'attributes') {
-        if (converter.states.has(mutation.target) || isPriceNode(mutation.target)) {
+        const target = /** @type {Element} */ (mutation.target);
+        if (converter.states.has(target) || isPriceNode(target)) {
           scheduleScan();
           return;
         }
@@ -247,13 +262,8 @@ export async function startContent(siteId) {
   function installStorageListener() {
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName === 'local') {
-        const ratesChange = changes[STORAGE_KEYS.rates];
-        const updatedChange = changes[STORAGE_KEYS.ratesUpdatedAt];
-        if (!ratesChange && !updatedChange) return;
-        if (ratesChange) rates = ratesChange.newValue ?? {};
-        if (updatedChange) ratesUpdatedAt = updatedChange.newValue;
-        converter.setRates(rates, ratesUpdatedAt);
-        updateJsonLdFallback();
+        const next = applyRateChanges(snapshot, changes);
+        if (next) setSnapshot(next);
         return;
       }
 
@@ -271,20 +281,21 @@ export async function startContent(siteId) {
     });
   }
 
+  /** @param {import('../shared/rates.js').RateSnapshot} next */
+  function setSnapshot(next) {
+    snapshot = next;
+    converter.setRates(snapshot.rates, ratesPublishedAt(snapshot));
+    updateJsonLdFallback();
+  }
+
   async function requestRates() {
     if (ratesRequest) return ratesRequest;
     ratesRequest = (async () => {
       try {
         const response = await chrome.runtime.sendMessage({ type: MESSAGES.ensureRates });
         if (response?.ok) {
-          const local = await chrome.storage.local.get(RATE_KEYS);
-          const nextRates = local[STORAGE_KEYS.rates] ?? {};
-          if (Object.keys(nextRates).length > 0) {
-            rates = nextRates;
-            ratesUpdatedAt = local[STORAGE_KEYS.ratesUpdatedAt];
-            converter.setRates(rates, ratesUpdatedAt);
-            updateJsonLdFallback();
-          }
+          const next = ratesFromStorage(await chrome.storage.local.get([...RATE_STORAGE_KEYS]));
+          if (hasRates(next)) setSnapshot(next);
         }
       } catch (error) {
         console.warn('Convertili: could not refresh rates', error);
