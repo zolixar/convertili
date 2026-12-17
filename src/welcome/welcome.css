@@ -76,6 +76,14 @@ body {
   pointer-events: none;
 }
 
+.hero__logo {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin-bottom: var(--cv-space-100);
+  filter: drop-shadow(0 12px 40px var(--cv-color-glow-brand));
+}
+
 .hero__title {
   max-width: 15ch;
   color: var(--cv-color-text-strong);

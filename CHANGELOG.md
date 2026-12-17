@@ -7,6 +7,10 @@ All notable changes to Convertili are documented here. The project follows
 
 ### Added
 
+- **New logo**: a Raycast-style red app tile with a geometric Lira sign, drawn
+  in SVG (`src/icons/logo.svg`, `logo-small.svg`) and rendered to the toolbar
+  and store PNGs by `npm run icons`. It replaces the text ₺ in the popup,
+  welcome page and README, and is the extension pages' favicon.
 - **Hepsiburada and N11** support: search results, listings, deals and product
   pages, built from live markup and checked for layout shifts.
 - **Always convert a site**: a per-site checkbox in the popup asks Chrome for

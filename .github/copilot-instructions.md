@@ -42,6 +42,7 @@ src/
   popup/                     popup.*, currency-picker.js, report.js
   welcome/                   landing page: welcome.*, launcher.js, keyboard.js, shops.js, icons.js
   styles/                    tokens.css, fonts.css, components.css, content.css
+  icons/                     logo.svg, logo-small.svg -> icon*.png via `npm run icons`
 scripts/                     build, package, locales, release-notes, publish-webstore
 e2e/                         Playwright tests with dist/ loaded in Chromium
 ```

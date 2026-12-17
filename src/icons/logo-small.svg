@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!-- Convertili mark for 16–32px: same tile and glyph as logo.svg, with
+       heavier strokes, no shadow, and the glyph aligned to the pixel grid. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff7b72"/>
+      <stop offset="0.45" stop-color="#ff5257"/>
+      <stop offset="1" stop-color="#b3172f"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="30" height="30" rx="7.5" fill="url(#tile)"/>
+  <rect x="1.5" y="1.5" width="29" height="29" rx="7" fill="none" stroke="#ffffff" stroke-opacity="0.25"/>
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13.5 7.5 V24.5 C18.5 24.5 22.5 21.5 23.2 16.5" stroke-width="3.4"/>
+    <path d="M8.5 15.5 L19.5 11.8" stroke-width="2.8"/>
+    <path d="M8.5 20.3 L19.5 16.6" stroke-width="2.8"/>
+  </g>
+</svg>

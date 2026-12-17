@@ -209,18 +209,13 @@ a:hover {
   min-width: 0;
 }
 
+/* The logo (src/icons/logo-small.svg) with a soft brand glow. */
 .brand__mark {
-  display: grid;
+  display: block;
   flex: 0 0 auto;
-  place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: var(--cv-radius-md);
-  background: var(--cv-color-brand);
-  box-shadow: var(--cv-shadow-highlight), 0 0 24px var(--cv-color-glow-brand);
-  color: var(--cv-color-on-brand);
-  font-size: var(--cv-font-size-xl);
-  font-weight: var(--cv-font-weight-bold);
+  filter: drop-shadow(0 0 12px var(--cv-color-glow-brand));
 }
 
 .brand__name {

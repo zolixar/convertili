@@ -41,6 +41,12 @@ The extension pages and injected UI share one token-based design system. See [DE
 - BEM class names, `is-*` for transient state, `data-tone` for status colour, `:has(input:checked)` for selection.
 - Every root element injected into a page carries `UI_CLASS`, resets host styles with `all: initial !important`, and marks its declarations `!important`.
 
+## Changing the logo
+
+Edit `src/icons/logo.svg` (48px and up) and `src/icons/logo-small.svg`
+(16–32px), then run `npm run icons` to re-render the PNGs with Playwright's
+Chromium, and commit both. See DESIGN.md → Logo.
+
 ## Releasing
 
 1. Move the `## [Unreleased]` entries in `CHANGELOG.md` under `## [X.Y.Z] — YYYY-MM-DD` and set `"version": "X.Y.Z"` in `package.json`.

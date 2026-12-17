@@ -8,6 +8,7 @@
     "build": "node scripts/build.mjs",
     "build:prod": "node scripts/build.mjs --prod",
     "package": "node scripts/package.mjs",
+    "icons": "node scripts/icons.mjs",
     "test": "node --test",
     "test:watch": "node --test --watch",
     "test:e2e": "npm run build && playwright test",

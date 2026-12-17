@@ -39,6 +39,23 @@ Accents are used only for status and the brand: red `#FF6363` (brand mark, glows
 
 **One deliberate deviation:** the reference palette's caption grey `#6A6B6C` is 3.75:1 on the canvas, below WCAG AA. Small text uses `#858687` (5.2:1 or better on every surface); `#6A6B6C` is kept for non-text details.
 
+### Logo
+
+The mark is an app tile in the same language: a glossy red gradient
+(`#FF7B72` → `#FF5257` → `#B3172F`), an inset top rim highlight, and a
+geometric Lira sign drawn as round-capped strokes (no font, so it renders the
+same everywhere).
+
+| File | Use |
+|---|---|
+| `src/icons/logo.svg` | Master artwork, 48px and up: store icon, welcome hero, README |
+| `src/icons/logo-small.svg` | 16–32px: heavier strokes, no shadow; toolbar, popup and nav marks |
+| `src/icons/icon{16,32,48,128}.png` | Rendered by `npm run icons`; used by the manifest and as favicons |
+
+In the extension, the logo appears as `.brand__mark` (30px with a soft brand
+glow) and `.hero__logo` on the welcome page. Edit the SVGs, then run
+`npm run icons` and commit the PNGs.
+
 ---
 
 ## Tokens

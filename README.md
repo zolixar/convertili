@@ -1,3 +1,5 @@
+<p align="center"><img src="src/icons/logo.svg" width="96" height="96" alt="Convertili logo"></p>
+
 # Convertili
 
 **A Chrome extension that turns Turkish Lira prices into the currencies you actually think in.**
@@ -177,6 +179,7 @@ npm run check         # lint + typecheck + unit tests
 npm run build         # development build → dist/
 npm run build:prod    # minified build → release/unpacked/
 npm run package       # minified build + release/convertili-<version>.zip
+npm run icons         # re-render icon PNGs from src/icons/logo*.svg
 ```
 
 First-time end-to-end setup: `npx playwright install chromium`.
