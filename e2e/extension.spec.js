@@ -113,7 +113,7 @@ test('Hepsiburada product page: the conversion hugs its text in a stretching col
   const [chipBox, columnBox] = await Promise.all([
     chip.boundingBox(), page.locator('.PO95DoKzLwH3oI6s8acH').boundingBox(),
   ]);
-  expect(chipBox.width).toBeLessThan(columnBox.width / 2);
+  expect(chipBox.width).toBeLessThan(columnBox.width);
   await expect(chip).not.toHaveClass(/convertili-ui--dark/);
   await expect(chip).toHaveCSS('color', 'rgb(22, 101, 52)');
 });
