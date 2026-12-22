@@ -21,7 +21,7 @@ All notable changes to Convertili are documented here. The project follows
   nothing is granted at install.
 - **Right-click to convert**: "Convert “…” with Convertili" for selected text,
   shown in a floating panel on the page (`contextMenus`).
-- **Any currency**: choose up to six of the 160+ currencies the provider
+- **Any currency**: choose up to six of the 150+ currencies the provider
   publishes, with a searchable picker. Names and symbols come from `Intl`.
 - **Card fee markup**: a 0–10% fee added to every conversion, named in each
   conversion's tooltip, accessible label and the product panel.

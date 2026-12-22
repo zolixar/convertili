@@ -35,7 +35,7 @@ ANY OTHER SHOP
 • Select any amount, right-click it and convert it.
 
 MADE FOR REAL SHOPPING
-• Pick up to six of 160+ currencies.
+• Pick up to six of 150+ currencies.
 • Add your bank's card fee to every conversion.
 • Click a conversion to copy it.
 • Quick converter in the popup.

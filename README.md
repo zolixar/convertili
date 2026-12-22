@@ -17,7 +17,7 @@ Convertili converts TL prices on Trendyol, Hepsiburada, N11, Akakce and Sahibind
 - **Automatic conversions** on Trendyol, Hepsiburada, N11, Akakce and Sahibinden, placed so they never clip a price or misalign a product grid (checked against the live sites).
 - **Any other shop**: **Convert this page** once, or tick **Always convert on _site_**. That asks Chrome for access to that one site; the popup lists remembered sites so you can remove them.
 - **Right-click to convert** any selected amount, such as "1.234,56 TL", on any page.
-- **Any currency**: pick up to six of the 160+ currencies the rate provider publishes, with a searchable list. Names and symbols follow your language.
+- **Any currency**: pick up to six of the 150+ currencies the rate provider publishes, with a searchable list. Names and symbols follow your language.
 - **Card fee markup**: add your bank's foreign-exchange fee (0–10%) to every conversion. Conversions say when a fee is included.
 - **Click to copy** converted prices. Conversions are native buttons, so they work with the keyboard.
 - **Structured price fallback**: on generic pages, a product price published as JSON-LD, Open Graph tags or microdata appears in a small panel. As a last resort, Convertili scans the page text for TL amounts.
