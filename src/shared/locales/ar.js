@@ -37,6 +37,7 @@ export default {
   'rates.unavailable': 'أسعار الصرف غير متاحة الآن. جرّب تحديث.',
   'rates.notDownloaded': 'لم يتم تنزيل أسعار الصرف بعد.',
   'rates.source': 'المصدر: {source}',
+  'rates.credit': 'الأسعار من {provider}',
   'rates.checked': 'آخر فحص {age}',
   'rates.refreshFailed': 'فشل التحديث؛ تُعرض آخر الأسعار الصحيحة',
   'rates.refreshError': 'تعذّر تحديث الأسعار',

@@ -9,7 +9,7 @@ All notable changes to Convertili are documented here. The project follows
 
 ### Added
 
-- **New logo**: a Raycast-style red app tile with a geometric Lira sign, drawn
+- **New logo**: a red app tile with a geometric Lira sign, drawn
   in SVG (`src/icons/logo.svg`, `logo-small.svg`) and rendered to the toolbar
   and store PNGs by `npm run icons`. It replaces the text ₺ in the popup,
   welcome page and README, and is the extension pages' favicon.
@@ -35,10 +35,14 @@ All notable changes to Convertili are documented here. The project follows
   too old.
 - **Dark-page conversions**: chips and the panel switch to the dark theme on
   dark pages.
-- **Welcome page**: a Raycast-inspired landing page opened on install, with a
+- **Welcome page**: a landing page opened on install, with a
   working converter "launcher", a feature grid, live keycaps and a shop grid.
 - **Report a problem**: copies a content-free report (the page address without
   its query string) and opens a GitHub issue template.
+- **Rate provider credit**: the popup and welcome page link to the provider
+  whose rates are shown, as its free plan requires.
+- **Store images**: `npm run store-images` renders the Chrome Web Store
+  screenshots and promo tile from the real extension on a demo shop.
 - **Localized store listing**: `_locales/` is generated from the extension's
   own dictionaries; the build fails if a store string is missing or too long.
 - **Design system**: `tokens.css` (primitives, scales, semantic colours, themes),
@@ -52,7 +56,7 @@ All notable changes to Convertili are documented here. The project follows
 
 ### Changed
 
-- **Raycast-inspired redesign** of the popup and welcome page: near-black
+- **Redesign** of the popup and welcome page: near-black
   canvas, hairline borders with inset highlights, physical keycaps, Geist Mono
   numbers, a light-grey primary button, and glass toasts and navigation. The
   extension's own pages are now always dark.

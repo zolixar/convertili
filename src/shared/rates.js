@@ -1,4 +1,10 @@
-import { FALLBACK_RATE_SOURCE, RATE_SOURCE, RATE_STALE_MS, STORAGE_KEYS } from './constants.js';
+import {
+  FALLBACK_RATE_SOURCE,
+  RATE_CREDITS,
+  RATE_SOURCE,
+  RATE_STALE_MS,
+  STORAGE_KEYS,
+} from './constants.js';
 import { isCurrencyCode } from './currencies.js';
 
 /**
@@ -73,6 +79,17 @@ export function applyRateChanges(current, changes) {
  */
 export function ratesPublishedAt(snapshot) {
   return snapshot.providerUpdatedAt ?? snapshot.updatedAt;
+}
+
+/**
+ * Who to credit for the rates on screen. Before the first download, that is
+ * the primary provider.
+ *
+ * @param {RateSnapshot} snapshot
+ * @returns {{ name: string, url: string }}
+ */
+export function rateCredit(snapshot) {
+  return RATE_CREDITS[snapshot.source] ?? RATE_CREDITS[RATE_SOURCE];
 }
 
 /** @param {RateSnapshot} snapshot */

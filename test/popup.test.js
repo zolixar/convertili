@@ -5,7 +5,12 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { JSDOM } from 'jsdom';
-import { SETTINGS_VERSION, STORAGE_KEYS } from '../src/shared/constants.js';
+import {
+  FALLBACK_RATE_SOURCE,
+  RATE_SOURCE,
+  SETTINGS_VERSION,
+  STORAGE_KEYS,
+} from '../src/shared/constants.js';
 
 const html = readFileSync(new URL('../src/popup/popup.html', import.meta.url), 'utf8');
 const bundle = await build({
@@ -23,6 +28,7 @@ async function openPopup(t, {
   refreshResponse = { ok: false },
   fetchedAt = Date.now(),
   publishedAt,
+  source,
   grant = true,
   granted = new Set(),
 } = {}) {
@@ -44,6 +50,7 @@ async function openPopup(t, {
         [STORAGE_KEYS.rates]: rates,
         [STORAGE_KEYS.ratesUpdatedAt]: fetchedAt,
         [STORAGE_KEYS.ratesProviderUpdatedAt]: publishedAt,
+        [STORAGE_KEYS.ratesSource]: source,
       }) },
       onChanged: { addListener: (listener) => { storageListener = listener; } },
     },
@@ -323,6 +330,20 @@ test('freshness shows when the provider published rates and when they were check
   const stale = await openPopup(t, { publishedAt: Date.now() - 72 * hour });
   assert.match(stale.document.getElementById('lastUpdated').textContent, /· stale$/);
   assert.equal(stale.document.getElementById('lastUpdated').dataset.tone, 'warning');
+});
+
+test('the popup credits the provider whose rates are shown', async (t) => {
+  // The primary provider's free plan requires a visible link.
+  const credit = async (source) => {
+    const { document } = await openPopup(t, { source });
+    const link = document.getElementById('rateCredit');
+    return [link.textContent, link.getAttribute('href'), link.hidden];
+  };
+  const primary = ['Rates by Exchange Rate API', 'https://www.exchangerate-api.com', false];
+  assert.deepEqual(await credit(RATE_SOURCE), primary);
+  assert.deepEqual(await credit(undefined), primary);
+  assert.deepEqual(await credit(FALLBACK_RATE_SOURCE),
+    ['Rates by currency-api', 'https://github.com/fawazahmed0/exchange-api', false]);
 });
 
 test('background upgrade cleans unsupported saved currencies and retired site switches', async (t) => {

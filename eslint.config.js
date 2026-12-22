@@ -41,8 +41,8 @@ export default [
     },
   },
   {
-    // Callbacks passed to page.evaluate / worker.evaluate run in the extension.
-    files: ['e2e/**/*.js'],
+    // Callbacks passed to page.evaluate / worker.evaluate run in the browser.
+    files: ['e2e/**/*.js', 'scripts/store-images.mjs'],
     languageOptions: { globals: { ...globals.browser, chrome: 'readonly' } },
   },
   {

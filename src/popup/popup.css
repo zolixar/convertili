@@ -295,6 +295,10 @@ body {
   gap: var(--cv-space-075);
 }
 
+.rate-tiles + .credit {
+  margin-top: var(--cv-space-075);
+}
+
 .rate-tiles .rate-list {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);

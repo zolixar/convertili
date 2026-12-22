@@ -37,6 +37,7 @@ export default {
   'rates.unavailable': 'Rates are unavailable right now. Try Refresh.',
   'rates.notDownloaded': 'Rates have not been downloaded yet.',
   'rates.source': 'Source: {source}',
+  'rates.credit': 'Rates by {provider}',
   'rates.checked': 'Checked {age}',
   'rates.refreshFailed': 'Refresh failed; showing last good rates',
   'rates.refreshError': 'Could not refresh rates',

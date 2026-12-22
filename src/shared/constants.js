@@ -37,6 +37,12 @@ export const RATE_SOURCE = 'open.er-api.com';
 export const FALLBACK_RATE_ENDPOINT =
   'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/try.json';
 export const FALLBACK_RATE_SOURCE = 'currency-api (jsDelivr)';
+// Shown wherever rates are listed. The primary provider's free endpoint
+// requires a visible link: https://www.exchangerate-api.com/docs/free
+export const RATE_CREDITS = Object.freeze({
+  [RATE_SOURCE]: { name: 'Exchange Rate API', url: 'https://www.exchangerate-api.com' },
+  [FALLBACK_RATE_SOURCE]: { name: 'currency-api', url: 'https://github.com/fawazahmed0/exchange-api' },
+});
 export const RATE_FETCH_TIMEOUT_MS = 10_000;
 
 // Any ISO 4217 code the rate provider returns can be selected; names and

@@ -116,6 +116,14 @@ a:hover {
   font-variant-numeric: tabular-nums;
 }
 
+/* A discreet source credit that still reads as a link. */
+
+.credit {
+  display: inline-block;
+  text-decoration: underline;
+  text-underline-offset: var(--cv-space-025);
+}
+
 .notice {
   padding: var(--cv-space-075) var(--cv-space-025);
   color: var(--cv-color-text-muted);

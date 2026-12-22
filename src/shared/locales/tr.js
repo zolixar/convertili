@@ -37,6 +37,7 @@ export default {
   'rates.unavailable': 'Kurlar şu anda kullanılamıyor. Yenile’yi deneyin.',
   'rates.notDownloaded': 'Kurlar henüz indirilmedi.',
   'rates.source': 'Kaynak: {source}',
+  'rates.credit': 'Kurlar: {provider}',
   'rates.checked': 'Kontrol edildi: {age}',
   'rates.refreshFailed': 'Yenileme başarısız; son geçerli kurlar gösteriliyor',
   'rates.refreshError': 'Kurlar yenilenemedi',

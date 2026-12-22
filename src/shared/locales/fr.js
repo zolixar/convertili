@@ -37,6 +37,7 @@ export default {
   'rates.unavailable': 'Les taux sont indisponibles pour le moment. Essayez Actualiser.',
   'rates.notDownloaded': 'Les taux n’ont pas encore été téléchargés.',
   'rates.source': 'Source : {source}',
+  'rates.credit': 'Taux fournis par {provider}',
   'rates.checked': 'Vérifié {age}',
   'rates.refreshFailed': 'Échec de l’actualisation ; affichage des derniers taux valides',
   'rates.refreshError': 'Impossible d’actualiser les taux',

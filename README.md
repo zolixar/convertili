@@ -25,12 +25,12 @@ Convertili converts TL prices on Trendyol, Hepsiburada, N11, Akakce and Sahibind
 - **Reliable rates**: the service worker owns the rate request, caches it for an hour, falls back to a second provider if the first fails, and never replaces a good cache with a failed fetch.
 - **Live updates**: changing currencies, the fee, the display mode or the on/off switch updates open tabs immediately.
 - **Localized** in English, Turkish, French and Arabic (right-to-left), following Chrome's UI language, including the Chrome Web Store listing.
-- **Raycast-inspired design**: a dark popup and welcome page built on one token-based design system. Conversions on shop pages stay light on light pages and switch to dark on dark pages. See [DESIGN.md](DESIGN.md).
+- **One consistent design**: a dark popup and welcome page built on one token-based design system. Conversions on shop pages stay light on light pages and switch to dark on dark pages. See [DESIGN.md](DESIGN.md).
 - **Accessible**: native controls, visible focus, screen-reader announcements, reduced-motion, high-contrast and forced-colours support. Text colours are tested against WCAG AA.
 - **Report a problem** from the popup: it copies a short, content-free report for a GitHub issue.
 - **Private**: no analytics, no tracking, and no page content leaves the browser. See [PRIVACY.md](PRIVACY.md).
 
-> Rates come from the free [open.er-api.com](https://open.er-api.com/) v6 endpoint, with the open-source [currency-api](https://github.com/fawazahmed0/exchange-api) on jsDelivr as a fallback. Providers publish daily reference rates, so this is an indicative converter, not a trading or checkout rate.
+> [Rates by Exchange Rate API](https://www.exchangerate-api.com) (the free `open.er-api.com` v6 endpoint), with the open-source [currency-api](https://github.com/fawazahmed0/exchange-api) on jsDelivr as a fallback. Providers publish daily reference rates, so this is an indicative converter, not a trading or checkout rate.
 
 ---
 
@@ -194,6 +194,7 @@ npm run build         # development build → dist/
 npm run build:prod    # minified build → release/unpacked/
 npm run package       # minified build + release/convertili-<version>.zip
 npm run icons         # re-render icon PNGs from src/icons/logo*.svg
+npm run store-images  # re-render store/*.png from the built extension (uses installed Chrome)
 ```
 
 First-time end-to-end setup: `npx playwright install chromium`.

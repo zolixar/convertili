@@ -13,24 +13,46 @@ Convert Turkish Lira prices to EUR, USD and TND on Trendyol, Hepsiburada, N11, A
 
 **Website:** https://github.com/zolixar/convertili
 
-**Privacy policy:** link to the repository's `PRIVACY.md` (or publish it as a web page).
+**Privacy policy:** https://github.com/zolixar/convertili/blob/main/PRIVACY.md
+
+## Single purpose
+
+Show Turkish Lira prices on web pages in the currencies the user chooses.
 
 ## Detailed description
 
-Convertili turns Turkish Lira prices into currencies you actually use.
+The store shows plain text, so paste this block as it is.
 
-- Automatic conversions on Trendyol, Hepsiburada, N11, Akakce and Sahibinden, placed without breaking product grids.
-- On any other shop: **Convert this page** once, or **Always convert** that site (Chrome asks for access to that one site).
-- Right-click any selected amount to convert it.
-- Any of 160+ currencies, up to six at a time, with a searchable list.
-- Optional card fee markup, so conversions show what you actually pay.
-- Click-to-copy conversions with keyboard and screen-reader support.
-- Product prices from JSON-LD, Open Graph or microdata on generic pages.
-- Shows when the provider published the rates; falls back to a second provider if the first is down.
-- Localized in English, Turkish, French and Arabic (right-to-left).
-- A dark, Raycast-inspired popup; conversions match light and dark shop pages.
+```text
+Convertili shows Turkish Lira prices in the currencies you actually use, right next to the original price.
 
-No analytics, no tracking and no page-content upload.
+AUTOMATIC ON
+Trendyol, Hepsiburada, N11, Akakce and Sahibinden. Conversions appear next to the price and are placed to keep the product grid tidy.
+
+ANY OTHER SHOP
+• Convert a page with one click.
+• Or tick "Always convert" for a shop you visit often. Chrome asks for access to that one site only.
+• Select any amount, right-click it and convert it.
+
+MADE FOR REAL SHOPPING
+• Pick up to six of 160+ currencies.
+• Add your bank's card fee to every conversion.
+• Click a conversion to copy it.
+• Quick converter in the popup.
+• See when the rates were published. A second provider steps in if the first is down.
+
+FOR EVERYONE
+• English, Turkish, French and Arabic.
+• Works with the keyboard and screen readers.
+• Matches light and dark pages.
+
+PRIVATE
+No account, no ads, no analytics, no tracking. Prices are converted inside your browser, and page content is never sent anywhere.
+
+Rates are daily reference rates by Exchange Rate API (https://www.exchangerate-api.com). Your bank's rate may differ.
+
+Convertili is an independent project. It is not affiliated with or endorsed by the shops it supports.
+```
 
 ## Permission justifications
 
@@ -58,16 +80,23 @@ No broad host access is granted at install. There is no `tabs` permission, no re
 - Is a privacy policy provided? **Yes — `PRIVACY.md`.**
 - Rate provider requests: the service worker contacts `open.er-api.com`, and only if that fails the currency-api on `cdn.jsdelivr.net`, to obtain exchange rates. The provider can see the user's IP address and request metadata; no page URL or page content is included.
 
-## Suggested screenshots
+## Images
 
-1. The dark popup with currencies, card fee, rates and quick converter.
-2. A Trendyol or Hepsiburada result grid with compact conversions.
-3. A product page with full conversions.
-4. The welcome page hero with the launcher.
-5. A right-click conversion panel.
-6. The Arabic RTL popup (optional, demonstrates localization).
+Made with `npm run store-images` from the real extension on a made-up shop. Upload them in this order:
+
+| File | Size | Shows |
+|---|---|---|
+| `src/icons/icon128.png` | 128×128 | Store icon (required) |
+| `store/1-shop-grid.png` | 1280×800 | Conversions in a product grid |
+| `store/2-popup.png` | 1280×800 | The popup: quick convert, rates, currencies, card fee |
+| `store/3-product-page.png` | 1280×800 | A product page with every currency |
+| `store/4-right-click.png` | 1280×800 | A right-click conversion |
+| `store/5-welcome.png` | 1280×800 | The welcome page and its converter |
+| `store/promo-small.png` | 440×280 | Small promo tile (optional, but listings without it rank lower) |
 
 ## Release checklist
+
+- [ ] **The GitHub repository is public.** The privacy policy, website, source and **Report a problem** links all point to it and return 404 while it is private. Check them in a private window.
 
 Releases are automated by `.github/workflows/release.yml` (see `CONTRIBUTING.md` → Releasing).
 

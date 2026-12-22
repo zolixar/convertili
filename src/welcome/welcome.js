@@ -15,6 +15,7 @@ import {
   formatMoney,
   hasRates,
   joinConversions,
+  rateCredit,
   ratesFromStorage,
   ratesPublishedAt,
 } from '../shared/rates.js';
@@ -139,6 +140,10 @@ function renderDemos() {
 }
 
 function renderFreshness() {
+  const credit = rateCredit(snapshot);
+  byId('rateCredit').textContent = t('rates.credit', { provider: credit.name });
+  byId('rateCredit').setAttribute('href', credit.url);
+
   const badge = byId('freshness');
   const publishedAt = ratesPublishedAt(snapshot);
   if (!hasRates(snapshot) || !Number.isFinite(publishedAt)) {

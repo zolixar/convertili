@@ -18,6 +18,12 @@
   var RATE_CACHE_MS = 60 * 60 * 1e3;
   var RATE_STALE_MS = 24 * 60 * 60 * 1e3;
   var RATE_PROVIDER_STALE_MS = 48 * 60 * 60 * 1e3;
+  var RATE_SOURCE = "open.er-api.com";
+  var FALLBACK_RATE_SOURCE = "currency-api (jsDelivr)";
+  var RATE_CREDITS = Object.freeze({
+    [RATE_SOURCE]: { name: "Exchange Rate API", url: "https://www.exchangerate-api.com" },
+    [FALLBACK_RATE_SOURCE]: { name: "currency-api", url: "https://github.com/fawazahmed0/exchange-api" }
+  });
   var DEFAULT_CURRENCIES = Object.freeze(["EUR", "USD", "TND"]);
   var REFERENCE_CURRENCIES = DEFAULT_CURRENCIES;
   var MAX_CURRENCIES = 6;
@@ -159,6 +165,7 @@
     "rates.unavailable": "أسعار الصرف غير متاحة الآن. جرّب تحديث.",
     "rates.notDownloaded": "لم يتم تنزيل أسعار الصرف بعد.",
     "rates.source": "المصدر: {source}",
+    "rates.credit": "الأسعار من {provider}",
     "rates.checked": "آخر فحص {age}",
     "rates.refreshFailed": "فشل التحديث؛ تُعرض آخر الأسعار الصحيحة",
     "rates.refreshError": "تعذّر تحديث الأسعار",
@@ -319,6 +326,7 @@
     "rates.unavailable": "Rates are unavailable right now. Try Refresh.",
     "rates.notDownloaded": "Rates have not been downloaded yet.",
     "rates.source": "Source: {source}",
+    "rates.credit": "Rates by {provider}",
     "rates.checked": "Checked {age}",
     "rates.refreshFailed": "Refresh failed; showing last good rates",
     "rates.refreshError": "Could not refresh rates",
@@ -479,6 +487,7 @@
     "rates.unavailable": "Les taux sont indisponibles pour le moment. Essayez Actualiser.",
     "rates.notDownloaded": "Les taux n’ont pas encore été téléchargés.",
     "rates.source": "Source : {source}",
+    "rates.credit": "Taux fournis par {provider}",
     "rates.checked": "Vérifié {age}",
     "rates.refreshFailed": "Échec de l’actualisation ; affichage des derniers taux valides",
     "rates.refreshError": "Impossible d’actualiser les taux",
@@ -639,6 +648,7 @@
     "rates.unavailable": "Kurlar şu anda kullanılamıyor. Yenile’yi deneyin.",
     "rates.notDownloaded": "Kurlar henüz indirilmedi.",
     "rates.source": "Kaynak: {source}",
+    "rates.credit": "Kurlar: {provider}",
     "rates.checked": "Kontrol edildi: {age}",
     "rates.refreshFailed": "Yenileme başarısız; son geçerli kurlar gösteriliyor",
     "rates.refreshError": "Kurlar yenilenemedi",
@@ -909,6 +919,9 @@
   }
   function ratesPublishedAt(snapshot) {
     return snapshot.providerUpdatedAt ?? snapshot.updatedAt;
+  }
+  function rateCredit(snapshot) {
+    return RATE_CREDITS[snapshot.source] ?? RATE_CREDITS[RATE_SOURCE];
   }
   function hasRates(snapshot) {
     return Object.keys(snapshot.rates).length > 0;
@@ -1250,6 +1263,10 @@
       byId("refreshRates")
     ),
     exchanges: byId("exchangeRates"),
+    rateCredit: (
+      /** @type {HTMLAnchorElement} */
+      byId("rateCredit")
+    ),
     currencyCount: byId("currencyCount"),
     fee: (
       /** @type {HTMLInputElement} */
@@ -1386,6 +1403,9 @@
     elements.exchanges.replaceChildren(
       ...tryRows.length === 0 ? [notice(t("rates.unavailable"))] : [tryRows, crossRows].filter((rows) => rows.length > 0).map(rateList)
     );
+    const credit = rateCredit(state.rates);
+    elements.rateCredit.textContent = t("rates.credit", { provider: credit.name });
+    elements.rateCredit.href = credit.url;
     renderFreshness();
   }
   function renderFreshness() {

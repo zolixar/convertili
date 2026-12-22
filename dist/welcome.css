@@ -422,6 +422,11 @@ a:hover {
   font-size: var(--cv-font-size-xs);
   font-variant-numeric: tabular-nums;
 }
+.credit {
+  display: inline-block;
+  text-decoration: underline;
+  text-underline-offset: var(--cv-space-025);
+}
 .notice {
   padding: var(--cv-space-075) var(--cv-space-025);
   color: var(--cv-color-text-muted);

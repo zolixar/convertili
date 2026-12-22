@@ -21,6 +21,7 @@ If you load `dist/` in Chrome, switching branches swaps the installed extension 
 - Types are JSDoc, checked by `npm run typecheck` (`tsconfig.json`, `checkJs`). Keep it clean.
 - Use `createElement` / `textContent` for inserted UI; never put remote or page data in `innerHTML`.
 - Share names through constants: storage keys, message types (`MESSAGES`), URLs, limits and timings live in `src/shared/constants.js` or `src/content/ui.js`.
+- Keep the rate credit (`RATE_CREDITS`, `#rateCredit`) visible wherever the extension lists rates; the primary provider's free plan requires the link. A new provider needs an entry.
 - Do not add hardcoded exchange rates. If rates are unavailable, show no conversion and say why.
 - Localize every user-facing string in all four `src/shared/locales/*.js` files; the parity test catches gaps. Currency names come from `Intl`, not locale files.
 - Add a regression test for every parsing, DOM, settings or rate change.
@@ -51,6 +52,10 @@ The extension pages and injected UI share one token-based design system. See [DE
 Edit `src/icons/logo.svg` (48px and up) and `src/icons/logo-small.svg`
 (16–32px), then run `npm run icons` to re-render the PNGs with Playwright's
 Chromium, and commit both. See DESIGN.md → Logo.
+
+## Store images
+
+`npm run store-images` rebuilds the extension, runs it in your installed Chrome with a throwaway profile, and writes the Chrome Web Store screenshots (1280×800) and promo tile (440×280) to `store/`. The shop in them is a made-up one (`scripts/store-pages.mjs`), so no real shop's branding or product photos end up in the listing. Re-run it after a visible UI change.
 
 ## Releasing
 

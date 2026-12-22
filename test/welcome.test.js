@@ -118,6 +118,9 @@ test('example rates stand in until real rates arrive, then the page updates', as
   assert.equal(page.document.getElementById('launcherNote').textContent, '');
   assert.equal(page.rows()[0], '26.00 EUR');
   assert.equal(page.document.getElementById('freshness').textContent, 'Updated 2 hr. ago');
+  const credit = page.document.getElementById('rateCredit');
+  assert.equal(credit.textContent, 'Rates by Exchange Rate API');
+  assert.equal(credit.getAttribute('href'), 'https://www.exchangerate-api.com');
 });
 
 test('feature demos use real chips, and the shop grid filters by category', async (t) => {

@@ -22,6 +22,7 @@ import {
   formatMoney,
   hasRates,
   isStale,
+  rateCredit,
   ratesFromStorage,
   ratesPublishedAt,
   tryPerUnit,
@@ -76,6 +77,7 @@ const elements = {
   lastUpdated: byId('lastUpdated'),
   refresh: /** @type {HTMLButtonElement} */ (byId('refreshRates')),
   exchanges: byId('exchangeRates'),
+  rateCredit: /** @type {HTMLAnchorElement} */ (byId('rateCredit')),
   currencyCount: byId('currencyCount'),
   fee: /** @type {HTMLInputElement} */ (byId('feeInput')),
   /** @type {NodeListOf<HTMLInputElement>} */
@@ -223,6 +225,9 @@ function renderRates() {
       ? [notice(t('rates.unavailable'))]
       : [tryRows, crossRows].filter((rows) => rows.length > 0).map(rateList)),
   );
+  const credit = rateCredit(state.rates);
+  elements.rateCredit.textContent = t('rates.credit', { provider: credit.name });
+  elements.rateCredit.href = credit.url;
   renderFreshness();
 }
 
