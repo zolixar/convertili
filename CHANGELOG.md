@@ -5,6 +5,8 @@ All notable changes to Convertili are documented here. The project follows
 
 ## [Unreleased]
 
+## [2.2.0] — 2026-12-23
+
 ### Added
 
 - **New logo**: a Raycast-style red app tile with a geometric Lira sign, drawn
@@ -77,6 +79,24 @@ All notable changes to Convertili are documented here. The project follows
 
 ### Fixed
 
+- **Extension errors after switching builds**: this release needs permissions
+  that 2.1.0 did not have, but still carried the same version number. Chrome
+  reuses a cached service worker while the version is unchanged, and the new
+  worker under the old manifest fails with "Service worker registration
+  failed. Status code: 15" and "Cannot read properties of undefined (reading
+  'onClicked')". The version is now 2.2.0.
+- **Doubled conversions after an update**: a tab that was open while the
+  extension updated or reloaded kept its old script, so converting it again
+  showed every price twice. The new script now replaces the old one.
+- On generic pages, a price that is itself a link or button no longer appears
+  and disappears on alternate scans.
+- Amounts in another currency ("$100", "100 EUR") are no longer converted as
+  if they were lira, in right-click conversions and the popup's quick convert.
+- Overlapping site-access updates no longer fail with "Duplicate script ID".
+- Built-in shops are not converted a second time by the generic script when
+  the extension has access to every site.
+- Expected situations, such as a right-click on a page Chrome protects, no
+  longer show up under **Errors** on `chrome://extensions`.
 - **Trendyol search and category cards** were not converted after Trendyol's
   2026 redesign; they are again, with selectors for the new `data-testid`
   markup.

@@ -1,8 +1,10 @@
+import { detectSite } from '../shared/sites.js';
 import { startContent } from './runtime.js';
 
-// This bundle is injected by the popup after an explicit user gesture, so it
-// never loads automatically on arbitrary sites.
-if (!window.__convertiliGenericStarted) {
+// This bundle runs only after an explicit user choice: "Convert this page",
+// or "Always convert" for a site. Access granted to every site in Chrome's own
+// settings also covers the built-in shops, which content.js already handles.
+if (!detectSite(window.location.hostname) && !window.__convertiliGenericStarted) {
   window.__convertiliGenericStarted = true;
   void startContent('generic');
 }

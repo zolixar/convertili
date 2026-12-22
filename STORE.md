@@ -76,3 +76,4 @@ Releases are automated by `.github/workflows/release.yml` (see `CONTRIBUTING.md`
 - [ ] Push a `vX.Y.Z` tag. The workflow checks the tag, runs every test, attaches the zip to a GitHub release and, if the `CWS_*` secrets exist, submits it to the store.
 - [ ] Confirm the store listing, privacy policy URL and permission justifications are current.
 - [ ] Smoke-test a clean Chrome profile: a built-in shop, **Convert this page**, **Always convert**, and right-click.
+- [ ] Update from the previous version with a shop tab open: no entries under **Errors** on `chrome://extensions`, and no doubled conversions.

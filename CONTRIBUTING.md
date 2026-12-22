@@ -12,6 +12,8 @@ npm run test:e2e    # build, then Playwright in Chromium (first time: npx playwr
 
 `dist/` is committed so the extension can be loaded unpacked without a build. Run `npm run build` and commit the regenerated `dist/` with your source changes; CI fails when it is stale.
 
+If you load `dist/` in Chrome, switching branches swaps the installed extension on disk. Click **reload** on `chrome://extensions` afterwards; see [README → Updating](README.md#updating-and-fixing-errors-after-a-branch-switch).
+
 ## Code conventions
 
 - Source lives in `src/`; never edit `dist/` by hand.
@@ -22,6 +24,9 @@ npm run test:e2e    # build, then Playwright in Chromium (first time: npx playwr
 - Do not add hardcoded exchange rates. If rates are unavailable, show no conversion and say why.
 - Localize every user-facing string in all four `src/shared/locales/*.js` files; the parity test catches gaps. Currency names come from `Intl`, not locale files.
 - Add a regression test for every parsing, DOM, settings or rate change.
+- Bump `version` in `package.json` in the same change that adds a permission or a `chrome.*` API to the worker. Chrome keeps a cached worker while the version is unchanged, and an old manifest with a new worker fails to start.
+- `console.warn` and `console.error` appear under **Errors** on `chrome://extensions`. Use them only for unexpected failures, not for pages Chrome protects or tabs left open during an update.
+- Content scripts outlive an extension update in open tabs. Anything new that `runtime.js` adds to a page must be removed in its `stop()`, so the next copy can take over (`TAKEOVER_EVENT`).
 
 ## Adding or fixing a shop
 

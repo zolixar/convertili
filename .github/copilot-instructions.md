@@ -38,7 +38,7 @@ src/
     text-prices.js           generic-page text scan
     theme.js                 isDarkSurface
     jsonld-panel.js          floating product/selection panel
-    ui.js                    UI_CLASS, UI_DARK_CLASS, timings
+    ui.js                    UI_CLASS, UI_DARK_CLASS, TAKEOVER_EVENT, timings
   popup/                     popup.*, currency-picker.js, report.js
   welcome/                   landing page: welcome.*, launcher.js, keyboard.js, shops.js, icons.js
   styles/                    tokens.css, fonts.css, components.css, content.css
@@ -84,7 +84,14 @@ e2e/                         Playwright tests with dist/ loaded in Chromium
 - Localize every string in all four locales; currency names come from Intl.
 - The generic bundle never runs automatically except on sites the user
   granted with "Always convert".
-- Product prices must be in TRY; never convert foreign-currency schema prices.
+- Product prices must be in TRY; never convert foreign-currency schema prices,
+  selections or typed amounts.
+- A starting runtime replaces the copy an extension update left in the tab
+  (`TAKEOVER_EVENT`); whatever `runtime.js` adds to a page, `stop()` removes.
+- `console.warn`/`console.error` show as extension errors in Chrome; reserve
+  them for unexpected failures.
+- Bump the version when permissions or worker APIs change: Chrome reuses a
+  cached worker while the version stays the same.
 
 ## Design system
 

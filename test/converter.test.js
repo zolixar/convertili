@@ -778,3 +778,18 @@ test('generic pages skip the text scan when a known price selector already conve
   assert.equal(converter.conversionCount, 1);
   assert.equal(document.querySelector('.convertili-conversion').previousElementSibling.className, 'price');
 });
+
+test('a text price that is itself a link or button survives repeated scans', () => {
+  // The conversion's slot sits inside the link, so its own text must not
+  // count as a second amount on the next scan.
+  const { document, converter } = setup(`
+    <p><a href="/p/1">1.299 TL</a></p>
+    <p><button type="button">₺2.500</button></p>
+  `, { site: 'generic', settings: { ...SETTINGS, displayMode: 'full' } });
+
+  converter.enable();
+  const buttons = [...document.querySelectorAll('.convertili-conversion')];
+  assert.equal(buttons.length, 2);
+  for (let scan = 0; scan < 3; scan += 1) assert.equal(converter.scan(), 2);
+  assert.deepEqual([...document.querySelectorAll('.convertili-conversion')], buttons, 'conversions are kept, not rebuilt');
+});

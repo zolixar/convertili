@@ -3,6 +3,7 @@ import {
   MAX_PRICE_TEXT_LENGTH,
   MIN_CONVERTIBLE_PRICE,
 } from './constants.js';
+import { isCurrencyCode } from './currencies.js';
 
 // Unicode letter boundaries ensure glued tokens ("1.234,50TL", "TL1.234,50")
 // match while words containing Turkish letters next to "tl"/"try" do not.
@@ -133,7 +134,18 @@ function toFiniteNumber(value) {
 }
 
 /**
- * Parse an amount from user input or a known price element.
+ * Whether the text names a currency other than the lira ("$100", "100 EUR").
+ *
+ * @param {string} text
+ */
+function hasForeignCurrency(text) {
+  return /(?!₺)\p{Sc}/u.test(text) ||
+    (text.toUpperCase().match(/(?<!\p{L})[A-Z]{3}(?!\p{L})/gu) ?? []).some(isCurrencyCode);
+}
+
+/**
+ * Parse a Turkish Lira amount from user input or a selection. The currency is
+ * optional, but an amount in another currency is not a lira amount.
  *
  * @param {unknown} text
  * @returns {number|null}
@@ -141,6 +153,7 @@ function toFiniteNumber(value) {
 export function parseAmountInput(text) {
   const normalized = normalizePriceText(text);
   if (!normalized) return null;
+  if (!hasCurrencyToken(normalized) && hasForeignCurrency(normalized)) return null;
   const tokens = amountTokens(normalized);
   if (tokens.length !== 1) return null;
   const parsed = parseAmountToken(tokens[0]);

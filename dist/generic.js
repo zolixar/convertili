@@ -43,6 +43,17 @@
   var MAX_PRICE_TEXT_LENGTH = 500;
   var SCAN_DEBOUNCE_MS = 300;
 
+  // src/shared/sites.js
+  function detectSite(hostname) {
+    const host = String(hostname ?? "").toLowerCase();
+    for (const site of SITES) {
+      if (host === site.hostname || host.endsWith(`.${site.hostname}`)) {
+        return site.id;
+      }
+    }
+    return null;
+  }
+
   // src/shared/locales/ar.js
   var ar_default = {
     "app.title": "Convertili — الإعدادات",
@@ -725,6 +736,19 @@
     };
   }
 
+  // src/shared/currencies.js
+  var CODE = /^[A-Z]{3}$/;
+  var KNOWN = (() => {
+    try {
+      return new Set(Intl.supportedValuesOf("currency"));
+    } catch {
+      return null;
+    }
+  })();
+  function isCurrencyCode(value) {
+    return typeof value === "string" && CODE.test(value) && value !== "TRY" && (KNOWN?.has(value) ?? true);
+  }
+
   // src/shared/price-parser.js
   var CURRENCY_TOKEN = /(?:₺|(?<![\p{L}])(?:TL|TRY)(?![\p{L}]))/iu;
   var NUMBER_CANDIDATE = /\d[\d.,\u00A0\u202F\u2007\u2009 ]*\d|\d/g;
@@ -926,19 +950,6 @@
     return null;
   }
 
-  // src/shared/currencies.js
-  var CODE = /^[A-Z]{3}$/;
-  var KNOWN = (() => {
-    try {
-      return new Set(Intl.supportedValuesOf("currency"));
-    } catch {
-      return null;
-    }
-  })();
-  function isCurrencyCode(value) {
-    return typeof value === "string" && CODE.test(value) && value !== "TRY" && (KNOWN?.has(value) ?? true);
-  }
-
   // src/shared/rates.js
   var RATE_STORAGE_KEYS = Object.freeze([
     STORAGE_KEYS.rates,
@@ -1100,6 +1111,7 @@
   var UI_CLASS = "convertili-ui";
   var UI_SELECTOR = `.${UI_CLASS}`;
   var UI_DARK_CLASS = "convertili-ui--dark";
+  var TAKEOVER_EVENT = "convertili:takeover";
   var COPY_FEEDBACK_MS = 1200;
   var ANNOUNCE_CLEAR_MS = 2500;
 
@@ -1557,7 +1569,7 @@
       let element = node.parentElement;
       if (!element || element.closest(IGNORED)) continue;
       for (let depth = 0; element && depth <= MAX_CLIMB; depth += 1, element = element.parentElement) {
-        const text = normalizePriceText(element.textContent);
+        const text = normalizePriceText(priceText(element, site));
         if (text.length > MAX_PRICE_TEXT) break;
         if (extractPrice(text) !== null) {
           if (!shouldSkipPrice(text, site)) found.add(element);
@@ -2006,6 +2018,9 @@
   };
 
   // src/content/runtime.js
+  function isContextInvalidated(error) {
+    return /context invalidated/i.test(error instanceof Error ? error.message : "");
+  }
   async function startContent(siteId) {
     if (!document.body) {
       document.addEventListener("DOMContentLoaded", () => startContent(siteId), { once: true });
@@ -2022,6 +2037,15 @@
     let ratesRequest = null;
     let applyScheduled = false;
     let visibleScanPending = false;
+    let stopped = false;
+    let stop = () => {
+    };
+    document.dispatchEvent(new document.defaultView.CustomEvent(TAKEOVER_EVENT));
+    for (const node of document.querySelectorAll(UI_SELECTOR)) node.remove();
+    document.addEventListener(TAKEOVER_EVENT, () => {
+      stopped = true;
+      stop();
+    }, { once: true });
     const i18n = createTranslator(detectLocale());
     const locale = i18n.locale;
     try {
@@ -2032,8 +2056,9 @@
       settings = settingsFromStorage(sync);
       snapshot = ratesFromStorage(local);
     } catch (error) {
-      console.warn("Convertili: could not load settings", error);
+      if (!isContextInvalidated(error)) console.warn("Convertili: could not load settings", error);
     }
+    if (stopped) return;
     const converter = new PriceConverter({
       document,
       site: siteId,
@@ -2043,6 +2068,11 @@
       locale
     });
     const jsonLdPanel = new JsonLdPanel({ document, translator: i18n });
+    stop = () => {
+      stopObserver();
+      converter.disable();
+      hideJsonLdPanel();
+    };
     apply();
     installStorageListener();
     installMessageListener();
@@ -2053,7 +2083,7 @@
     });
     function installMessageListener() {
       chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-        if (message?.type !== MESSAGES.siteStatus) return false;
+        if (stopped || message?.type !== MESSAGES.siteStatus) return false;
         sendResponse({
           ok: true,
           site: siteId,
@@ -2067,6 +2097,7 @@
       });
     }
     function apply() {
+      if (stopped) return;
       converter.setSettings(settings);
       if (settings.enabled && settings.currencies.length > 0) {
         if (!converter.active) converter.enable();
@@ -2240,7 +2271,7 @@
             if (hasRates(next)) setSnapshot(next);
           }
         } catch (error) {
-          console.warn("Convertili: could not refresh rates", error);
+          if (!isContextInvalidated(error)) console.warn("Convertili: could not refresh rates", error);
         }
       })();
       try {
@@ -2252,7 +2283,7 @@
   }
 
   // src/content/generic.js
-  if (!window.__convertiliGenericStarted) {
+  if (!detectSite(window.location.hostname) && !window.__convertiliGenericStarted) {
     window.__convertiliGenericStarted = true;
     void startContent("generic");
   }

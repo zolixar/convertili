@@ -59,6 +59,10 @@ test('parseAmountInput supports manual conversion input', () => {
   assert.equal(parseAmountInput('abc'), null);
   assert.equal(parseAmountInput('1.2.3'), null);
   assert.equal(parseAmountInput(''), null);
+  // An amount in another currency is not a Turkish Lira amount.
+  for (const text of ['$100', '100 €', '100 EUR', '100 usd', 'GBP 20']) assert.equal(parseAmountInput(text), null, text);
+  // "TOP" is also the code for the Tongan paʻanga; an explicit TL wins.
+  assert.equal(parseAmountInput('TOP 100 TL'), 100);
 });
 
 test('parseAmountToken handles comma and space groupings', () => {

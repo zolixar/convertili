@@ -16,6 +16,8 @@ const GENERIC_FILES = Object.freeze({ js: ['generic.js'], css: ['styles.css'] })
  */
 export function createSiteAccess(api) {
   const manifest = api.runtime.getManifest();
+  /** @type {Promise<unknown>} the last sync, whatever its outcome */
+  let lastSync = Promise.resolve();
 
   /** @returns {Promise<string[]>} origin patterns the user chose to always convert */
   async function alwaysOrigins() {
@@ -23,8 +25,20 @@ export function createSiteAccess(api) {
     return rememberedOrigins(origins, manifest);
   }
 
-  /** Register, update or remove the generic script to match the granted origins. */
-  async function sync() {
+  /**
+   * Register, update or remove the generic script to match the granted
+   * origins. Install, startup and permission events can overlap, and
+   * registering the same id twice is an error, so syncs run one at a time.
+   *
+   * @returns {Promise<string[]>}
+   */
+  function sync() {
+    const current = lastSync.then(syncNow);
+    lastSync = current.catch(() => {});
+    return current;
+  }
+
+  async function syncNow() {
     const matches = await alwaysOrigins();
     const existing = await api.scripting.getRegisteredContentScripts({ ids: [GENERIC_SCRIPT_ID] });
     if (matches.length === 0) {

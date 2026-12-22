@@ -150,6 +150,24 @@ test('the popup shows the cached rates and its switch updates open tabs live', a
   await expect(shop.locator('convertili-slot')).toHaveCount(3);
 });
 
+test('a starting copy of the script replaces the one already in the page', async ({ context, serveShop }) => {
+  await serveShop('https://www.trendyol.com/sr**', shopPage('trendyol-search', { css: TRENDYOL_CSS }));
+  const page = await context.newPage();
+  await page.goto('https://www.trendyol.com/sr?q=airfryer');
+  await expect(page.locator('convertili-slot')).toHaveCount(3);
+
+  // After an extension update the old copy keeps running in its own
+  // JavaScript world; the new one stops it with a DOM event. Fire it from the
+  // page's world to prove it crosses that boundary.
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('convertili:takeover')));
+  await expect(page.locator('.convertili-ui')).toHaveCount(0);
+
+  // It stays stopped when prices change (rescans are debounced by 300 ms).
+  await page.locator('[data-testid="sale-price"]').first().evaluate((price) => { price.textContent = '999 TL'; });
+  await page.waitForTimeout(600);
+  await expect(page.locator('.convertili-ui')).toHaveCount(0);
+});
+
 test('a right-click conversion appears in a panel on the page', async ({ context, serveShop }) => {
   await serveShop('https://www.trendyol.com/sr**', shopPage('trendyol-search', { css: TRENDYOL_CSS }));
   const page = await context.newPage();

@@ -7,6 +7,7 @@
  */
 
 import { extractPrice, normalizePriceText, shouldSkipPrice } from '../shared/price-parser.js';
+import { priceText } from './selectors.js';
 import { UI_SELECTOR } from './ui.js';
 
 const CURRENCY_HINT = /₺|(?<!\p{L})(?:TL|TRY)(?!\p{L})/iu;
@@ -39,7 +40,8 @@ export function findTextPriceElements(document, { site = 'generic', limit = 200 
     let element = node.parentElement;
     if (!element || element.closest(IGNORED)) continue;
     for (let depth = 0; element && depth <= MAX_CLIMB; depth += 1, element = element.parentElement) {
-      const text = normalizePriceText(element.textContent);
+      // Without our own UI: a linked price holds its conversion's slot.
+      const text = normalizePriceText(priceText(element, site));
       if (text.length > MAX_PRICE_TEXT) break;
       if (extractPrice(text) !== null) {
         if (!shouldSkipPrice(text, site)) found.add(element);

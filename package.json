@@ -1,9 +1,9 @@
 {
   "name": "convertili",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
-  "description": "Chrome extension that converts Turkish Lira prices to EUR, USD and TND on Turkish e-commerce websites",
+  "description": "Chrome extension that converts Turkish Lira prices into the currencies you choose on Turkish shops and any other site",
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:prod": "node scripts/build.mjs --prod",
@@ -26,6 +26,8 @@
     "currency-converter",
     "turkish-lira",
     "trendyol",
+    "hepsiburada",
+    "n11",
     "akakce",
     "sahibinden"
   ],

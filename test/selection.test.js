@@ -22,7 +22,7 @@ test('a selected TL amount converts to the chosen currencies', () => {
 test('a fee is applied and named; unreadable selections explain themselves', () => {
   assert.equal(convertSelection('₺1.000', { ...OPTIONS, feePercent: 2 }).note, 'incl. 2% card fee');
   assert.equal(convertSelection('1.000 TL', { ...OPTIONS, feePercent: 2 }).conversions[0].formatted, '20.40');
-  for (const text of ['hello', '100 TL and 200 TL', 'x'.repeat(100), '']) {
+  for (const text of ['hello', '100 TL and 200 TL', 'x'.repeat(100), '', '$100', '100 EUR', '£59.99']) {
     const result = convertSelection(text, OPTIONS);
     assert.equal(result.price, null, text);
     assert.equal(result.note, 'Select an amount in Turkish Lira, like 1.234,56 TL.');
@@ -70,4 +70,18 @@ test('the panel shows a message without conversions', () => {
   assert.equal(aside.querySelector('.convertili-jsonld-message').textContent, 'Select an amount.');
   assert.equal(aside.querySelector('.convertili-jsonld-copy'), null);
   assert.equal(panel.render({ product: null, conversions: [] }), null);
+});
+
+test('a page Chrome protects is not reported as an extension error', async (t) => {
+  // console.warn and console.error end up under "Errors" on chrome://extensions.
+  const warn = t.mock.method(console, 'warn', () => {});
+  const error = t.mock.method(console, 'error', () => {});
+  const api = {
+    contextMenus: {},
+    storage: { sync: { get: async () => ({}) }, local: { get: async () => ({}) } },
+    scripting: { insertCSS: async () => { throw new Error('The extensions gallery cannot be scripted.'); } },
+  };
+  const menu = createContextMenu({ api, ensureRates: async () => {} });
+  await menu.onClicked({ menuItemId: 'convertili-convert-selection', selectionText: '800 TL' }, { id: 9 });
+  assert.equal(warn.mock.callCount() + error.mock.callCount(), 0);
 });

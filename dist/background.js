@@ -888,6 +888,7 @@
   }
 
   // src/shared/price-parser.js
+  var CURRENCY_TOKEN = /(?:₺|(?<![\p{L}])(?:TL|TRY)(?![\p{L}]))/iu;
   var NUMBER_CANDIDATE = /\d[\d.,\u00A0\u202F\u2007\u2009 ]*\d|\d/g;
   var SKIP_PATTERNS = [
     new RegExp("(?<![\\p{L}])(?:taksit\\p{L}*|aylık|peşin\\p{L}*|vade\\p{L}*|kredi\\p{L}*|bonus\\p{L}*|puan\\p{L}*)(?![\\p{L}])", "iu"),
@@ -897,6 +898,9 @@
   ];
   function normalizePriceText(value) {
     return String(value ?? "").replace(/<[^>]*>/g, " ").replace(/[\u00A0\u202F\u2007\u2009]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function hasCurrencyToken(value) {
+    return CURRENCY_TOKEN.test(normalizePriceText(value));
   }
   function amountTokens(value) {
     const normalized = normalizePriceText(value);
@@ -940,9 +944,13 @@
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
   }
+  function hasForeignCurrency(text) {
+    return new RegExp("(?!₺)\\p{Sc}", "u").test(text) || (text.toUpperCase().match(new RegExp("(?<!\\p{L})[A-Z]{3}(?!\\p{L})", "gu")) ?? []).some(isCurrencyCode);
+  }
   function parseAmountInput(text) {
     const normalized = normalizePriceText(text);
     if (!normalized) return null;
+    if (!hasCurrencyToken(normalized) && hasForeignCurrency(normalized)) return null;
     const tokens = amountTokens(normalized);
     if (tokens.length !== 1) return null;
     const parsed = parseAmountToken(tokens[0]);
@@ -1002,8 +1010,7 @@
           func: (payload) => globalThis.__convertiliShowSelection?.(payload),
           args: [result]
         });
-      } catch (error) {
-        console.warn("Convertili: could not show the conversion on this page", error);
+      } catch {
       }
       return result;
     }
@@ -1112,11 +1119,18 @@
   var GENERIC_FILES = Object.freeze({ js: ["generic.js"], css: ["styles.css"] });
   function createSiteAccess(api) {
     const manifest = api.runtime.getManifest();
+    let lastSync = Promise.resolve();
     async function alwaysOrigins() {
       const { origins = [] } = await api.permissions.getAll();
       return rememberedOrigins(origins, manifest);
     }
-    async function sync() {
+    function sync() {
+      const current = lastSync.then(syncNow);
+      lastSync = current.catch(() => {
+      });
+      return current;
+    }
+    async function syncNow() {
       const matches = await alwaysOrigins();
       const existing = await api.scripting.getRegisteredContentScripts({ ids: [GENERIC_SCRIPT_ID] });
       if (matches.length === 0) {

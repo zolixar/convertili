@@ -60,9 +60,9 @@ export function createContextMenu({ api, ensureRates }) {
         func: (payload) => globalThis.__convertiliShowSelection?.(payload),
         args: [result],
       });
-    } catch (error) {
-      // Chrome pages and the Web Store cannot be scripted.
-      console.warn('Convertili: could not show the conversion on this page', error);
+    } catch {
+      // Expected on Chrome pages and the Web Store, which cannot be scripted.
+      // Don't log a warning: Chrome lists those as extension errors.
     }
     return result;
   }

@@ -71,3 +71,85 @@ test('runtime follows host layout changes, ignores its own styles, and removes d
   await delay(360);
   assert.equal(document.querySelector('convertili-slot, .convertili-conversion, .convertili-layer'), null);
 });
+
+/**
+ * Install page globals for the runtime and restore them after the test.
+ *
+ * @param {import('node:test').TestContext} t
+ * @param {string} html
+ * @param {string} [url]
+ */
+function installPage(t, html, url = 'https://www.trendyol.com/sr') {
+  const dom = new JSDOM(`<!doctype html><body>${html}</body>`, { pretendToBeVisual: true, url });
+  const listeners = [];
+  const globals = {
+    window: dom.window,
+    document: dom.window.document,
+    Node: dom.window.Node,
+    MutationObserver: dom.window.MutationObserver,
+    chrome: {
+      i18n: { getUILanguage: () => 'en' },
+      storage: {
+        sync: { get: async () => ({}) },
+        local: { get: async () => ({
+          [STORAGE_KEYS.rates]: { EUR: 40, USD: 50, TND: 20 },
+          [STORAGE_KEYS.ratesUpdatedAt]: Date.now(),
+        }) },
+        onChanged: { addListener: (listener) => listeners.push(listener) },
+      },
+      runtime: { onMessage: { addListener: () => {} } },
+    },
+  };
+  const originals = new Map();
+  for (const [key, value] of Object.entries(globals)) {
+    originals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+  }
+  const setEnabled = async (newValue) => {
+    listeners.forEach((listener) => listener({ [STORAGE_KEYS.enabled]: { newValue } }, 'sync'));
+    await Promise.resolve();
+  };
+  t.after(async () => {
+    await setEnabled(false);
+    dom.window.close();
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  });
+  return { window: dom.window, document: dom.window.document, setEnabled };
+}
+
+test('a new copy of the script replaces the one an extension update left behind', async (t) => {
+  const { document, setEnabled } = installPage(t, `
+    <a href="/product" class="product-card">
+      <div class="price-info-area"><div class="current-price__current">100 TL</div></div>
+    </a>
+    <div class="order-total"><span class="price">200 TL</span></div>
+  `);
+  const counts = () => ['.convertili-conversion', 'convertili-slot', '.convertili-layer']
+    .map((selector) => document.querySelectorAll(selector).length);
+
+  await startContent('trendyol');
+  assert.deepEqual(counts(), [2, 1, 1]);
+
+  // Reloading or updating the extension injects a second copy into the tab.
+  await startContent('trendyol');
+  assert.deepEqual(counts(), [2, 1, 1]);
+
+  // The old copy must not come back when a price or a setting changes.
+  document.querySelector('.current-price__current').textContent = '400 TL';
+  await delay(360);
+  assert.deepEqual(counts(), [2, 1, 1]);
+  assert.match(document.querySelector('convertili-slot').textContent, /10\.00 EUR/);
+  await setEnabled(false);
+  assert.deepEqual(counts(), [0, 0, 0]);
+  await setEnabled(true);
+  assert.deepEqual(counts(), [2, 1, 1]);
+});
+
+test('the generic bundle leaves built-in shops to the built-in script', async (t) => {
+  const { window } = installPage(t, '<span class="price">100 TL</span>');
+  await import('../src/content/generic.js?built-in-shop');
+  assert.equal(window.__convertiliGenericStarted, undefined);
+});

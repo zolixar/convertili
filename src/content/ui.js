@@ -10,5 +10,10 @@ export const UI_SELECTOR = `.${UI_CLASS}`;
 // Added to injected UI that sits on a dark host page (see theme.js).
 export const UI_DARK_CLASS = 'convertili-ui--dark';
 
+// Fired on the document by a starting content runtime. A copy left behind by
+// an extension update or reload lives in another JavaScript world but shares
+// the DOM, so an event is the only way to tell it to stop.
+export const TAKEOVER_EVENT = 'convertili:takeover';
+
 export const COPY_FEEDBACK_MS = 1200;
 export const ANNOUNCE_CLEAR_MS = 2500;

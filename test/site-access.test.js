@@ -70,3 +70,27 @@ test('convertOpenTabs injects into open tabs of newly granted sites', async () =
   await createSiteAccess(api).convertOpenTabs(['https://shop.example.com/*', 'https://open.er-api.com/*']);
   assert.deepEqual(calls, [['css', 7], ['js', 7]]);
 });
+
+test('overlapping syncs run one after the other', async () => {
+  // Install, startup and permission events can all ask for a sync at once.
+  const { api, calls, scripts } = fakeChrome({ origins: ['https://shop.example.com/*'] });
+  const register = api.scripting.registerContentScripts;
+  api.scripting.registerContentScripts = async (list) => {
+    if (scripts.has(list[0].id)) throw new Error(`Duplicate script ID '${list[0].id}'`);
+    await register(list);
+  };
+  const access = createSiteAccess(api);
+  await Promise.all([access.sync(), access.sync(), access.sync()]);
+  assert.deepEqual(calls.map(([kind]) => kind), ['register', 'update', 'update']);
+});
+
+test('a failed sync does not block the next one', async () => {
+  const { api, calls } = fakeChrome({ origins: ['https://shop.example.com/*'] });
+  const getAll = api.permissions.getAll;
+  api.permissions.getAll = async () => { throw new Error('not ready'); };
+  const access = createSiteAccess(api);
+  await assert.rejects(access.sync(), /not ready/);
+  api.permissions.getAll = getAll;
+  await access.sync();
+  assert.deepEqual(calls.map(([kind]) => kind), ['register']);
+});

@@ -16,10 +16,22 @@ import { applySettingsChanges, settingsFromStorage } from '../shared/settings.js
 import { PriceConverter } from './converter.js';
 import { JsonLdPanel } from './jsonld-panel.js';
 import { selectorForSite } from './selectors.js';
-import { UI_SELECTOR } from './ui.js';
+import { TAKEOVER_EVENT, UI_SELECTOR } from './ui.js';
 
 /**
- * Start the content runtime for a supported site or an on-demand generic page.
+ * After an extension update or reload, tabs that were already open keep the
+ * old copy of this script, cut off from the extension.
+ *
+ * @param {unknown} error
+ */
+function isContextInvalidated(error) {
+  return /context invalidated/i.test(error instanceof Error ? error.message : '');
+}
+
+/**
+ * Start the content runtime for a supported site or an on-demand generic
+ * page. It replaces any copy already running in the page, so a price never
+ * gets two conversions.
  *
  * @param {string} siteId
  */
@@ -41,6 +53,16 @@ export async function startContent(siteId) {
   let ratesRequest = null;
   let applyScheduled = false;
   let visibleScanPending = false;
+  let stopped = false;
+  let stop = () => {};
+
+  document.dispatchEvent(new document.defaultView.CustomEvent(TAKEOVER_EVENT));
+  // Copies from before TAKEOVER_EVENT existed cannot clean up after themselves.
+  for (const node of document.querySelectorAll(UI_SELECTOR)) node.remove();
+  document.addEventListener(TAKEOVER_EVENT, () => {
+    stopped = true;
+    stop();
+  }, { once: true });
 
   const i18n = createTranslator(detectLocale());
   const locale = i18n.locale;
@@ -53,8 +75,9 @@ export async function startContent(siteId) {
     settings = settingsFromStorage(sync);
     snapshot = ratesFromStorage(local);
   } catch (error) {
-    console.warn('Convertili: could not load settings', error);
+    if (!isContextInvalidated(error)) console.warn('Convertili: could not load settings', error);
   }
+  if (stopped) return;
 
   const converter = new PriceConverter({
     document,
@@ -65,6 +88,11 @@ export async function startContent(siteId) {
     locale,
   });
   const jsonLdPanel = new JsonLdPanel({ document, translator: i18n });
+  stop = () => {
+    stopObserver();
+    converter.disable();
+    hideJsonLdPanel();
+  };
   apply();
   installStorageListener();
   installMessageListener();
@@ -76,7 +104,7 @@ export async function startContent(siteId) {
 
   function installMessageListener() {
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-      if (message?.type !== MESSAGES.siteStatus) return false;
+      if (stopped || message?.type !== MESSAGES.siteStatus) return false;
       // Counts only; never page content. The popup uses them for status and
       // for the "Report a problem" diagnostics.
       sendResponse({
@@ -93,6 +121,7 @@ export async function startContent(siteId) {
   }
 
   function apply() {
+    if (stopped) return;
     converter.setSettings(settings);
 
     if (settings.enabled && settings.currencies.length > 0) {
@@ -298,7 +327,7 @@ export async function startContent(siteId) {
           if (hasRates(next)) setSnapshot(next);
         }
       } catch (error) {
-        console.warn('Convertili: could not refresh rates', error);
+        if (!isContextInvalidated(error)) console.warn('Convertili: could not refresh rates', error);
       }
     })();
     try {

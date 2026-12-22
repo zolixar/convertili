@@ -6,7 +6,7 @@
 
 Convertili converts TL prices on Trendyol, Hepsiburada, N11, Akakce and Sahibinden automatically. On any other shop, convert a page with one click, or tell Convertili to always convert that site.
 
-[![Version](https://img.shields.io/badge/version-2.1.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.2.0-blue.svg)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Chrome](https://img.shields.io/badge/Chrome-105%2B-4285F4.svg)](https://www.google.com/chrome/)
 
@@ -68,6 +68,20 @@ Then:
 4. Visit a supported shop, or any other shop.
 
 `dist/` is committed, so you can also load it without building.
+
+### Updating, and fixing errors after a branch switch
+
+Chrome reads an unpacked extension straight from `dist/`, so pulling, rebuilding or **switching Git branches changes the installed extension**, including its icon. After any of these:
+
+1. Open `chrome://extensions/` and click the **reload** arrow on the Convertili card.
+2. If the card has an **Errors** button, open it and click **Clear all**; old entries stay listed after the cause is gone.
+3. Reload shop tabs that were already open.
+
+| What you see | Cause and fix |
+|---|---|
+| An old icon or an old popup | `dist/` holds an older build. Check `git branch --show-current`, switch to the branch you want, then reload the extension. |
+| "Service worker registration failed. Status code: 15" or "Cannot read properties of undefined (reading 'onClicked')" | The background worker and the manifest come from different builds. Reload the extension. |
+| "Localisation used, but default_locale wasn't specified in the manifest" | `dist/` mixes files from two builds. Run `npm run build`, then reload the extension. |
 
 ---
 
@@ -160,7 +174,7 @@ The parser accepts `1.234,50 TL`, `29.999 TL`, `₺1.234,50`, `TL 2.500`, `TRY 9
 
 ### Placement
 
-- One conversion per innermost price element; it updates or disappears with the price.
+- One conversion per innermost price element; it updates or disappears with the price. When the extension updates, the new script replaces the one still running in open tabs.
 - Prices inside links or buttons get an invisible slot in their price area, and the copy button sits in a separate fixed layer aligned with it. That keeps buttons out of links and grids intact, and only on-screen slots are measured.
 - Where a shop's price box is fixed-height and clipped (Hepsiburada listings), the conversion goes just above it instead (`chipAnchor`).
 - Conversions never stretch inside flex or grid containers.

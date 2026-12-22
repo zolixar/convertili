@@ -942,6 +942,7 @@
   }
 
   // src/shared/price-parser.js
+  var CURRENCY_TOKEN = /(?:₺|(?<![\p{L}])(?:TL|TRY)(?![\p{L}]))/iu;
   var NUMBER_CANDIDATE = /\d[\d.,\u00A0\u202F\u2007\u2009 ]*\d|\d/g;
   var SKIP_PATTERNS = [
     new RegExp("(?<![\\p{L}])(?:taksit\\p{L}*|aylık|peşin\\p{L}*|vade\\p{L}*|kredi\\p{L}*|bonus\\p{L}*|puan\\p{L}*)(?![\\p{L}])", "iu"),
@@ -951,6 +952,9 @@
   ];
   function normalizePriceText(value) {
     return String(value ?? "").replace(/<[^>]*>/g, " ").replace(/[\u00A0\u202F\u2007\u2009]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function hasCurrencyToken(value) {
+    return CURRENCY_TOKEN.test(normalizePriceText(value));
   }
   function amountTokens(value) {
     const normalized = normalizePriceText(value);
@@ -994,9 +998,13 @@
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
   }
+  function hasForeignCurrency(text) {
+    return new RegExp("(?!₺)\\p{Sc}", "u").test(text) || (text.toUpperCase().match(new RegExp("(?<!\\p{L})[A-Z]{3}(?!\\p{L})", "gu")) ?? []).some(isCurrencyCode);
+  }
   function parseAmountInput(text) {
     const normalized = normalizePriceText(text);
     if (!normalized) return null;
+    if (!hasCurrencyToken(normalized) && hasForeignCurrency(normalized)) return null;
     const tokens = amountTokens(normalized);
     if (tokens.length !== 1) return null;
     const parsed = parseAmountToken(tokens[0]);

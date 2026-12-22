@@ -89,3 +89,9 @@ test('HTTP errors name the failing step', async () => {
     /Access token failed with HTTP 401/,
   );
 });
+
+test('the README badge shows the package version', () => {
+  const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  const { version } = JSON.parse(read('package.json'));
+  assert.ok(read('README.md').includes(`badge/version-${version}-`), `README badge is not ${version}`);
+});
