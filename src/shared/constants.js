@@ -8,6 +8,7 @@ export const STORAGE_KEYS = Object.freeze({
   currencies: 'convertili_currencies',
   displayMode: 'convertili_display_mode',
   feePercent: 'convertili_fee_percent',
+  accent: 'convertili_accent',
   settingsVersion: 'convertili_settings_version',
   rates: 'convertili_rates',
   ratesUpdatedAt: 'convertili_rates_updated_at',
@@ -18,10 +19,16 @@ export const STORAGE_KEYS = Object.freeze({
 // Sync keys from older settings schemas, removed on upgrade.
 export const LEGACY_SYNC_KEYS = Object.freeze(['convertili_sites']);
 
-export const SETTINGS_VERSION = 5;
+export const SETTINGS_VERSION = 6;
 
 export const DISPLAY_MODES = Object.freeze(['compact', 'full']);
 export const DEFAULT_DISPLAY_MODE = 'compact';
+
+// Colour of conversions and filled controls. Every name except the default has
+// a `.convertili-ui--accent-<name>` block in tokens.css, and every name an
+// `accent.<name>` string. No red: that is the logo's and the errors'.
+export const ACCENTS = Object.freeze(['graphite', 'blue', 'green', 'purple', 'pink', 'orange']);
+export const DEFAULT_ACCENT = 'graphite';
 
 export const RATE_CACHE_MS = 60 * 60 * 1000;
 export const RATE_STALE_MS = 24 * 60 * 60 * 1000;

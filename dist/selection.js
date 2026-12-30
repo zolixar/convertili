@@ -55,6 +55,13 @@
     "display.cards": "بطاقات المنتجات",
     "display.compact": "مضغوط",
     "display.full": "الكل",
+    "accent.heading": "لون التمييز",
+    "accent.graphite": "غرافيت",
+    "accent.blue": "أزرق",
+    "accent.green": "أخضر",
+    "accent.purple": "بنفسجي",
+    "accent.pink": "وردي",
+    "accent.orange": "برتقالي",
     "fee.heading": "رسوم البطاقة",
     "fee.hint": "تُضاف إلى كل تحويل",
     "fee.label": "رسوم البطاقة بالنسبة المئوية",
@@ -218,6 +225,13 @@
     "display.cards": "Product cards",
     "display.compact": "Compact",
     "display.full": "All",
+    "accent.heading": "Accent colour",
+    "accent.graphite": "Graphite",
+    "accent.blue": "Blue",
+    "accent.green": "Green",
+    "accent.purple": "Purple",
+    "accent.pink": "Pink",
+    "accent.orange": "Orange",
     "fee.heading": "Card fee",
     "fee.hint": "Added to every conversion",
     "fee.label": "Card fee in percent",
@@ -381,6 +395,13 @@
     "display.cards": "Cartes produit",
     "display.compact": "Compact",
     "display.full": "Toutes",
+    "accent.heading": "Couleur d’accent",
+    "accent.graphite": "Graphite",
+    "accent.blue": "Bleu",
+    "accent.green": "Vert",
+    "accent.purple": "Violet",
+    "accent.pink": "Rose",
+    "accent.orange": "Orange",
     "fee.heading": "Frais de carte",
     "fee.hint": "Ajoutés à chaque conversion",
     "fee.label": "Frais de carte en pourcentage",
@@ -544,6 +565,13 @@
     "display.cards": "Ürün kartları",
     "display.compact": "Kompakt",
     "display.full": "Tümü",
+    "accent.heading": "Vurgu rengi",
+    "accent.graphite": "Grafit",
+    "accent.blue": "Mavi",
+    "accent.green": "Yeşil",
+    "accent.purple": "Mor",
+    "accent.pink": "Pembe",
+    "accent.orange": "Turuncu",
     "fee.heading": "Kart ücreti",
     "fee.hint": "Her dönüşüme eklenir",
     "fee.label": "Yüzde olarak kart ücreti",
@@ -710,6 +738,7 @@
     currencies: "convertili_currencies",
     displayMode: "convertili_display_mode",
     feePercent: "convertili_fee_percent",
+    accent: "convertili_accent",
     settingsVersion: "convertili_settings_version",
     rates: "convertili_rates",
     ratesUpdatedAt: "convertili_rates_updated_at",
@@ -718,6 +747,8 @@
   });
   var LEGACY_SYNC_KEYS = Object.freeze(["convertili_sites"]);
   var DISPLAY_MODES = Object.freeze(["compact", "full"]);
+  var ACCENTS = Object.freeze(["graphite", "blue", "green", "purple", "pink", "orange"]);
+  var DEFAULT_ACCENT = "graphite";
   var RATE_CACHE_MS = 60 * 60 * 1e3;
   var RATE_STALE_MS = 24 * 60 * 60 * 1e3;
   var RATE_PROVIDER_STALE_MS = 48 * 60 * 60 * 1e3;
@@ -849,6 +880,14 @@
   var UI_CLASS = "convertili-ui";
   var UI_SELECTOR = `.${UI_CLASS}`;
   var UI_DARK_CLASS = "convertili-ui--dark";
+  var ACCENT_CLASSES = ACCENTS.filter((name) => name !== DEFAULT_ACCENT).map(accentClass);
+  function accentClass(accent) {
+    return `convertili-ui--accent-${accent}`;
+  }
+  function applyAccent(element, accent = DEFAULT_ACCENT) {
+    element.classList.remove(...ACCENT_CLASSES);
+    if (accent !== DEFAULT_ACCENT) element.classList.add(accentClass(accent));
+  }
   var COPY_FEEDBACK_MS = 1200;
 
   // src/content/jsonld-panel.js
@@ -884,10 +923,11 @@
      *   heading?: string,
      *   original?: string,
      *   note?: string,
+     *   accent?: string,
      *   onDismiss?: () => void,
      * }} options
      */
-    render({ product, conversions, heading, original, note = "", onDismiss }) {
+    render({ product, conversions, heading, original, note = "", accent, onDismiss }) {
       this.remove();
       this.onDismiss = onDismiss ?? null;
       const hasValues = Boolean(product) && conversions.length > 0;
@@ -947,6 +987,7 @@
           live
         ]
       );
+      applyAccent(aside, accent);
       this.document.body.append(aside);
       this.element = aside;
       this.live = live;
@@ -989,7 +1030,8 @@
         product: result.price === null ? null : { price: result.price },
         original: result.original,
         conversions: result.conversions,
-        note: result.note
+        note: result.note,
+        accent: result.accent
       });
     };
   }

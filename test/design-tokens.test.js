@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { ACCENTS, DEFAULT_ACCENT } from '../src/shared/constants.js';
 
 /**
  * Guards for the design system (see DESIGN.md): components use tokens only,
@@ -55,7 +56,12 @@ const blocks = tokenBlocks(TOKENS);
 const base = blocks.get('.convertili-ui');
 const dark = blocks.get('.convertili-ui.convertili-ui--dark');
 const auto = blocks.get('@media (prefers-color-scheme: dark) > .convertili-ui.convertili-ui--auto');
-const THEMES = { light: base, dark: { ...base, ...dark } };
+const accent = (name) => blocks.get(`.convertili-ui.convertili-ui--accent-${name}`) ?? {};
+// Light and dark, each with every accent the popup offers.
+const THEMES = Object.fromEntries(ACCENTS.flatMap((name) => [
+  [`light ${name}`, { ...base, ...accent(name) }],
+  [`dark ${name}`, { ...base, ...dark, ...accent(name) }],
+]));
 const DEFINED = new Set([...blocks.values()].flatMap((declarations) => Object.keys(declarations)));
 
 /** @param {Record<string, string>} theme @param {string} name */
@@ -115,11 +121,11 @@ test('the dark theme gives new values to existing tokens, and "auto" repeats it 
   assert.deepEqual(auto, dark, 'the system-setting block must match .convertili-ui--dark');
   // Everything that holds a colour changes with the theme, except a mask.
   const coloured = Object.keys(base).filter((name) => /#[0-9a-f]{3,8}\b/i.test(base[name]));
-  assert.deepEqual(coloured.filter((name) => !(name in dark) && name !== '--cv-rim-mask' && name !== '--cv-lift-chosen'), []);
+  assert.deepEqual(coloured.filter((name) => !(name in dark) && !/^--cv-(?:rim-mask|lift-chosen|accent-)/.test(name)), []);
 });
 
-test('the interface is grey: only the error colour has a hue', () => {
-  for (const [themeName, theme] of Object.entries(THEMES)) {
+test('the interface is grey unless the user picks an accent: only the error colour has a hue', () => {
+  for (const [themeName, theme] of Object.entries({ light: base, dark: { ...base, ...dark } })) {
     for (const [name, value] of Object.entries(theme)) {
       if (name === '--cv-alert') continue;
       for (const [, digits] of value.matchAll(/#([0-9a-f]{6})(?:[0-9a-f]{2})?\b/gi)) {
@@ -130,12 +136,23 @@ test('the interface is grey: only the error colour has a hue', () => {
   }
 });
 
+test('every accent the popup offers has its colours, a swatch and nothing more', () => {
+  const names = Object.keys(base).filter((name) => name.startsWith('--cv-accent-'));
+  for (const name of ACCENTS.filter((item) => item !== DEFAULT_ACCENT)) {
+    assert.deepEqual(Object.keys(accent(name)), names, `${name} sets exactly the accent tokens`);
+  }
+  const swatches = [...read('src/popup/popup.html').matchAll(/<input[^>]*name="accent" value="(\w+)"/g)];
+  assert.deepEqual(swatches.map(([, value]) => value), [...ACCENTS]);
+});
+
 test('text meets WCAG AA (4.5:1) and control borders 3:1 in every theme', () => {
   const surfaces = ['--cv-canvas', '--cv-paper', '--cv-surface', '--cv-fill', '--cv-mat'];
   const TEXT = [
     ...surfaces.flatMap((surface) => ['--cv-ink', '--cv-ink-muted', '--cv-alert'].map((ink) => [ink, [surface]])),
     ['--cv-on-signal', ['--cv-signal']],
     ['--cv-on-signal', ['--cv-signal-hover']],
+    ['--cv-signal', ['--cv-chip']],
+    ['--cv-signal', ['--cv-chip-hover']],
     // Quiet buttons, keys and the chosen row or tab.
     ['--cv-ink', ['--cv-paper', '--cv-selection']],
     ['--cv-ink-muted', ['--cv-paper', '--cv-selection']],
@@ -147,6 +164,7 @@ test('text meets WCAG AA (4.5:1) and control borders 3:1 in every theme', () => 
   const BORDERS = [
     ['--cv-control', ['--cv-paper']],
     ['--cv-control', ['--cv-surface']],
+    ['--cv-signal', ['--cv-paper']],
     ['--cv-focus', ['--cv-paper']],
     ['--cv-focus', ['--cv-canvas']],
     ['--cv-focus', ['--cv-surface']],

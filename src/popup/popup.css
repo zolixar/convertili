@@ -458,6 +458,43 @@ body {
   outline-offset: var(--cv-space-px);
 }
 
+/* Accent: one swatch per colour, built on native radios. Each carries its own
+   accent class, so it shows its colour in the current theme. The ring and the
+   name beside them mark the choice, not the colour alone. */
+
+.swatches {
+  display: flex;
+}
+
+.swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: var(--cv-r-full);
+  cursor: pointer;
+  transition: transform var(--cv-duration-press) var(--cv-ease-out);
+}
+
+.swatch::before {
+  content: '';
+  width: 17px;
+  height: 17px;
+  border-radius: var(--cv-r-full);
+  background: var(--cv-signal);
+}
+
+.swatch:has(input:checked)::before {
+  outline: 2px solid var(--cv-ink);
+  outline-offset: 2px;
+}
+
+.swatch:has(input:focus-visible) {
+  outline: var(--cv-focus-ring);
+  outline-offset: var(--cv-space-px);
+}
+
 /* Remembered sites: a disclosure with one row per site. */
 
 .disclosure__summary {
@@ -499,7 +536,8 @@ body {
 /* Everything that is pressed gives way a little. */
 
 .chip__remove:active,
-.segmented__option:active {
+.segmented__option:active,
+.swatch:active {
   transform: scale(0.97);
 }
 
@@ -548,7 +586,23 @@ body {
   transition-duration: var(--cv-duration-arrive);
 }
 
+@media (pointer: coarse) {
+  .section--row {
+    flex-wrap: wrap;
+  }
+
+  .swatch {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 @media (forced-colors: active) {
+  /* These are the colours themselves, so they stay. */
+  .swatch::before {
+    forced-color-adjust: none;
+  }
+
   .switch {
     border: 1px solid ButtonText;
   }

@@ -1,3 +1,4 @@
+import { applyAccent } from '../content/ui.js';
 import {
   COMMAND_TOGGLE,
   CROSS_RATES,
@@ -82,6 +83,9 @@ const elements = {
   fee: /** @type {HTMLInputElement} */ (byId('feeInput')),
   /** @type {NodeListOf<HTMLInputElement>} */
   displayInputs: document.querySelectorAll('input[name="displayMode"]'),
+  /** @type {NodeListOf<HTMLInputElement>} */
+  accentInputs: document.querySelectorAll('input[name="accent"]'),
+  accentName: byId('accentName'),
   siteStatus: byId('siteStatus'),
   shortcut: byId('shortcutHint'),
   report: byId('reportProblem'),
@@ -163,6 +167,9 @@ function bindEvents() {
   for (const input of elements.displayInputs) {
     input.addEventListener('change', onDisplayModeChange);
   }
+  for (const input of elements.accentInputs) {
+    input.addEventListener('change', onAccentChange);
+  }
 }
 
 async function loadState() {
@@ -200,8 +207,16 @@ function renderSettings() {
   elements.toggle.checked = enabled;
   currencyPicker.setSelected(currencies);
   for (const input of elements.displayInputs) input.checked = input.value === displayMode;
+  renderAccent();
   // Leave the field alone while it is being typed in ("2," is not yet "2,5").
   if (document.activeElement !== elements.fee) elements.fee.value = feePercent > 0 ? String(feePercent) : '';
+}
+
+function renderAccent() {
+  const { accent } = state.settings;
+  for (const input of elements.accentInputs) input.checked = input.value === accent;
+  elements.accentName.textContent = t(`accent.${accent}`);
+  applyAccent(document.documentElement, accent);
 }
 
 /** Reference rates stay visible regardless of the selected currencies. */
@@ -348,6 +363,14 @@ function onFeeChange() {
 function onDisplayModeChange(event) {
   const { value } = /** @type {HTMLInputElement} */ (event.target);
   state.settings = { ...state.settings, displayMode: value === 'full' ? 'full' : 'compact' };
+  void persistSettings();
+}
+
+/** @param {Event} event */
+function onAccentChange(event) {
+  const { value } = /** @type {HTMLInputElement} */ (event.target);
+  state.settings = { ...state.settings, accent: value };
+  renderAccent();
   void persistSettings();
 }
 

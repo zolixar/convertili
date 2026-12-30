@@ -93,3 +93,13 @@ test('the card fee is a number from 0 to 10, to one decimal', async () => {
   assert.equal(normalizeFeePercent('abc'), 0);
   assert.equal(settingsToStorage({ ...settingsFromStorage({}), feePercent: 3 })[STORAGE_KEYS.feePercent], 3);
 });
+
+test('the accent is one of the offered colours and starts as graphite', () => {
+  assert.equal(settingsFromStorage({}).accent, 'graphite');
+  assert.equal(settingsFromStorage({ [STORAGE_KEYS.accent]: 'blue' }).accent, 'blue');
+  assert.equal(settingsFromStorage({ [STORAGE_KEYS.accent]: 'red' }).accent, 'graphite');
+  assert.equal(settingsToStorage(settingsFromStorage({}))[STORAGE_KEYS.accent], 'graphite');
+  const changed = applySettingsChanges(settingsFromStorage({}), { [STORAGE_KEYS.accent]: { newValue: 'pink' } });
+  assert.equal(changed.accent, 'pink');
+  assert.equal(changed.displayMode, 'compact');
+});

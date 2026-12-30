@@ -58,7 +58,7 @@ export function createContextMenu({ api, ensureRates }) {
       await api.scripting.executeScript({
         target,
         func: (payload) => globalThis.__convertiliShowSelection?.(payload),
-        args: [result],
+        args: [{ ...result, accent: settings.accent }],
       });
     } catch {
       // Expected on Chrome pages and the Web Store, which cannot be scripted.

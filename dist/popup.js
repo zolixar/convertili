@@ -5,6 +5,7 @@
     currencies: "convertili_currencies",
     displayMode: "convertili_display_mode",
     feePercent: "convertili_fee_percent",
+    accent: "convertili_accent",
     settingsVersion: "convertili_settings_version",
     rates: "convertili_rates",
     ratesUpdatedAt: "convertili_rates_updated_at",
@@ -12,9 +13,11 @@
     ratesSource: "convertili_rates_source"
   });
   var LEGACY_SYNC_KEYS = Object.freeze(["convertili_sites"]);
-  var SETTINGS_VERSION = 5;
+  var SETTINGS_VERSION = 6;
   var DISPLAY_MODES = Object.freeze(["compact", "full"]);
   var DEFAULT_DISPLAY_MODE = "compact";
+  var ACCENTS = Object.freeze(["graphite", "blue", "green", "purple", "pink", "orange"]);
+  var DEFAULT_ACCENT = "graphite";
   var RATE_CACHE_MS = 60 * 60 * 1e3;
   var RATE_STALE_MS = 24 * 60 * 60 * 1e3;
   var RATE_PROVIDER_STALE_MS = 48 * 60 * 60 * 1e3;
@@ -46,6 +49,18 @@
     refreshRates: "rates:refresh",
     siteStatus: "site:status"
   });
+
+  // src/content/ui.js
+  var UI_CLASS = "convertili-ui";
+  var UI_SELECTOR = `.${UI_CLASS}`;
+  var ACCENT_CLASSES = ACCENTS.filter((name) => name !== DEFAULT_ACCENT).map(accentClass);
+  function accentClass(accent) {
+    return `convertili-ui--accent-${accent}`;
+  }
+  function applyAccent(element, accent = DEFAULT_ACCENT) {
+    element.classList.remove(...ACCENT_CLASSES);
+    if (accent !== DEFAULT_ACCENT) element.classList.add(accentClass(accent));
+  }
 
   // src/shared/currencies.js
   var CODE = /^[A-Z]{3}$/;
@@ -181,6 +196,13 @@
     "display.cards": "بطاقات المنتجات",
     "display.compact": "مضغوط",
     "display.full": "الكل",
+    "accent.heading": "لون التمييز",
+    "accent.graphite": "غرافيت",
+    "accent.blue": "أزرق",
+    "accent.green": "أخضر",
+    "accent.purple": "بنفسجي",
+    "accent.pink": "وردي",
+    "accent.orange": "برتقالي",
     "fee.heading": "رسوم البطاقة",
     "fee.hint": "تُضاف إلى كل تحويل",
     "fee.label": "رسوم البطاقة بالنسبة المئوية",
@@ -344,6 +366,13 @@
     "display.cards": "Product cards",
     "display.compact": "Compact",
     "display.full": "All",
+    "accent.heading": "Accent colour",
+    "accent.graphite": "Graphite",
+    "accent.blue": "Blue",
+    "accent.green": "Green",
+    "accent.purple": "Purple",
+    "accent.pink": "Pink",
+    "accent.orange": "Orange",
     "fee.heading": "Card fee",
     "fee.hint": "Added to every conversion",
     "fee.label": "Card fee in percent",
@@ -507,6 +536,13 @@
     "display.cards": "Cartes produit",
     "display.compact": "Compact",
     "display.full": "Toutes",
+    "accent.heading": "Couleur d’accent",
+    "accent.graphite": "Graphite",
+    "accent.blue": "Bleu",
+    "accent.green": "Vert",
+    "accent.purple": "Violet",
+    "accent.pink": "Rose",
+    "accent.orange": "Orange",
     "fee.heading": "Frais de carte",
     "fee.hint": "Ajoutés à chaque conversion",
     "fee.label": "Frais de carte en pourcentage",
@@ -670,6 +706,13 @@
     "display.cards": "Ürün kartları",
     "display.compact": "Kompakt",
     "display.full": "Tümü",
+    "accent.heading": "Vurgu rengi",
+    "accent.graphite": "Grafit",
+    "accent.blue": "Mavi",
+    "accent.green": "Yeşil",
+    "accent.purple": "Mor",
+    "accent.pink": "Pembe",
+    "accent.orange": "Turuncu",
     "fee.heading": "Kart ücreti",
     "fee.hint": "Her dönüşüme eklenir",
     "fee.label": "Yüzde olarak kart ücreti",
@@ -1013,11 +1056,14 @@
       /** @type {DisplayMode} */
       typeof storedMode === "string" && DISPLAY_MODES.includes(storedMode) ? storedMode : DEFAULT_DISPLAY_MODE
     );
+    const storedAccent = raw[STORAGE_KEYS.accent];
+    const accent = typeof storedAccent === "string" && ACCENTS.includes(storedAccent) ? storedAccent : DEFAULT_ACCENT;
     return {
       enabled: raw[STORAGE_KEYS.enabled] !== false,
       currencies: currencies.length > 0 ? currencies : [...DEFAULT_CURRENCIES],
       displayMode,
-      feePercent: normalizeFeePercent(raw[STORAGE_KEYS.feePercent])
+      feePercent: normalizeFeePercent(raw[STORAGE_KEYS.feePercent]),
+      accent
     };
   }
   function settingsToStorage(settings) {
@@ -1026,6 +1072,7 @@
       [STORAGE_KEYS.currencies]: [...settings.currencies],
       [STORAGE_KEYS.displayMode]: settings.displayMode ?? DEFAULT_DISPLAY_MODE,
       [STORAGE_KEYS.feePercent]: normalizeFeePercent(settings.feePercent),
+      [STORAGE_KEYS.accent]: settings.accent ?? DEFAULT_ACCENT,
       [STORAGE_KEYS.settingsVersion]: SETTINGS_VERSION
     };
   }
@@ -1033,7 +1080,8 @@
     STORAGE_KEYS.enabled,
     STORAGE_KEYS.currencies,
     STORAGE_KEYS.displayMode,
-    STORAGE_KEYS.feePercent
+    STORAGE_KEYS.feePercent,
+    STORAGE_KEYS.accent
   ];
   function applySettingsChanges(current, changes) {
     if (!SETTING_KEYS.some((key) => key in changes)) return null;
@@ -1304,6 +1352,9 @@
     ),
     /** @type {NodeListOf<HTMLInputElement>} */
     displayInputs: document.querySelectorAll('input[name="displayMode"]'),
+    /** @type {NodeListOf<HTMLInputElement>} */
+    accentInputs: document.querySelectorAll('input[name="accent"]'),
+    accentName: byId("accentName"),
     siteStatus: byId("siteStatus"),
     shortcut: byId("shortcutHint"),
     report: byId("reportProblem"),
@@ -1383,6 +1434,9 @@
     for (const input of elements.displayInputs) {
       input.addEventListener("change", onDisplayModeChange);
     }
+    for (const input of elements.accentInputs) {
+      input.addEventListener("change", onAccentChange);
+    }
   }
   async function loadState() {
     const [sync, local] = await Promise.all([
@@ -1413,7 +1467,14 @@
     elements.toggle.checked = enabled;
     currencyPicker.setSelected(currencies);
     for (const input of elements.displayInputs) input.checked = input.value === displayMode;
+    renderAccent();
     if (document.activeElement !== elements.fee) elements.fee.value = feePercent > 0 ? String(feePercent) : "";
+  }
+  function renderAccent() {
+    const { accent } = state.settings;
+    for (const input of elements.accentInputs) input.checked = input.value === accent;
+    elements.accentName.textContent = t(`accent.${accent}`);
+    applyAccent(document.documentElement, accent);
   }
   function renderRates() {
     currencyPicker.setAvailable([
@@ -1531,6 +1592,15 @@
       event.target
     );
     state.settings = { ...state.settings, displayMode: value === "full" ? "full" : "compact" };
+    void persistSettings();
+  }
+  function onAccentChange(event) {
+    const { value } = (
+      /** @type {HTMLInputElement} */
+      event.target
+    );
+    state.settings = { ...state.settings, accent: value };
+    renderAccent();
     void persistSettings();
   }
   function onSettingsStored(changes) {

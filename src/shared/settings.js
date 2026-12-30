@@ -1,4 +1,6 @@
 import {
+  ACCENTS,
+  DEFAULT_ACCENT,
   DEFAULT_CURRENCIES,
   DEFAULT_DISPLAY_MODE,
   DISPLAY_MODES,
@@ -16,6 +18,7 @@ import { isCurrencyCode } from './currencies.js';
  *   currencies: string[],
  *   displayMode: DisplayMode,
  *   feePercent: number,
+ *   accent: string,
  * }} Settings
  */
 
@@ -49,11 +52,17 @@ export function settingsFromStorage(raw = {}) {
       : DEFAULT_DISPLAY_MODE
   );
 
+  const storedAccent = raw[STORAGE_KEYS.accent];
+  const accent = typeof storedAccent === 'string' && ACCENTS.includes(storedAccent)
+    ? storedAccent
+    : DEFAULT_ACCENT;
+
   return {
     enabled: raw[STORAGE_KEYS.enabled] !== false,
     currencies: currencies.length > 0 ? currencies : [...DEFAULT_CURRENCIES],
     displayMode,
     feePercent: normalizeFeePercent(raw[STORAGE_KEYS.feePercent]),
+    accent,
   };
 }
 
@@ -70,6 +79,7 @@ export function settingsToStorage(settings) {
     [STORAGE_KEYS.currencies]: [...settings.currencies],
     [STORAGE_KEYS.displayMode]: settings.displayMode ?? DEFAULT_DISPLAY_MODE,
     [STORAGE_KEYS.feePercent]: normalizeFeePercent(settings.feePercent),
+    [STORAGE_KEYS.accent]: settings.accent ?? DEFAULT_ACCENT,
     [STORAGE_KEYS.settingsVersion]: SETTINGS_VERSION,
   };
 }
@@ -79,6 +89,7 @@ const SETTING_KEYS = [
   STORAGE_KEYS.currencies,
   STORAGE_KEYS.displayMode,
   STORAGE_KEYS.feePercent,
+  STORAGE_KEYS.accent,
 ];
 
 /**

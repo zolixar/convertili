@@ -5,6 +5,7 @@
     currencies: "convertili_currencies",
     displayMode: "convertili_display_mode",
     feePercent: "convertili_fee_percent",
+    accent: "convertili_accent",
     settingsVersion: "convertili_settings_version",
     rates: "convertili_rates",
     ratesUpdatedAt: "convertili_rates_updated_at",
@@ -12,7 +13,11 @@
     ratesSource: "convertili_rates_source"
   });
   var LEGACY_SYNC_KEYS = Object.freeze(["convertili_sites"]);
+  var SETTINGS_VERSION = 6;
   var DISPLAY_MODES = Object.freeze(["compact", "full"]);
+  var DEFAULT_DISPLAY_MODE = "compact";
+  var ACCENTS = Object.freeze(["graphite", "blue", "green", "purple", "pink", "orange"]);
+  var DEFAULT_ACCENT = "graphite";
   var RATE_CACHE_MS = 60 * 60 * 1e3;
   var RATE_STALE_MS = 24 * 60 * 60 * 1e3;
   var RATE_PROVIDER_STALE_MS = 48 * 60 * 60 * 1e3;
@@ -24,7 +29,9 @@
   });
   var DEFAULT_CURRENCIES = Object.freeze(["EUR", "USD", "TND"]);
   var REFERENCE_CURRENCIES = DEFAULT_CURRENCIES;
+  var MAX_CURRENCIES = 6;
   var CURRENCY_SYMBOLS = Object.freeze({ EUR: "€", USD: "$", TND: "DT" });
+  var MAX_FEE_PERCENT = 10;
   var CROSS_RATES = Object.freeze([["EUR", "TND"], ["USD", "TND"]]);
   var SITES = Object.freeze([
     { id: "trendyol", name: "Trendyol", hostname: "trendyol.com" },
@@ -136,6 +143,13 @@
     "display.cards": "بطاقات المنتجات",
     "display.compact": "مضغوط",
     "display.full": "الكل",
+    "accent.heading": "لون التمييز",
+    "accent.graphite": "غرافيت",
+    "accent.blue": "أزرق",
+    "accent.green": "أخضر",
+    "accent.purple": "بنفسجي",
+    "accent.pink": "وردي",
+    "accent.orange": "برتقالي",
     "fee.heading": "رسوم البطاقة",
     "fee.hint": "تُضاف إلى كل تحويل",
     "fee.label": "رسوم البطاقة بالنسبة المئوية",
@@ -299,6 +313,13 @@
     "display.cards": "Product cards",
     "display.compact": "Compact",
     "display.full": "All",
+    "accent.heading": "Accent colour",
+    "accent.graphite": "Graphite",
+    "accent.blue": "Blue",
+    "accent.green": "Green",
+    "accent.purple": "Purple",
+    "accent.pink": "Pink",
+    "accent.orange": "Orange",
     "fee.heading": "Card fee",
     "fee.hint": "Added to every conversion",
     "fee.label": "Card fee in percent",
@@ -462,6 +483,13 @@
     "display.cards": "Cartes produit",
     "display.compact": "Compact",
     "display.full": "Toutes",
+    "accent.heading": "Couleur d’accent",
+    "accent.graphite": "Graphite",
+    "accent.blue": "Bleu",
+    "accent.green": "Vert",
+    "accent.purple": "Violet",
+    "accent.pink": "Rose",
+    "accent.orange": "Orange",
     "fee.heading": "Frais de carte",
     "fee.hint": "Ajoutés à chaque conversion",
     "fee.label": "Frais de carte en pourcentage",
@@ -625,6 +653,13 @@
     "display.cards": "Ürün kartları",
     "display.compact": "Kompakt",
     "display.full": "Tümü",
+    "accent.heading": "Vurgu rengi",
+    "accent.graphite": "Grafit",
+    "accent.blue": "Mavi",
+    "accent.green": "Yeşil",
+    "accent.purple": "Mor",
+    "accent.pink": "Pembe",
+    "accent.orange": "Turuncu",
     "fee.heading": "Kart ücreti",
     "fee.hint": "Her dönüşüme eklenir",
     "fee.label": "Yüzde olarak kart ücreti",
@@ -918,11 +953,68 @@
     return relative.format(-days, "day");
   }
 
+  // src/shared/settings.js
+  function normalizeFeePercent(value) {
+    const number = typeof value === "string" ? Number(value.replace(",", ".")) : Number(value);
+    if (!Number.isFinite(number) || number <= 0) return 0;
+    return Math.round(Math.min(number, MAX_FEE_PERCENT) * 10) / 10;
+  }
+  function settingsFromStorage(raw = {}) {
+    const storedCurrencies = raw[STORAGE_KEYS.currencies];
+    const requested = Array.isArray(storedCurrencies) ? storedCurrencies.filter(isCurrencyCode) : [];
+    const currencies = [...new Set(requested)].slice(0, MAX_CURRENCIES);
+    const storedMode = raw[STORAGE_KEYS.displayMode];
+    const displayMode = (
+      /** @type {DisplayMode} */
+      typeof storedMode === "string" && DISPLAY_MODES.includes(storedMode) ? storedMode : DEFAULT_DISPLAY_MODE
+    );
+    const storedAccent = raw[STORAGE_KEYS.accent];
+    const accent = typeof storedAccent === "string" && ACCENTS.includes(storedAccent) ? storedAccent : DEFAULT_ACCENT;
+    return {
+      enabled: raw[STORAGE_KEYS.enabled] !== false,
+      currencies: currencies.length > 0 ? currencies : [...DEFAULT_CURRENCIES],
+      displayMode,
+      feePercent: normalizeFeePercent(raw[STORAGE_KEYS.feePercent]),
+      accent
+    };
+  }
+  function settingsToStorage(settings2) {
+    return {
+      [STORAGE_KEYS.enabled]: settings2.enabled !== false,
+      [STORAGE_KEYS.currencies]: [...settings2.currencies],
+      [STORAGE_KEYS.displayMode]: settings2.displayMode ?? DEFAULT_DISPLAY_MODE,
+      [STORAGE_KEYS.feePercent]: normalizeFeePercent(settings2.feePercent),
+      [STORAGE_KEYS.accent]: settings2.accent ?? DEFAULT_ACCENT,
+      [STORAGE_KEYS.settingsVersion]: SETTINGS_VERSION
+    };
+  }
+  var SETTING_KEYS = [
+    STORAGE_KEYS.enabled,
+    STORAGE_KEYS.currencies,
+    STORAGE_KEYS.displayMode,
+    STORAGE_KEYS.feePercent,
+    STORAGE_KEYS.accent
+  ];
+  function applySettingsChanges(current, changes) {
+    if (!SETTING_KEYS.some((key) => key in changes)) return null;
+    const raw = settingsToStorage(current);
+    for (const [key, change] of Object.entries(changes)) raw[key] = change.newValue;
+    return settingsFromStorage(raw);
+  }
+
   // src/content/ui.js
   var UI_CLASS = "convertili-ui";
   var UI_SELECTOR = `.${UI_CLASS}`;
   var UI_DARK_CLASS = "convertili-ui--dark";
   var UI_AUTO_CLASS = "convertili-ui--auto";
+  var ACCENT_CLASSES = ACCENTS.filter((name) => name !== DEFAULT_ACCENT).map(accentClass);
+  function accentClass(accent) {
+    return `convertili-ui--accent-${accent}`;
+  }
+  function applyAccent(element, accent = DEFAULT_ACCENT) {
+    element.classList.remove(...ACCENT_CLASSES);
+    if (accent !== DEFAULT_ACCENT) element.classList.add(accentClass(accent));
+  }
   var COPY_FEEDBACK_MS = 1200;
 
   // src/welcome/keyboard.js
@@ -1323,6 +1415,7 @@
     document.getElementById(id)
   );
   var el = (tag, options, children) => createElement(document, tag, options, children);
+  var settings = settingsFromStorage({});
   var snapshot = ratesFromStorage({});
   var currentRates = () => hasRates(snapshot) ? { rates: snapshot.rates, example: false } : { rates: EXAMPLE_RATES, example: true };
   document.documentElement.lang = locale;
@@ -1361,8 +1454,18 @@
     byId("heroKeys").replaceChildren(...smallKeycaps(document, keys));
     renderKeycaps(document, byId("keycaps"), keys);
     try {
-      snapshot = ratesFromStorage(await chrome.storage.local.get([...RATE_STORAGE_KEYS]));
+      const [local, sync] = await Promise.all([
+        chrome.storage.local.get([...RATE_STORAGE_KEYS]),
+        chrome.storage.sync.get(Object.values(STORAGE_KEYS))
+      ]);
+      snapshot = ratesFromStorage(local);
+      settings = settingsFromStorage(sync);
       chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === "sync") {
+          settings = applySettingsChanges(settings, changes) ?? settings;
+          renderAccent();
+          return;
+        }
         const next = area === "local" ? applyRateChanges(snapshot, changes) : null;
         if (!next) return;
         snapshot = next;
@@ -1373,6 +1476,10 @@
     }
     launcher.render();
     renderFreshness();
+    renderAccent();
+  }
+  function renderAccent() {
+    for (const root of document.querySelectorAll(UI_SELECTOR)) applyAccent(root, settings.accent);
   }
   function setLinks() {
     byId("reportLink").setAttribute("href", REPORT_ISSUE_URL);

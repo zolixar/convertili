@@ -43,7 +43,7 @@ The extension pages and injected UI share one token-based design system. See [DE
 
 - Style with tokens (`--cv-ink`, `--cv-paper`, `--cv-space-*`, `--cv-font-*`, `--cv-r-*`, …). No raw colours or off-scale spacing in component CSS; `test/design-tokens.test.js` fails if you use them.
 - Keep every text pair at WCAG AA. The contrast test checks the light and dark themes.
-- The interface is black, white and grey. Red is for the logo and error text only.
+- The interface is black, white and grey. Red is for the logo and error text only. The accent a user picks reaches components through `--cv-signal` and `--cv-chip*`; never use an accent token directly.
 - Glass is for what floats: the welcome page's top bar and the popup's toast. Everything that is read sits on solid paper.
 - Extension pages follow the system's light or dark setting; injected UI follows the page's background.
 - BEM class names, `is-*` for transient state, `data-tone` for the kind of status, `:has(input:checked)` for selection.

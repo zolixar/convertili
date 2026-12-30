@@ -4,7 +4,7 @@ Convertili is built to do one job without collecting personal data.
 
 ## What is stored
 
-- **Preferences** are stored in `chrome.storage.sync`: whether conversion is enabled, the selected currencies, the card fee percentage and the product-card display mode. Chrome may sync these values between the user's signed-in browsers; that is a Chrome feature, not a Convertili server.
+- **Preferences** are stored in `chrome.storage.sync`: whether conversion is enabled, the selected currencies, the card fee percentage, the product-card display mode and the accent colour. Chrome may sync these values between the user's signed-in browsers; that is a Chrome feature, not a Convertili server.
 - **Exchange rates** are cached in `chrome.storage.local` with the time they were fetched, the time the provider published them, and the provider's name.
 - **"Always convert" sites** are not stored by Convertili at all: they are Chrome site permissions the user granted, visible and removable in the popup and at `chrome://extensions`.
 

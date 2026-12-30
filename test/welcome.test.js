@@ -15,7 +15,7 @@ const bundle = await build({
   bundle: true, write: false, format: 'iife', logLevel: 'silent',
 });
 
-async function openWelcome(t, { language = 'en', rates } = {}) {
+async function openWelcome(t, { language = 'en', rates, accent } = {}) {
   const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'chrome-extension://test/welcome.html' });
   t.after(() => dom.window.close());
   const clipboard = [];
@@ -34,6 +34,7 @@ async function openWelcome(t, { language = 'en', rates } = {}) {
           [STORAGE_KEYS.ratesSource]: 'open.er-api.com',
         } : {}),
       },
+      sync: { get: async () => (accent ? { [STORAGE_KEYS.accent]: accent } : {}) },
       onChanged: { addListener: (listener) => { storageListener = listener; } },
     },
   };
@@ -57,7 +58,7 @@ async function openWelcome(t, { language = 'en', rates } = {}) {
     .map((row) => row.querySelector('.launcher__value')?.textContent ?? row.textContent);
   return {
     document, input, type, press, rows, clipboard, opened, window: dom.window,
-    storageChanged: (changes) => storageListener(changes, 'local'),
+    storageChanged: (changes, area = 'local') => storageListener(changes, area),
   };
 }
 
@@ -143,6 +144,14 @@ test('feature demos use real chips, and the shop grid filters by category', asyn
   await nextTurn();
   assert.deepEqual(page.clipboard, ['69.98 EUR | 81.37 USD | 239.66 TND']);
   assert.equal(copy.textContent, '✓ Copied');
+});
+
+test('the page and its example conversions follow the accent picked in the popup', async (t) => {
+  const page = await openWelcome(t, { accent: 'blue' });
+  const roots = () => [...page.document.querySelectorAll('.convertili-ui')];
+  assert.ok(roots().every((root) => root.classList.contains('convertili-ui--accent-blue')));
+  page.storageChanged({ [STORAGE_KEYS.accent]: { newValue: 'graphite' } }, 'sync');
+  assert.equal(roots().some((root) => /--accent-/.test(root.className)), false);
 });
 
 test('keycaps follow the real shortcut and press while the keys are held', async (t) => {

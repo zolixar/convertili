@@ -729,6 +729,25 @@ test('conversions on a dark page use the dark theme', () => {
   assert.equal(light.classList.contains('convertili-ui--dark'), false);
 });
 
+test('the accent colours conversions, and changing it leaves the buttons in place', () => {
+  const { document, converter } = setup(`
+    <div class="price-wrapper"><div class="price-container"><span class="discounted">100 TL</span></div></div>
+  `, { settings: { ...SETTINGS, accent: 'blue' } });
+
+  converter.enable();
+
+  const button = document.querySelector('.convertili-conversion');
+  assert.ok(button.classList.contains('convertili-ui--accent-blue'));
+
+  converter.setSettings({ ...SETTINGS, accent: 'pink' });
+  assert.equal(document.querySelector('.convertili-conversion'), button, 'no re-render, so nothing flickers or moves');
+  assert.ok(button.classList.contains('convertili-ui--accent-pink'));
+  assert.equal(button.classList.contains('convertili-ui--accent-blue'), false);
+
+  converter.setSettings({ ...SETTINGS, accent: 'graphite' });
+  assert.doesNotMatch(button.className, /--accent-/);
+});
+
 test('a card fee raises conversions and is named in the title and label', () => {
   const { document, converter } = setup(`
     <div class="price-wrapper"><div class="price-container"><span class="discounted">100 TL</span></div></div>

@@ -20,7 +20,7 @@ import {
 } from './selectors.js';
 import { isDarkSurface } from './theme.js';
 import { findTextPriceElements } from './text-prices.js';
-import { ANNOUNCE_CLEAR_MS, COPY_FEEDBACK_MS, UI_CLASS, UI_DARK_CLASS } from './ui.js';
+import { ANNOUNCE_CLEAR_MS, COPY_FEEDBACK_MS, UI_CLASS, UI_DARK_CLASS, applyAccent } from './ui.js';
 
 const LIVE_REGION_SELECTOR = '[data-convertili-live]';
 
@@ -33,7 +33,7 @@ export class PriceConverter {
    * @param {{
    *   document: Document,
    *   site: string,
-   *   settings: { enabled: boolean, currencies: string[], displayMode?: string, feePercent?: number },
+   *   settings: { enabled: boolean, currencies: string[], displayMode?: string, feePercent?: number, accent?: string },
    *   rates: Record<string, number>,
    *   ratesPublishedAt?: number,
    *   locale?: string,
@@ -81,12 +81,14 @@ export class PriceConverter {
   }
 
   /**
-   * @param {{ enabled: boolean, currencies: string[], displayMode?: string, feePercent?: number }} settings
+   * @param {{ enabled: boolean, currencies: string[], displayMode?: string, feePercent?: number, accent?: string }} settings
    */
   setSettings(settings) {
     const prev = this.settings;
     this.settings = settings;
     if (!this.active) return;
+    // A colour changes no text and no size, so the chips stay where they are.
+    for (const span of this.spans) applyAccent(span, settings.accent);
     const same =
       prev &&
       prev.enabled === settings.enabled &&
@@ -215,6 +217,7 @@ export class PriceConverter {
     button.classList.add(UI_CLASS, 'convertili-conversion');
     button.classList.toggle('convertili-conversion--compact', compact);
     button.classList.toggle(UI_DARK_CLASS, isDarkSurface(element, this.surfaces));
+    applyAccent(button, this.settings.accent);
     button.dataset.convertiliLabel = this.displayText(conversions, compact);
     button.textContent = button.dataset.convertiliLabel;
     button.lang = this.locale;

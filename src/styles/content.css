@@ -23,12 +23,12 @@ convertili-slot {
   max-width: 100% !important;
   margin: var(--cv-space-025) 0 0 var(--cv-space-075) !important;
   padding: var(--cv-space-025) var(--cv-space-100) !important;
-  border: var(--cv-border-width) solid var(--cv-edge) !important;
+  border: var(--cv-border-width) solid var(--cv-chip-edge) !important;
   /* A capsule on one line, and still a clean box when a narrow card wraps it. */
   border-radius: var(--cv-r-row) !important;
   /* Opaque, so the text stays readable whatever the shop puts behind it. */
-  background: var(--cv-fill) !important;
-  color: var(--cv-ink) !important;
+  background: var(--cv-chip) !important;
+  color: var(--cv-signal) !important;
   font-family: var(--cv-font-system) !important;
   font-size: var(--cv-font-size-detail) !important;
   font-weight: var(--cv-font-weight-semibold) !important;
@@ -54,8 +54,8 @@ convertili-slot {
 
 @media (hover: hover) and (pointer: fine) {
   .convertili-conversion:hover {
-    border-color: var(--cv-control) !important;
-    background: var(--cv-mat) !important;
+    border-color: var(--cv-chip-line) !important;
+    background: var(--cv-chip-hover) !important;
   }
 }
 

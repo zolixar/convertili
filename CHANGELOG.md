@@ -7,6 +7,9 @@ All notable changes to Convertili are documented here. The project follows
 
 ### Added
 
+- **Accent colour** setting in the popup: graphite (the default), blue, green,
+  purple, pink or orange for conversions, the switch and the main button. Open
+  tabs change right away.
 - The popup and welcome page follow the light or dark system setting. They
   were always dark.
 - Solid surfaces for people who reduce transparency, and forced-colours support

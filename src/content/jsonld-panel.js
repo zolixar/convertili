@@ -3,7 +3,7 @@ import { createElement } from '../shared/dom.js';
 import { formatMoney, joinConversions } from '../shared/rates.js';
 import { copyToClipboard } from './clipboard.js';
 import { isDarkSurface } from './theme.js';
-import { COPY_FEEDBACK_MS, UI_CLASS, UI_DARK_CLASS } from './ui.js';
+import { COPY_FEEDBACK_MS, UI_CLASS, UI_DARK_CLASS, applyAccent } from './ui.js';
 
 /**
  * A small fixed panel used when a generic page has a JSON-LD Product price but
@@ -42,10 +42,11 @@ export class JsonLdPanel {
    *   heading?: string,
    *   original?: string,
    *   note?: string,
+   *   accent?: string,
    *   onDismiss?: () => void,
    * }} options
    */
-  render({ product, conversions, heading, original, note = '', onDismiss }) {
+  render({ product, conversions, heading, original, note = '', accent, onDismiss }) {
     this.remove();
     this.onDismiss = onDismiss ?? null;
     const hasValues = Boolean(product) && conversions.length > 0;
@@ -112,6 +113,7 @@ export class JsonLdPanel {
       ],
     );
 
+    applyAccent(aside, accent);
     this.document.body.append(aside);
     this.element = aside;
     this.live = live;

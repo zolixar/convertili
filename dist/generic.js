@@ -5,6 +5,7 @@
     currencies: "convertili_currencies",
     displayMode: "convertili_display_mode",
     feePercent: "convertili_fee_percent",
+    accent: "convertili_accent",
     settingsVersion: "convertili_settings_version",
     rates: "convertili_rates",
     ratesUpdatedAt: "convertili_rates_updated_at",
@@ -12,9 +13,11 @@
     ratesSource: "convertili_rates_source"
   });
   var LEGACY_SYNC_KEYS = Object.freeze(["convertili_sites"]);
-  var SETTINGS_VERSION = 5;
+  var SETTINGS_VERSION = 6;
   var DISPLAY_MODES = Object.freeze(["compact", "full"]);
   var DEFAULT_DISPLAY_MODE = "compact";
+  var ACCENTS = Object.freeze(["graphite", "blue", "green", "purple", "pink", "orange"]);
+  var DEFAULT_ACCENT = "graphite";
   var RATE_CACHE_MS = 60 * 60 * 1e3;
   var RATE_STALE_MS = 24 * 60 * 60 * 1e3;
   var RATE_PROVIDER_STALE_MS = 48 * 60 * 60 * 1e3;
@@ -117,6 +120,13 @@
     "display.cards": "بطاقات المنتجات",
     "display.compact": "مضغوط",
     "display.full": "الكل",
+    "accent.heading": "لون التمييز",
+    "accent.graphite": "غرافيت",
+    "accent.blue": "أزرق",
+    "accent.green": "أخضر",
+    "accent.purple": "بنفسجي",
+    "accent.pink": "وردي",
+    "accent.orange": "برتقالي",
     "fee.heading": "رسوم البطاقة",
     "fee.hint": "تُضاف إلى كل تحويل",
     "fee.label": "رسوم البطاقة بالنسبة المئوية",
@@ -280,6 +290,13 @@
     "display.cards": "Product cards",
     "display.compact": "Compact",
     "display.full": "All",
+    "accent.heading": "Accent colour",
+    "accent.graphite": "Graphite",
+    "accent.blue": "Blue",
+    "accent.green": "Green",
+    "accent.purple": "Purple",
+    "accent.pink": "Pink",
+    "accent.orange": "Orange",
     "fee.heading": "Card fee",
     "fee.hint": "Added to every conversion",
     "fee.label": "Card fee in percent",
@@ -443,6 +460,13 @@
     "display.cards": "Cartes produit",
     "display.compact": "Compact",
     "display.full": "Toutes",
+    "accent.heading": "Couleur d’accent",
+    "accent.graphite": "Graphite",
+    "accent.blue": "Bleu",
+    "accent.green": "Vert",
+    "accent.purple": "Violet",
+    "accent.pink": "Rose",
+    "accent.orange": "Orange",
     "fee.heading": "Frais de carte",
     "fee.hint": "Ajoutés à chaque conversion",
     "fee.label": "Frais de carte en pourcentage",
@@ -606,6 +630,13 @@
     "display.cards": "Ürün kartları",
     "display.compact": "Kompakt",
     "display.full": "Tümü",
+    "accent.heading": "Vurgu rengi",
+    "accent.graphite": "Grafit",
+    "accent.blue": "Mavi",
+    "accent.green": "Yeşil",
+    "accent.purple": "Mor",
+    "accent.pink": "Pembe",
+    "accent.orange": "Turuncu",
     "fee.heading": "Kart ücreti",
     "fee.hint": "Her dönüşüme eklenir",
     "fee.label": "Yüzde olarak kart ücreti",
@@ -1090,11 +1121,14 @@
       /** @type {DisplayMode} */
       typeof storedMode === "string" && DISPLAY_MODES.includes(storedMode) ? storedMode : DEFAULT_DISPLAY_MODE
     );
+    const storedAccent = raw[STORAGE_KEYS.accent];
+    const accent = typeof storedAccent === "string" && ACCENTS.includes(storedAccent) ? storedAccent : DEFAULT_ACCENT;
     return {
       enabled: raw[STORAGE_KEYS.enabled] !== false,
       currencies: currencies.length > 0 ? currencies : [...DEFAULT_CURRENCIES],
       displayMode,
-      feePercent: normalizeFeePercent(raw[STORAGE_KEYS.feePercent])
+      feePercent: normalizeFeePercent(raw[STORAGE_KEYS.feePercent]),
+      accent
     };
   }
   function settingsToStorage(settings) {
@@ -1103,6 +1137,7 @@
       [STORAGE_KEYS.currencies]: [...settings.currencies],
       [STORAGE_KEYS.displayMode]: settings.displayMode ?? DEFAULT_DISPLAY_MODE,
       [STORAGE_KEYS.feePercent]: normalizeFeePercent(settings.feePercent),
+      [STORAGE_KEYS.accent]: settings.accent ?? DEFAULT_ACCENT,
       [STORAGE_KEYS.settingsVersion]: SETTINGS_VERSION
     };
   }
@@ -1110,7 +1145,8 @@
     STORAGE_KEYS.enabled,
     STORAGE_KEYS.currencies,
     STORAGE_KEYS.displayMode,
-    STORAGE_KEYS.feePercent
+    STORAGE_KEYS.feePercent,
+    STORAGE_KEYS.accent
   ];
   function applySettingsChanges(current, changes) {
     if (!SETTING_KEYS.some((key) => key in changes)) return null;
@@ -1147,6 +1183,14 @@
   var UI_CLASS = "convertili-ui";
   var UI_SELECTOR = `.${UI_CLASS}`;
   var UI_DARK_CLASS = "convertili-ui--dark";
+  var ACCENT_CLASSES = ACCENTS.filter((name) => name !== DEFAULT_ACCENT).map(accentClass);
+  function accentClass(accent) {
+    return `convertili-ui--accent-${accent}`;
+  }
+  function applyAccent(element, accent = DEFAULT_ACCENT) {
+    element.classList.remove(...ACCENT_CLASSES);
+    if (accent !== DEFAULT_ACCENT) element.classList.add(accentClass(accent));
+  }
   var TAKEOVER_EVENT = "convertili:takeover";
   var COPY_FEEDBACK_MS = 1200;
   var ANNOUNCE_CLEAR_MS = 2500;
@@ -1636,7 +1680,7 @@
      * @param {{
      *   document: Document,
      *   site: string,
-     *   settings: { enabled: boolean, currencies: string[], displayMode?: string, feePercent?: number },
+     *   settings: { enabled: boolean, currencies: string[], displayMode?: string, feePercent?: number, accent?: string },
      *   rates: Record<string, number>,
      *   ratesPublishedAt?: number,
      *   locale?: string,
@@ -1679,12 +1723,13 @@
       this.removeAll();
     }
     /**
-     * @param {{ enabled: boolean, currencies: string[], displayMode?: string, feePercent?: number }} settings
+     * @param {{ enabled: boolean, currencies: string[], displayMode?: string, feePercent?: number, accent?: string }} settings
      */
     setSettings(settings) {
       const prev = this.settings;
       this.settings = settings;
       if (!this.active) return;
+      for (const span of this.spans) applyAccent(span, settings.accent);
       const same = prev && prev.enabled === settings.enabled && prev.displayMode === settings.displayMode && (prev.feePercent ?? 0) === (settings.feePercent ?? 0) && prev.currencies.length === settings.currencies.length && prev.currencies.every((code, index) => code === settings.currencies[index]);
       if (!same) this.rerender();
     }
@@ -1787,6 +1832,7 @@
       button.classList.add(UI_CLASS, "convertili-conversion");
       button.classList.toggle("convertili-conversion--compact", compact);
       button.classList.toggle(UI_DARK_CLASS, isDarkSurface(element, this.surfaces));
+      applyAccent(button, this.settings.accent);
       button.dataset.convertiliLabel = this.displayText(conversions, compact);
       button.textContent = button.dataset.convertiliLabel;
       button.lang = this.locale;
@@ -1971,10 +2017,11 @@
      *   heading?: string,
      *   original?: string,
      *   note?: string,
+     *   accent?: string,
      *   onDismiss?: () => void,
      * }} options
      */
-    render({ product, conversions, heading, original, note = "", onDismiss }) {
+    render({ product, conversions, heading, original, note = "", accent, onDismiss }) {
       this.remove();
       this.onDismiss = onDismiss ?? null;
       const hasValues = Boolean(product) && conversions.length > 0;
@@ -2034,6 +2081,7 @@
           live
         ]
       );
+      applyAccent(aside, accent);
       this.document.body.append(aside);
       this.element = aside;
       this.live = live;
@@ -2183,7 +2231,8 @@
       const signature = JSON.stringify({
         price: product.price,
         name: product.name ?? "",
-        conversions
+        conversions,
+        accent: settings.accent
       });
       if (jsonLdSignature === signature && jsonLdPanel.element?.isConnected) return;
       jsonLdSignature = signature;
@@ -2191,6 +2240,7 @@
         product,
         conversions,
         note: settings.feePercent > 0 ? i18n.t("conversion.fee", { fee: formatFee(settings.feePercent, locale) }) : "",
+        accent: settings.accent,
         onDismiss: () => {
           dismissedProduct = productKey;
           jsonLdSignature = "";

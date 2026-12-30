@@ -21,7 +21,7 @@ src/
     price-parser.js          Turkish/international price parsing and filters
     rates.js                 provider payloads, conversion (+fee), snapshots, formatting
     selection.js             right-click selection -> conversions
-    settings.js              schema v5: enabled, currencies (≤6), displayMode, feePercent
+    settings.js              schema v6: enabled, currencies (≤6), displayMode, feePercent, accent
     sites.js                 detectSite, originPattern, rememberedOrigins
   background/
     index.js                 listeners: install, alarms, commands, messages, permissions, menus
@@ -38,7 +38,7 @@ src/
     text-prices.js           generic-page text scan
     theme.js                 isDarkSurface
     jsonld-panel.js          floating product/selection panel
-    ui.js                    UI_CLASS, UI_DARK_CLASS, TAKEOVER_EVENT, timings
+    ui.js                    UI_CLASS, UI_DARK_CLASS, applyAccent, TAKEOVER_EVENT, timings
   popup/                     popup.*, currency-picker.js, report.js
   welcome/                   landing page: welcome.*, launcher.js, keyboard.js, shops.js, icons.js
   styles/                    tokens.css, fonts.css, components.css, content.css
@@ -99,8 +99,9 @@ e2e/                         Playwright tests with dist/ loaded in Chromium
 
 See `DESIGN.md`. In short:
 
-- Black, white and grey. The only colours are the red logo and `--cv-alert` for
-  error text. Status is a mark (filled dot, hollow dot, triangle, check) plus
+- Black, white and grey. The only colours are the red logo, `--cv-alert` for
+  error text, and an optional accent (`settings.accent`, `applyAccent()`) for
+  conversions and filled controls. Status is a mark (filled dot, hollow dot, triangle, check) plus
   words, set with `data-tone`.
 - Raw values only in `src/styles/tokens.css`. Components use tokens
   (`--cv-ink`, `--cv-paper`, `--cv-space-*`, `--cv-r-*`, …).

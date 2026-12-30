@@ -57,7 +57,7 @@ test('the context menu click injects the panel into the clicked frame only', asy
     ['css', 9, [3]], ['js', 9, [3]], ['js', 9, [3]],
   ]);
   assert.deepEqual(calls[1][2], ['selection.js']);
-  assert.equal(calls[2][2][0], result);
+  assert.deepEqual(calls[2][2][0], { ...result, accent: 'graphite' });
 
   assert.equal(await menu.onClicked({ menuItemId: 'other' }, { id: 9 }), undefined);
 });

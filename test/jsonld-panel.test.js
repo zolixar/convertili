@@ -95,3 +95,9 @@ test('the panel follows a dark page', () => {
   panel.render({ product: PRODUCT, conversions: CONVERSIONS });
   assert.ok(document.querySelector('.convertili-jsonld-panel.convertili-ui--dark'));
 });
+
+test('the panel uses the chosen accent', () => {
+  const { document, panel } = setup();
+  panel.render({ product: PRODUCT, conversions: CONVERSIONS, accent: 'green' });
+  assert.ok(document.querySelector('.convertili-jsonld-panel').classList.contains('convertili-ui--accent-green'));
+});

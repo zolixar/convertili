@@ -4,6 +4,7 @@ import {
   PROJECT_URL,
   REPORT_ISSUE_URL,
   SITES,
+  STORAGE_KEYS,
 } from '../shared/constants.js';
 import { createElement, localizeDocument } from '../shared/dom.js';
 import { createTranslator, detectLocale } from '../shared/i18n.js';
@@ -19,7 +20,8 @@ import {
   ratesFromStorage,
   ratesPublishedAt,
 } from '../shared/rates.js';
-import { COPY_FEEDBACK_MS, UI_AUTO_CLASS, UI_CLASS, UI_DARK_CLASS } from '../content/ui.js';
+import { applySettingsChanges, settingsFromStorage } from '../shared/settings.js';
+import { COPY_FEEDBACK_MS, UI_AUTO_CLASS, UI_CLASS, UI_DARK_CLASS, UI_SELECTOR, applyAccent } from '../content/ui.js';
 import { renderKeycaps, shortcutKeys, smallKeycaps } from './keyboard.js';
 import { createLauncher } from './launcher.js';
 import { renderShops, shopEntries } from './shops.js';
@@ -34,6 +36,7 @@ const { t, locale, rtl } = createTranslator(detectLocale());
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const el = (tag, options, children) => createElement(document, tag, options, children);
 
+let settings = settingsFromStorage({});
 let snapshot = ratesFromStorage({});
 const currentRates = () => (hasRates(snapshot)
   ? { rates: snapshot.rates, example: false }
@@ -72,8 +75,18 @@ async function init() {
   renderKeycaps(document, byId('keycaps'), keys);
 
   try {
-    snapshot = ratesFromStorage(await chrome.storage.local.get([...RATE_STORAGE_KEYS]));
+    const [local, sync] = await Promise.all([
+      chrome.storage.local.get([...RATE_STORAGE_KEYS]),
+      chrome.storage.sync.get(Object.values(STORAGE_KEYS)),
+    ]);
+    snapshot = ratesFromStorage(local);
+    settings = settingsFromStorage(sync);
     chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'sync') {
+        settings = applySettingsChanges(settings, changes) ?? settings;
+        renderAccent();
+        return;
+      }
       const next = area === 'local' ? applyRateChanges(snapshot, changes) : null;
       if (!next) return;
       snapshot = next;
@@ -81,10 +94,16 @@ async function init() {
       renderFreshness();
     });
   } catch {
-    // Outside the extension (tests, previews) the example rates stay.
+    // Outside the extension (previews) the example rates and graphite stay.
   }
   launcher.render();
   renderFreshness();
+  renderAccent();
+}
+
+/** The page and its example conversions use the accent picked in the popup. */
+function renderAccent() {
+  for (const root of document.querySelectorAll(UI_SELECTOR)) applyAccent(root, settings.accent);
 }
 
 function setLinks() {

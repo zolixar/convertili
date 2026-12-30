@@ -95,7 +95,8 @@ function rateRows(document) {
 test('popup orders sections, lists selected currencies first, and has no site switches', async (t) => {
   const { document } = await openPopup(t);
   assert.deepEqual([...document.querySelectorAll('main > section')].map((section) => section.getAttribute('aria-labelledby')), [
-    'convert-heading', 'rates-heading', 'currencies-heading', 'fee-heading', 'display-heading', 'remembered-heading',
+    'convert-heading', 'rates-heading', 'currencies-heading', 'fee-heading', 'display-heading', 'accent-heading',
+    'remembered-heading',
   ]);
   assert.deepEqual([...document.querySelectorAll('[name="convertili-currency"]')].map((input) => input.value), ['EUR', 'USD', 'TND']);
   assert.equal(document.querySelector('#siteOptions, #sites-heading, [name="convertili-site"]'), null);
@@ -291,6 +292,27 @@ test('a card fee is saved, applied to quick conversions and called out', async (
   fee.value = '50';
   fee.dispatchEvent(new Event('change'));
   assert.equal(fee.value, '10', 'capped at 10%');
+});
+
+test('picking an accent colours the popup, names it and is saved', async (t) => {
+  const { document, Event, saved, storageChanged } = await openPopup(t);
+  const root = document.documentElement;
+  const name = document.getElementById('accentName');
+  assert.equal(name.textContent, 'Graphite');
+  assert.doesNotMatch(root.className, /--accent-/);
+
+  const purple = document.querySelector('input[name="accent"][value="purple"]');
+  assert.equal(purple.getAttribute('aria-label'), 'Purple');
+  purple.checked = true;
+  purple.dispatchEvent(new Event('change'));
+  assert.equal(saved.at(-1)[STORAGE_KEYS.accent], 'purple');
+  assert.equal(name.textContent, 'Purple');
+  assert.ok(root.classList.contains('convertili-ui--accent-purple'));
+
+  storageChanged({ [STORAGE_KEYS.accent]: { newValue: 'orange' } }, 'sync');
+  assert.equal(document.querySelector('input[name="accent"]:checked').value, 'orange');
+  assert.ok(root.classList.contains('convertili-ui--accent-orange'));
+  assert.equal(root.classList.contains('convertili-ui--accent-purple'), false);
 });
 
 test('missing rates show an unavailable message instead of invalid numbers', async (t) => {

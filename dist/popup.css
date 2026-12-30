@@ -10,12 +10,28 @@
   --cv-ink-muted: #5c5c61;
   --cv-ink-muted-on-glass: #36363a;
   --cv-alert: #a3231d;
-  --cv-signal: #1d1d1f;
-  --cv-signal-hover: #303032;
+  --cv-accent-light: #1d1d1f;
+  --cv-accent-light-hover: #303032;
+  --cv-accent-light-chip: #eeeef0;
+  --cv-accent-light-chip-hover: #e4e4e7;
+  --cv-accent-light-edge: #1d1d1f14;
+  --cv-accent-light-line: #85858b;
+  --cv-accent-dark: #f5f5f7;
+  --cv-accent-dark-hover: #dfdfe2;
+  --cv-accent-dark-chip: #2a2a2d;
+  --cv-accent-dark-chip-hover: #2c2c2f;
+  --cv-accent-dark-edge: #ffffff1a;
+  --cv-accent-dark-line: #7c7c82;
+  --cv-signal: var(--cv-accent-light);
+  --cv-signal-hover: var(--cv-accent-light-hover);
   --cv-on-signal: #ffffff;
   --cv-tint: #1d1d1f0f;
   --cv-selection: #1d1d1f24;
   --cv-control: #85858b;
+  --cv-chip: var(--cv-accent-light-chip);
+  --cv-chip-hover: var(--cv-accent-light-chip-hover);
+  --cv-chip-edge: var(--cv-accent-light-edge);
+  --cv-chip-line: var(--cv-accent-light-line);
   --cv-hairline: #1d1d1f1a;
   --cv-frame: #1d1d1f1f;
   --cv-edge: #1d1d1f14;
@@ -132,6 +148,76 @@
   --cv-z-toast: 10;
   --cv-z-overlay: 2147483646;
 }
+.convertili-ui.convertili-ui--accent-blue {
+  --cv-accent-light: #1c5cc0;
+  --cv-accent-light-hover: #184fa5;
+  --cv-accent-light-chip: #e8eff9;
+  --cv-accent-light-chip-hover: #d8e3f4;
+  --cv-accent-light-edge: #1c5cc033;
+  --cv-accent-light-line: #1c5cc08c;
+  --cv-accent-dark: #8ab6ff;
+  --cv-accent-dark-hover: #a1c5ff;
+  --cv-accent-dark-chip: #2c3340;
+  --cv-accent-dark-chip-hover: #364155;
+  --cv-accent-dark-edge: #8ab6ff33;
+  --cv-accent-dark-line: #8ab6ff8c;
+}
+.convertili-ui.convertili-ui--accent-green {
+  --cv-accent-light: #1a7342;
+  --cv-accent-light-hover: #166339;
+  --cv-accent-light-chip: #e8f1ec;
+  --cv-accent-light-chip-hover: #d8e7df;
+  --cv-accent-light-edge: #1a734233;
+  --cv-accent-light-line: #1a73428c;
+  --cv-accent-dark: #7ed3a0;
+  --cv-accent-dark-hover: #98dcb3;
+  --cv-accent-dark-chip: #2a3831;
+  --cv-accent-dark-chip-hover: #33483d;
+  --cv-accent-dark-edge: #7ed3a033;
+  --cv-accent-dark-line: #7ed3a08c;
+}
+.convertili-ui.convertili-ui--accent-purple {
+  --cv-accent-light: #6d44bb;
+  --cv-accent-light-hover: #5e3aa1;
+  --cv-accent-light-chip: #f0ecf8;
+  --cv-accent-light-chip-hover: #e6dff3;
+  --cv-accent-light-edge: #6d44bb33;
+  --cv-accent-light-line: #6d44bb8c;
+  --cv-accent-dark: #c4a8f7;
+  --cv-accent-dark-hover: #d0b9f9;
+  --cv-accent-dark-chip: #35313f;
+  --cv-accent-dark-chip-hover: #443e53;
+  --cv-accent-dark-edge: #c4a8f733;
+  --cv-accent-dark-line: #c4a8f78c;
+}
+.convertili-ui.convertili-ui--accent-pink {
+  --cv-accent-light: #a3297a;
+  --cv-accent-light-hover: #8c2369;
+  --cv-accent-light-chip: #f6eaf2;
+  --cv-accent-light-chip-hover: #efdbe8;
+  --cv-accent-light-edge: #a3297a33;
+  --cv-accent-light-line: #a3297a8c;
+  --cv-accent-dark: #f29bd0;
+  --cv-accent-dark-hover: #f5afd9;
+  --cv-accent-dark-chip: #3d2f39;
+  --cv-accent-dark-chip-hover: #503a49;
+  --cv-accent-dark-edge: #f29bd033;
+  --cv-accent-dark-line: #f29bd08c;
+}
+.convertili-ui.convertili-ui--accent-orange {
+  --cv-accent-light: #9c4a08;
+  --cv-accent-light-hover: #864007;
+  --cv-accent-light-chip: #f5ede6;
+  --cv-accent-light-chip-hover: #eee0d5;
+  --cv-accent-light-edge: #9c4a0833;
+  --cv-accent-light-line: #9c4a088c;
+  --cv-accent-dark: #f4b173;
+  --cv-accent-dark-hover: #f6c18f;
+  --cv-accent-dark-chip: #3d322a;
+  --cv-accent-dark-chip-hover: #504032;
+  --cv-accent-dark-edge: #f4b17333;
+  --cv-accent-dark-line: #f4b1738c;
+}
 .convertili-ui:lang(ar) {
   --cv-tracking-headline: normal;
   --cv-tracking-title: normal;
@@ -148,12 +234,16 @@
   --cv-ink-muted: #aeaeb4;
   --cv-ink-muted-on-glass: #dcdce1;
   --cv-alert: #ff9c94;
-  --cv-signal: #f5f5f7;
-  --cv-signal-hover: #dfdfe2;
+  --cv-signal: var(--cv-accent-dark);
+  --cv-signal-hover: var(--cv-accent-dark-hover);
   --cv-on-signal: #1d1d1f;
   --cv-tint: #ffffff14;
   --cv-selection: #ffffff21;
   --cv-control: #7c7c82;
+  --cv-chip: var(--cv-accent-dark-chip);
+  --cv-chip-hover: var(--cv-accent-dark-chip-hover);
+  --cv-chip-edge: var(--cv-accent-dark-edge);
+  --cv-chip-line: var(--cv-accent-dark-line);
   --cv-hairline: #ffffff1f;
   --cv-frame: #ffffff24;
   --cv-edge: #ffffff1a;
@@ -193,12 +283,16 @@
     --cv-ink-muted: #aeaeb4;
     --cv-ink-muted-on-glass: #dcdce1;
     --cv-alert: #ff9c94;
-    --cv-signal: #f5f5f7;
-    --cv-signal-hover: #dfdfe2;
+    --cv-signal: var(--cv-accent-dark);
+    --cv-signal-hover: var(--cv-accent-dark-hover);
     --cv-on-signal: #1d1d1f;
     --cv-tint: #ffffff14;
     --cv-selection: #ffffff21;
     --cv-control: #7c7c82;
+    --cv-chip: var(--cv-accent-dark-chip);
+    --cv-chip-hover: var(--cv-accent-dark-chip-hover);
+    --cv-chip-edge: var(--cv-accent-dark-edge);
+    --cv-chip-line: var(--cv-accent-dark-line);
     --cv-hairline: #ffffff1f;
     --cv-frame: #ffffff24;
     --cv-edge: #ffffff1a;
@@ -246,6 +340,7 @@
     --cv-hairline: var(--cv-control);
     --cv-frame: var(--cv-control);
     --cv-edge: var(--cv-control);
+    --cv-chip-edge: var(--cv-control);
     --cv-underline: var(--cv-ink);
     --cv-focus: var(--cv-ink);
   }
@@ -1022,6 +1117,34 @@ body {
   outline: var(--cv-focus-ring);
   outline-offset: var(--cv-space-px);
 }
+.swatches {
+  display: flex;
+}
+.swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: var(--cv-r-full);
+  cursor: pointer;
+  transition: transform var(--cv-duration-press) var(--cv-ease-out);
+}
+.swatch::before {
+  content: "";
+  width: 17px;
+  height: 17px;
+  border-radius: var(--cv-r-full);
+  background: var(--cv-signal);
+}
+.swatch:has(input:checked)::before {
+  outline: 2px solid var(--cv-ink);
+  outline-offset: 2px;
+}
+.swatch:has(input:focus-visible) {
+  outline: var(--cv-focus-ring);
+  outline-offset: var(--cv-space-px);
+}
 .disclosure__summary {
   display: flex;
   align-items: baseline;
@@ -1053,7 +1176,8 @@ body {
   padding: var(--cv-space-025) 0;
 }
 .chip__remove:active,
-.segmented__option:active {
+.segmented__option:active,
+.swatch:active {
   transform: scale(0.97);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -1089,7 +1213,19 @@ body {
   transform: translate(-50%, 0);
   transition-duration: var(--cv-duration-arrive);
 }
+@media (pointer: coarse) {
+  .section--row {
+    flex-wrap: wrap;
+  }
+  .swatch {
+    width: 44px;
+    height: 44px;
+  }
+}
 @media (forced-colors: active) {
+  .swatch::before {
+    forced-color-adjust: none;
+  }
   .switch {
     border: 1px solid ButtonText;
   }

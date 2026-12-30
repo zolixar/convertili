@@ -152,6 +152,31 @@ test('the popup shows the cached rates and its switch updates open tabs live', a
   await expect(shop.locator('convertili-slot')).toHaveCount(3);
 });
 
+test('an accent picked in the popup recolours open tabs without moving a chip', async ({ context, extensionId, serveShop }) => {
+  await serveShop('https://www.hepsiburada.com/**-p-**', shopPage('hepsiburada-detail', { css: HEPSIBURADA_DETAIL_CSS }));
+  const shop = await context.newPage();
+  await shop.goto('https://www.hepsiburada.com/airfryer-p-HBCV00003MR845');
+  const chip = shop.locator('.convertili-conversion');
+  await expect(chip).toHaveCSS('color', 'rgb(29, 29, 31)');
+  const before = await chip.boundingBox();
+
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await popup.locator('.swatch:has([value="blue"])').click();
+  await expect(popup.locator('#accentName')).toHaveText('Blue');
+  await expect(popup.locator('#enableToggle')).toHaveCSS('background-color', 'rgb(28, 92, 192)');
+
+  await expect(chip).toHaveCSS('color', 'rgb(28, 92, 192)');
+  await expect(chip).toHaveCSS('background-color', 'rgb(232, 239, 249)');
+  expect(await chip.boundingBox()).toEqual(before);
+
+  // It is a setting like the others: still there the next time.
+  await popup.reload();
+  await expect(popup.locator('[name="accent"][value="blue"]')).toBeChecked();
+  await popup.locator('.swatch:has([value="graphite"])').click();
+  await expect(chip).toHaveCSS('color', 'rgb(29, 29, 31)');
+});
+
 test('the popup and welcome page follow the light or dark system setting', async ({ context, extensionId }) => {
   const page = await context.newPage();
   for (const [name, light, dark] of [

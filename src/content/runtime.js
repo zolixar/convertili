@@ -165,6 +165,7 @@ export async function startContent(siteId) {
       price: product.price,
       name: product.name ?? '',
       conversions,
+      accent: settings.accent,
     });
     if (jsonLdSignature === signature && jsonLdPanel.element?.isConnected) return;
 
@@ -175,6 +176,7 @@ export async function startContent(siteId) {
       note: settings.feePercent > 0
         ? i18n.t('conversion.fee', { fee: formatFee(settings.feePercent, locale) })
         : '',
+      accent: settings.accent,
       onDismiss: () => {
         dismissedProduct = productKey;
         jsonLdSignature = '';

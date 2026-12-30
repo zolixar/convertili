@@ -25,8 +25,8 @@ src/styles/content.css     injected UI                    (tokens only, system f
 
 | Principle | How |
 |---|---|
-| No accent colour | Importance comes from size, weight, position, then ink against grey |
-| Two colours are allowed | The red logo, and `--cv-alert` for error text |
+| Grey by default | Importance comes from size, weight, position, then ink against grey |
+| Colour has three places | The red logo, `--cv-alert` for error text, and an accent if the user picks one |
 | Paper for what is read | The popup, cards, the launcher, chips and the injected panel are solid |
 | Glass for what floats | Only the welcome page's top bar (`.glass-bar`) and the popup's toast (`.glass-panel`) |
 | One filled button per view | "Convert this page", "Try the converter", "Copy". Everything beside it is a quiet `--cv-tint` capsule |
@@ -47,6 +47,12 @@ The words carry the meaning. The mark in front of them helps.
 | `--cv-alert` text | `danger` | Something failed |
 
 The toolbar badge says ON or OFF, in ink or grey.
+
+### Accent
+
+The design system has no accent colour. Convertili offers one as a setting, and starts with none (Graphite): Blue, Green, Purple, Pink and Orange. Red is left out, because it belongs to the logo and to errors.
+
+An accent colours conversions, the filled button, the on switch and checked boxes, in the popup, on the welcome page and on shop pages. Text, icons, status marks, focus rings and surfaces stay grey. `applyAccent()` (`src/content/ui.js`) adds `.convertili-ui--accent-<name>` to an element that has `.convertili-ui`. The choice is stored as `convertili_accent`, and open tabs follow it without redrawing a chip.
 
 ### Logo
 
@@ -70,6 +76,8 @@ All tokens use the `--cv-` prefix and live in `tokens.css`, the only file with r
 |---|---|
 | Surfaces, back to front | `canvas`, `paper`, `surface`, `fill`, `mat` |
 | Ink | `ink`, `ink-muted`, `ink-muted-on-glass`, `alert`. There is no third grey: make it smaller or leave it out |
+| Accent | `accent-{light,dark}` and their `-hover`, `-chip`, `-chip-hover`, `-edge`, `-line`: the only tokens an accent sets. Each theme takes its half as `signal`, `signal-hover` and `chip*` |
+| Chips | `chip`, `chip-hover`, `chip-edge`, `chip-line` (border on hover). Their text is `signal` |
 | Controls | `signal`, `signal-hover`, `on-signal` (filled button, switch), `tint` (quiet button), `selection` (chosen row or tab), `control` (field borders) |
 | Lines | `hairline` (between rows), `frame`, `edge` (cards), `underline` (links), `focus`, `focus-halo` |
 | Glass | `glass-page`, `glass-panel`, `glass-blur`, `glass-lift`, `glass-rim`, `rim-light`, `rim-mask` |
@@ -126,7 +134,7 @@ Injected roots reset host styles with `all: initial`, which keeps custom propert
 
 ### Popup (`popup.css`)
 
-Layout (`.app-*`, `.section`), `.switch`, amount field and `.field--compact` (card fee), rate rows and tiles, currency chips (`.chip`, `.chip__remove`) with the searchable picker (`.picker`), segmented control, remembered-sites disclosure, toast. Selection always comes from native inputs. Chrome cuts popups off at 600px, so controls are smaller than on the welcome page.
+Layout (`.app-*`, `.section`), `.switch`, amount field and `.field--compact` (card fee), rate rows and tiles, currency chips (`.chip`, `.chip__remove`) with the searchable picker (`.picker`), segmented control, accent swatches (`.swatch`), remembered-sites disclosure, toast. Selection always comes from native inputs. Chrome cuts popups off at 600px, so controls are smaller than on the welcome page.
 
 ### Welcome page (`welcome.css`)
 
@@ -151,8 +159,8 @@ Chips are opaque, so their text is readable on any shop's background, and use `w
 2. Component CSS uses **only tokens that exist**.
 3. Spacing, type, radius, z-index, transitions and animations use tokens (`0` allowed). Component-specific `width`/`height` may be literal.
 4. Every colour has a light and a dark value, and the auto theme matches the dark one.
-5. Every colour is a **grey**, except `--cv-alert`.
-6. Text pairs meet **WCAG AA (4.5:1)** in both themes, including translucent tints painted over the background. Control borders and focus rings reach 3:1.
+5. Every colour is a **grey**, except `--cv-alert` and the accents, and each accent sets exactly the accent tokens.
+6. Text pairs meet **WCAG AA (4.5:1)** in both themes and with every accent, including translucent tints painted over the background. Control borders and focus rings reach 3:1.
 7. Glass is used by the top bar and the toast, and never by injected UI.
 8. Extension pages follow the system theme and import `tokens.css` then `components.css`; injected UI imports tokens only.
 
@@ -163,6 +171,8 @@ The end-to-end tests also check rendered colours, both themes, the chip width in
 ## Recipes
 
 **Change a colour.** Edit the token in the light block and in both dark blocks, then run `npm test`. The contrast test reports any pair that drops below AA. The toolbar badge colours in `src/background/index.js` copy tokens by hand, because `chrome.action` cannot read CSS; update them too.
+
+**Add an accent.** Add its name to `ACCENTS` in `src/shared/constants.js`, a block to `tokens.css`, a swatch to `popup.html` and an `accent.<name>` string to all four locales. The tests check the contrast and catch anything missing.
 
 **Add a component.** Shared pieces go in `components.css`; page-specific ones in that page's stylesheet. Use tokens, native elements for interaction, and translate every visible string in all four locales (`data-i18n`, `data-i18n-aria-label`, `data-i18n-title` or `data-i18n-placeholder`).
 

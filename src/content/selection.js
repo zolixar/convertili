@@ -9,7 +9,7 @@ import { JsonLdPanel } from './jsonld-panel.js';
 
 if (!globalThis.__convertiliShowSelection) {
   const panel = new JsonLdPanel({ document, translator: createTranslator(detectLocale()) });
-  /** @param {ReturnType<typeof import('../shared/selection.js').convertSelection>} result */
+  /** @param {ReturnType<typeof import('../shared/selection.js').convertSelection> & { accent?: string }} result */
   globalThis.__convertiliShowSelection = (result) => {
     panel.render({
       heading: result.heading,
@@ -17,6 +17,7 @@ if (!globalThis.__convertiliShowSelection) {
       original: result.original,
       conversions: result.conversions,
       note: result.note,
+      accent: result.accent,
     });
   };
 }
