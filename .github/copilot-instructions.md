@@ -99,17 +99,21 @@ e2e/                         Playwright tests with dist/ loaded in Chromium
 
 See `DESIGN.md`. In short:
 
-- Raw values only in `src/styles/tokens.css`. Components use semantic colours
-  (`--cv-color-*`) and scales, never primitives (`--cv-neutral-*`,
-  `--cv-ray-*`, …).
-- Extension pages are dark (Raycast-inspired; `convertili-ui--dark` on
-  `<html>`), use Inter / Geist Mono from `fonts.css`, and import `tokens.css` then
-  `components.css`. Injected UI imports tokens only, uses the system font, and
-  switches to dark on dark pages.
-- Depth comes from hairlines plus inset highlights (`--cv-shadow-raised`), not
-  heavy shadows. One light-grey primary button per screen.
-- `test/design-tokens.test.js` enforces token-only CSS and WCAG AA in both
-  themes.
+- Black, white and grey. The only colours are the red logo and `--cv-alert` for
+  error text. Status is a mark (filled dot, hollow dot, triangle, check) plus
+  words, set with `data-tone`.
+- Raw values only in `src/styles/tokens.css`. Components use tokens
+  (`--cv-ink`, `--cv-paper`, `--cv-space-*`, `--cv-r-*`, …).
+- Extension pages follow the system theme (`convertili-ui--auto` on `<html>`),
+  use the system font with Inter from `fonts.css` as fallback, and import
+  `tokens.css` then `components.css`. Injected UI imports tokens only, never
+  loads fonts, and switches to dark on dark pages.
+- Glass only for what floats: the welcome page's top bar and the popup's toast.
+  One filled button per view.
+- A chip's margin, padding, border, font size and line height are part of the
+  shop's layout; don't change them without checking live pages.
+- `test/design-tokens.test.js` enforces token-only CSS, greys and WCAG AA in
+  both themes.
 
 ## Commands
 

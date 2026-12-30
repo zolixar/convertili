@@ -1,5 +1,5 @@
 /**
- * Keycaps for the toggle shortcut: small inline caps and large 3D caps that
+ * Keycaps for the toggle shortcut: small inline caps and large ones that
  * press while the matching key is held.
  */
 

@@ -41,10 +41,12 @@ If you load `dist/` in Chrome, switching branches swaps the installed extension 
 
 The extension pages and injected UI share one token-based design system. See [DESIGN.md](DESIGN.md).
 
-- Style with semantic tokens (`--cv-color-*`) and scales (`--cv-space-*`, `--cv-font-*`, `--cv-radius-*`, …). No raw colours, palette primitives or off-scale spacing in component CSS; `test/design-tokens.test.js` fails if you use them.
+- Style with tokens (`--cv-ink`, `--cv-paper`, `--cv-space-*`, `--cv-font-*`, `--cv-r-*`, …). No raw colours or off-scale spacing in component CSS; `test/design-tokens.test.js` fails if you use them.
 - Keep every text pair at WCAG AA. The contrast test checks the light and dark themes.
-- Extension pages are dark (Raycast-inspired); injected UI follows the page's background.
-- BEM class names, `is-*` for transient state, `data-tone` for status colour, `:has(input:checked)` for selection.
+- The interface is black, white and grey. Red is for the logo and error text only.
+- Glass is for what floats: the welcome page's top bar and the popup's toast. Everything that is read sits on solid paper.
+- Extension pages follow the system's light or dark setting; injected UI follows the page's background.
+- BEM class names, `is-*` for transient state, `data-tone` for the kind of status, `:has(input:checked)` for selection.
 - Every root element injected into a page carries `UI_CLASS`, resets host styles with `all: initial !important`, and marks its declarations `!important`.
 
 ## Changing the logo

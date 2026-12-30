@@ -5,6 +5,35 @@ All notable changes to Convertili are documented here. The project follows
 
 ## [Unreleased]
 
+### Added
+
+- The popup and welcome page follow the light or dark system setting. They
+  were always dark.
+- Solid surfaces for people who reduce transparency, and forced-colours support
+  on the popup and welcome page.
+
+### Changed
+
+- **New look**: black, white and grey, with solid paper for what is read and
+  glass only for the welcome page's floating top bar and the popup's toast. The
+  red logo stays. See `DESIGN.md`.
+- Conversions on shop pages are grey instead of green, with the same size and
+  position. The floating panel matches them.
+- Status shows as a filled dot, a hollow dot or a triangle next to the words,
+  instead of green and yellow. Red is for errors only. The toolbar badge is
+  grey.
+- Amounts use the system font with tabular figures. The Geist Mono font is no
+  longer bundled.
+- Conversions fade in without moving.
+
+### Fixed
+
+- The welcome page no longer scrolls sideways.
+- The welcome page jumps instead of gliding between sections when reduced
+  motion is on.
+- The popup's currency search and the welcome page's converter show when they
+  have keyboard focus.
+
 ## [2.2.1] — 2026-12-23
 
 ### Added

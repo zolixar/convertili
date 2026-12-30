@@ -77,16 +77,21 @@ export function articlePage() {
 }
 
 /**
+ * The promo tile: a white window on the grey canvas, in the light values of
+ * src/styles/tokens.css, with a conversion chip drawn large.
+ *
  * @param {string} logo data URL
  * @param {string} chip the conversion for the sample price
  */
 export function promoPage(logo, chip) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-*{box-sizing:border-box;margin:0}body{width:440px;height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-background:radial-gradient(420px 220px at 50% -10%,#5a1f22,#0b0c0e 75%);color:#fff;font-family:-apple-system,"Segoe UI",Roboto,sans-serif}
-img{width:84px;height:84px}h1{margin-top:14px;font-size:34px;letter-spacing:-.03em;line-height:1.1}
-p{margin-top:18px;font-size:19px;font-weight:600;color:#e6e6e6}p span{margin-left:8px;padding:4px 10px;border-radius:8px;background:#12351f;color:#59d499}
-</style></head><body><img src="${logo}" alt=""><h1>Convertili</h1><p>3.499 TL <span>${chip}</span></p></body></html>`;
+*{box-sizing:border-box;margin:0}body{width:440px;height:280px;padding:20px;background:#e9e9ec;color:#1d1d1f;
+font-family:-apple-system,BlinkMacSystemFont,Inter,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:20px;background:#fff;
+box-shadow:0 2px 6px #0000000d,0 18px 40px -16px #00000038}
+img{width:76px;height:76px}h1{margin-top:12px;font-size:34px;font-weight:640;letter-spacing:-.024em;line-height:1.1}
+p{margin-top:16px;font-size:19px;font-weight:600}p span{margin-left:8px;padding:4px 12px;border:1px solid #1d1d1f14;border-radius:99px;background:#eeeef0}
+</style></head><body><main><img src="${logo}" alt=""><h1>Convertili</h1><p>3.499 TL <span>${chip}</span></p></main></body></html>`;
 }
 
 /**
