@@ -91,7 +91,7 @@ export function createCurrencyPicker({
         const rest = /** @type {NodeListOf<HTMLElement>} */ (chips.querySelectorAll('.chip__remove'));
         rest[Math.min(index, rest.length - 1)]?.focus();
       });
-      return el('span', { className: 'chip chip--selected', attrs: { 'data-code': code, title: name } }, [
+      return el('span', { className: 'chip', attrs: { 'data-code': code, title: name } }, [
         el('span', { className: 'chip__symbol', text: currencySymbol(code, locale), attrs: { 'aria-hidden': 'true' } }),
         el('span', { text: code }),
         remove,

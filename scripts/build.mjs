@@ -132,7 +132,7 @@ async function verifyOutput(outDir, manifest) {
 
   for (const [name] of STYLE_ENTRIES) {
     const css = await fs.readFile(path.join(outDir, `${name}.css`), 'utf8');
-    if (css.includes('@import') || !css.includes('--cv-color-text')) {
+    if (css.includes('@import') || !css.includes('--cv-ink')) {
       throw new Error(`${name}.css was not bundled with the design tokens`);
     }
   }

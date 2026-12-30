@@ -37,11 +37,11 @@ test('the welcome page opens on install with a working example', async ({ contex
   await welcome.locator('#launcherInput').fill('3.200 tnd');
   await expect(welcome.locator('#launcherList [role="option"]')).toHaveText([/400\.00 TND/]);
   await expect(welcome.locator('#shopGrid [data-shop]')).toHaveCount(6);
-  // Bundled fonts load from the extension, not the network.
+  // The bundled font loads from the extension, not the network.
   expect(await welcome.evaluate(async () => {
-    await document.fonts.ready;
-    return document.fonts.check('16px "Inter Variable"') && document.fonts.check('16px "Geist Mono Variable"');
-  })).toBe(true);
+    const faces = await document.fonts.load('600 16px Inter', 'a₺');
+    return faces.map((face) => face.status);
+  })).toEqual(['loaded', 'loaded']);
 });
 
 test('Trendyol cards convert the price paid and keep each row aligned', async ({ context, serveShop }) => {
@@ -115,7 +115,8 @@ test('Hepsiburada product page: the conversion hugs its text in a stretching col
   ]);
   expect(chipBox.width).toBeLessThan(columnBox.width);
   await expect(chip).not.toHaveClass(/convertili-ui--dark/);
-  await expect(chip).toHaveCSS('color', 'rgb(22, 101, 52)');
+  await expect(chip).toHaveCSS('color', 'rgb(29, 29, 31)');
+  await expect(chip).toHaveCSS('background-color', 'rgb(238, 238, 240)');
 });
 
 test('conversions on a dark page use the dark theme', async ({ context, serveShop }) => {
@@ -127,7 +128,8 @@ test('conversions on a dark page use the dark theme', async ({ context, serveSho
 
   const chip = page.locator('.convertili-conversion');
   await expect(chip).toHaveClass(/convertili-ui--dark/);
-  await expect(chip).toHaveCSS('color', 'rgb(89, 212, 153)');
+  await expect(chip).toHaveCSS('color', 'rgb(245, 245, 247)');
+  await expect(chip).toHaveCSS('background-color', 'rgb(42, 42, 45)');
 });
 
 test('the popup shows the cached rates and its switch updates open tabs live', async ({ context, extensionId, serveShop }) => {
@@ -148,6 +150,25 @@ test('the popup shows the cached rates and its switch updates open tabs live', a
 
   await popup.locator('#enableToggle').check({ force: true });
   await expect(shop.locator('convertili-slot')).toHaveCount(3);
+});
+
+test('the popup and welcome page follow the light or dark system setting', async ({ context, extensionId }) => {
+  const page = await context.newPage();
+  for (const [name, light, dark] of [
+    ['popup', 'rgb(255, 255, 255)', 'rgb(26, 26, 28)'],
+    ['welcome', 'rgb(233, 233, 236)', 'rgb(11, 11, 12)'],
+  ]) {
+    await page.goto(`chrome-extension://${extensionId}/${name}.html`);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(page.locator('body')).toHaveCSS('background-color', light);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('body')).toHaveCSS('background-color', dark);
+    // Nothing sticks out sideways, on a wide or a narrow window.
+    for (const width of name === 'popup' ? [360] : [1280, 390]) {
+      await page.setViewportSize({ width, height: 700 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+  }
 });
 
 test('a starting copy of the script replaces the one already in the page', async ({ context, serveShop }) => {

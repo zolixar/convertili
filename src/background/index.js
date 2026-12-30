@@ -11,11 +11,12 @@ import { createContextMenu } from './context-menu.js';
 import { createRateService } from './rate-service.js';
 import { createSiteAccess } from './site-access.js';
 
-// Toolbar badge shown briefly after the keyboard toggle. These mirror the
-// --cv-green-700 / --cv-red-700 design tokens; chrome.action cannot read CSS.
+// Toolbar badge shown briefly after the keyboard toggle; the word says which.
+// These mirror the light --cv-signal and --cv-ink-muted design tokens;
+// chrome.action cannot read CSS, and picks white text for them by itself.
 const BADGE = Object.freeze({
-  on: { text: 'ON', color: '#15803d' },
-  off: { text: 'OFF', color: '#b91c1c' },
+  on: { text: 'ON', color: '#1d1d1f' },
+  off: { text: 'OFF', color: '#5c5c61' },
   durationMs: 2000,
 });
 

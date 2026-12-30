@@ -9,6 +9,9 @@ export const UI_CLASS = 'convertili-ui';
 export const UI_SELECTOR = `.${UI_CLASS}`;
 // Added to injected UI that sits on a dark host page (see theme.js).
 export const UI_DARK_CLASS = 'convertili-ui--dark';
+// Follows the system setting instead: the extension's own pages, and the example
+// conversions on them.
+export const UI_AUTO_CLASS = 'convertili-ui--auto';
 
 // Fired on the document by a starting content runtime. A copy left behind by
 // an extension update or reload lives in another JavaScript world but shares

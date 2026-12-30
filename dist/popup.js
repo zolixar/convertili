@@ -1145,7 +1145,7 @@
           );
           rest[Math.min(index, rest.length - 1)]?.focus();
         });
-        return el2("span", { className: "chip chip--selected", attrs: { "data-code": code, title: name } }, [
+        return el2("span", { className: "chip", attrs: { "data-code": code, title: name } }, [
           el2("span", { className: "chip__symbol", text: currencySymbol(code, locale2), attrs: { "aria-hidden": "true" } }),
           el2("span", { text: code }),
           remove
@@ -1254,7 +1254,7 @@
   }
 
   // src/popup/popup.js
-  var TOAST_MS = 2200;
+  var TOAST_MS = 2600;
   var CONVERT_CHECK_DELAYS_MS = [300, 500];
   var REPORT_OPEN_DELAY_MS = 1200;
   var { t, locale, rtl } = createTranslator(detectLocale());
@@ -1610,7 +1610,7 @@
       const name = status.site === "generic" ? t("sites.generic") : siteName(status.site);
       const { enabled } = state.settings;
       if (enabled && foundNoPrices(status)) setSiteStatus(t("sites.noPrices"), "warning");
-      else setSiteStatus(t(enabled ? "sites.active" : "sites.paused", { site: name }), enabled ? "success" : "warning");
+      else setSiteStatus(t(enabled ? "sites.active" : "sites.paused", { site: name }), enabled ? "success" : null);
     } else {
       setSiteStatus(t("sites.notActive"), null);
     }
@@ -1707,7 +1707,7 @@
     const site = patternLabel(pattern);
     const label = t("sites.remove", { site });
     const remove = el("button", {
-      className: "btn btn--ghost btn--icon btn--sm",
+      className: "btn btn--icon btn--small",
       text: "×",
       attrs: { type: "button", "aria-label": label, title: label }
     });

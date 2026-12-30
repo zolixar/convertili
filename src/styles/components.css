@@ -1,11 +1,10 @@
 /*
  * Shared components for Convertili's extension pages (popup, welcome page),
- * in a Raycast-inspired style: a near-black canvas, hairline borders with an
- * inset top highlight instead of heavy shadows, Inter for UI text and Geist
- * Mono for numbers and shortcuts.
+ * in the Monochrome Glass look: black, white and grey, solid paper for what is
+ * read, glass only for what floats.
  *
  * Naming: `.block`, `.block__element`, `.block--modifier`; transient state
- * uses `is-*` classes; status colour comes from `data-tone`. Import after
+ * uses `is-*` classes; the kind of status comes from `data-tone`. Import after
  * tokens.css. Injected page UI does not use this file (see content.css).
  */
 
@@ -25,14 +24,13 @@
 
 body {
   margin: 0;
-  background: var(--cv-color-bg);
-  color: var(--cv-color-text);
+  background: var(--cv-canvas);
+  color: var(--cv-ink);
   font-family: var(--cv-font-sans);
-  font-size: var(--cv-font-size-md);
+  font-size: var(--cv-font-size-small);
   line-height: var(--cv-line-height-base);
   text-align: start;
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: 'cv11', 'ss01';
 }
 
 h1,
@@ -46,14 +44,25 @@ dd {
   margin: 0;
 }
 
-a {
-  color: var(--cv-color-text-muted);
-  text-decoration: none;
-  transition: var(--cv-transition-colors);
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
-a:hover {
-  color: var(--cv-color-text-strong);
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: var(--cv-marked);
 }
 
 :focus-visible {
@@ -82,66 +91,86 @@ a:hover {
   white-space: nowrap;
 }
 
-.mono {
-  font-family: var(--cv-font-mono);
-  font-variant-numeric: tabular-nums;
+/* Glass, only for what floats: the welcome page's bar and the popup's toast.
+   Both lie over text, so they use the denser glass that keeps words readable.
+   Browsers and people that ask for solid surfaces get paper (see tokens.css). */
+
+.glass-bar {
+  isolation: isolate;
+  --cv-ink-muted: var(--cv-ink-muted-on-glass);
 }
 
-/* Frosted glass for sticky bars, floating panels and toasts. */
-.glass {
-  background: var(--cv-color-glass);
-  backdrop-filter: blur(var(--cv-blur-glass)) saturate(1.4);
-  box-shadow: var(--cv-shadow-raised);
+/* The glass is a layer behind the controls, never on the bar itself. */
+.glass-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--cv-glass-page);
+  backdrop-filter: var(--cv-glass-blur);
+  box-shadow: var(--cv-glass-rim), var(--cv-lift-glass);
 }
 
-/* A raised panel: hairline edge and an inset top highlight. */
-.panel {
-  border-radius: var(--cv-radius-xl);
-  background: var(--cv-color-surface);
-  box-shadow: var(--cv-shadow-raised);
+/* The lit rim: a hairline ring, bright at two corners. */
+.glass-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: var(--cv-space-px);
+  border-radius: inherit;
+  background: var(--cv-rim-light);
+  -webkit-mask: var(--cv-rim-mask);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.glass-panel {
+  --cv-ink-muted: var(--cv-ink-muted-on-glass);
+  background: var(--cv-glass-panel);
+  backdrop-filter: var(--cv-glass-lift);
+  box-shadow: var(--cv-glass-rim), var(--cv-lift-glass);
 }
 
 /* Typography */
 
 .heading {
-  color: var(--cv-color-text-strong);
-  font-size: var(--cv-font-size-md);
+  color: var(--cv-ink);
+  font-size: var(--cv-font-size-small);
   font-weight: var(--cv-font-weight-semibold);
-  letter-spacing: var(--cv-letter-spacing-tight);
 }
 
 .caption {
-  color: var(--cv-color-text-subtle);
-  font-size: var(--cv-font-size-xs);
+  color: var(--cv-ink-muted);
+  font-size: var(--cv-font-size-detail);
   font-variant-numeric: tabular-nums;
 }
 
-/* A discreet source credit that still reads as a link. */
-
+/* A discreet source credit. Links have no colour, so the underline stays. */
 .credit {
   display: inline-block;
-  text-decoration: underline;
+  text-decoration: underline var(--cv-underline);
   text-underline-offset: var(--cv-space-025);
 }
 
 .notice {
   padding: var(--cv-space-075) var(--cv-space-025);
-  color: var(--cv-color-text-muted);
+  color: var(--cv-ink-muted);
 }
 
-/* Physical keycap for shortcuts: gradient face, top highlight, bottom bevel. */
+/* A flat key for shortcuts. */
 .kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 20px;
   padding: var(--cv-space-025) var(--cv-space-075);
-  border-radius: var(--cv-radius-sm);
-  background: linear-gradient(var(--cv-color-keycap-top), var(--cv-color-keycap-bottom));
-  box-shadow: var(--cv-shadow-raised), 0 2px 0 var(--cv-color-bevel);
-  color: var(--cv-color-text-muted);
-  font-family: var(--cv-font-mono);
-  font-size: var(--cv-font-size-2xs);
+  border-radius: var(--cv-r-small);
+  background: var(--cv-tint);
+  color: var(--cv-ink-muted);
+  font-family: inherit;
+  font-size: var(--cv-font-size-label);
   font-weight: var(--cv-font-weight-medium);
   line-height: var(--cv-line-height-tight);
   white-space: nowrap;
@@ -151,61 +180,83 @@ a:hover {
   display: none;
 }
 
-/* Pill badge for tags and status. */
+/* A fact in a capsule. Not clickable. */
 .badge {
+  display: inline-block;
+  padding: var(--cv-space-050) var(--cv-space-125);
+  border-radius: var(--cv-r-full);
+  background: var(--cv-fill);
+  color: var(--cv-ink);
+  font-size: var(--cv-font-size-small);
+}
+
+/* Status: a mark in front of the words, which carry the meaning. A filled dot
+   is running, a hollow one is not, a triangle needs a look. No colour, except
+   for an error, whose text is --cv-alert. */
+
+.status {
   display: inline-flex;
   align-items: center;
-  gap: var(--cv-space-075);
-  padding: var(--cv-space-025) var(--cv-space-100);
-  border-radius: var(--cv-radius-full);
-  background: var(--cv-color-surface-raised);
-  box-shadow: var(--cv-shadow-raised);
-  color: var(--cv-color-text-muted);
-  font-size: var(--cv-font-size-xs);
-  font-weight: var(--cv-font-weight-medium);
+  gap: var(--cv-space-100);
 }
 
-/* Tone: a status colour any component can read through --_tone. */
-
-[data-tone] {
-  --_tone: var(--cv-color-text-subtle);
-}
-
-[data-tone='success'] {
-  --_tone: var(--cv-color-success);
-}
-
-[data-tone='warning'] {
-  --_tone: var(--cv-color-warning);
-}
-
-[data-tone='danger'] {
-  --_tone: var(--cv-color-danger);
-}
-
-[data-tone='info'] {
-  --_tone: var(--cv-color-info);
-}
-
-.caption[data-tone] {
-  color: var(--_tone);
-}
-
-/* Status dot: a leading coloured dot in front of a status message. */
-
-.status-dot {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--cv-space-075);
-}
-
-.status-dot::before {
+.status::before {
   content: '';
   flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--cv-radius-full);
-  background: var(--_tone, var(--cv-color-text-subtle));
+  width: 8px;
+  height: 8px;
+  margin-inline: var(--cv-space-050) var(--cv-space-025);
+  border: 1.5px solid var(--cv-ink-muted);
+  border-radius: var(--cv-r-full);
+}
+
+.status[data-tone='success']::before {
+  border-color: var(--cv-ink);
+  background: var(--cv-ink);
+  box-shadow: 0 0 0 4px var(--cv-tint);
+}
+
+.status[data-tone='danger'] {
+  color: var(--cv-alert);
+}
+
+.status[data-tone='danger']::before {
+  border-color: currentColor;
+  background: currentColor;
+}
+
+.status[data-tone='warning'],
+.caption[data-tone='warning'] {
+  color: var(--cv-ink);
+}
+
+.status[data-tone='warning']::before,
+.caption[data-tone='warning']::before,
+.toast[data-tone='success']::before {
+  --_mark: var(--cv-icon-warning);
+  content: '';
+  width: 14px;
+  height: 14px;
+  margin-inline: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--cv-ink);
+  box-shadow: none;
+  -webkit-mask: var(--_mark) center / contain no-repeat;
+  mask: var(--_mark) center / contain no-repeat;
+}
+
+/* A toast reports something done, so it gets a check mark. */
+.toast[data-tone='success']::before {
+  --_mark: var(--cv-icon-check);
+}
+
+.caption[data-tone='warning']::before {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: var(--cv-space-050);
+  vertical-align: -1.5px;
 }
 
 /* Brand */
@@ -217,94 +268,62 @@ a:hover {
   min-width: 0;
 }
 
-/* The logo (src/icons/logo-small.svg) with a soft brand glow. */
+/* The logo keeps its red: it is the brand, and the only colour here. */
 .brand__mark {
   display: block;
   flex: 0 0 auto;
   width: 30px;
   height: 30px;
-  filter: drop-shadow(0 0 12px var(--cv-color-glow-brand));
 }
 
 .brand__name {
-  color: var(--cv-color-text-strong);
-  font-size: var(--cv-font-size-lg);
-  font-weight: var(--cv-font-weight-semibold);
-  letter-spacing: var(--cv-letter-spacing-tight);
+  color: var(--cv-ink);
+  font-size: var(--cv-font-size-row);
+  font-weight: var(--cv-font-weight-title);
 }
 
 .brand__tagline {
-  color: var(--cv-color-text-subtle);
-  font-size: var(--cv-font-size-sm);
+  color: var(--cv-ink-muted);
+  font-size: var(--cv-font-size-detail);
 }
 
-/* Button: 8px radius, 150ms transitions. */
+/* Buttons: a quiet capsule, one filled one per view, and bare icon buttons. */
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--cv-space-075);
-  padding: var(--cv-space-050) var(--cv-space-100);
-  border: 0;
-  border-radius: var(--cv-radius-md);
-  background: transparent;
-  color: var(--cv-color-text-muted);
+  gap: var(--cv-space-100);
+  min-height: 42px;
+  padding: 0 var(--cv-space-200);
+  border: var(--cv-border-width) solid transparent;
+  border-radius: var(--cv-r-full);
+  background: var(--cv-tint);
+  color: var(--cv-ink);
   font: inherit;
-  font-size: var(--cv-font-size-sm);
-  font-weight: var(--cv-font-weight-medium);
+  font-size: var(--cv-font-size-row);
+  font-weight: var(--cv-font-weight-semibold);
   text-decoration: none;
   cursor: pointer;
-  transition: var(--cv-transition-colors);
+  transition:
+    background-color var(--cv-duration-hover),
+    transform var(--cv-duration-press) var(--cv-ease-out);
 }
 
-.btn:disabled {
-  cursor: wait;
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
-.btn:focus-visible {
-  box-shadow: var(--cv-shadow-focus-glow);
-}
-
-.btn--ghost:hover:not(:disabled) {
-  background: var(--cv-color-surface-raised);
-  color: var(--cv-color-text-strong);
-}
-
-/* Light grey with charcoal text: the one primary action on a screen. */
 .btn--primary {
-  padding: var(--cv-space-100) var(--cv-space-150);
-  background: var(--cv-color-primary);
-  box-shadow: var(--cv-shadow-highlight);
-  color: var(--cv-color-on-primary);
-  font-size: var(--cv-font-size-md);
-  font-weight: var(--cv-font-weight-semibold);
+  background: var(--cv-signal);
+  color: var(--cv-on-signal);
 }
 
-.btn--primary:hover:not(:disabled) {
-  background: var(--cv-color-primary-hover);
-  color: var(--cv-color-on-primary);
-}
-
-.btn--primary:disabled {
-  opacity: 0.6;
-}
-
-/* Hairline secondary action. */
-.btn--secondary {
-  padding: var(--cv-space-100) var(--cv-space-150);
-  background: var(--cv-color-surface-raised);
-  box-shadow: var(--cv-shadow-raised);
-  color: var(--cv-color-text-strong);
-  font-size: var(--cv-font-size-md);
-}
-
-.btn--secondary:hover:not(:disabled) {
-  background: var(--cv-color-surface);
-}
-
-.btn--pill {
-  border-radius: var(--cv-radius-full);
+.btn--small {
+  min-height: 26px;
+  padding: 0 var(--cv-space-125);
+  font-size: var(--cv-font-size-small);
+  font-weight: var(--cv-font-weight-medium);
 }
 
 .btn--block {
@@ -314,15 +333,23 @@ a:hover {
 .btn--icon {
   flex: 0 0 auto;
   width: 26px;
-  height: 26px;
+  min-height: 26px;
   padding: 0;
+  background: transparent;
+  font-weight: var(--cv-font-weight-medium);
 }
 
-.btn--icon.btn--sm {
+.btn--icon.btn--small {
   width: 22px;
-  height: 22px;
+  min-height: 22px;
 }
 
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* The one endless movement: it says work is under way. */
 .btn.is-loading svg {
   animation: convertili-spin var(--cv-duration-spin) linear infinite;
 }
@@ -333,6 +360,36 @@ a:hover {
   }
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    background: var(--cv-selection);
+  }
+
+  .btn--icon:hover:not(:disabled) {
+    background: var(--cv-tint);
+  }
+
+  .btn--primary:hover:not(:disabled) {
+    background: var(--cv-signal-hover);
+  }
+
+  .credit:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+@media (pointer: coarse) {
+  .btn,
+  .btn--icon.btn--small {
+    min-height: 44px;
+  }
+
+  .btn--icon,
+  .btn--icon.btn--small {
+    width: 44px;
+  }
+}
+
 /* Check row: a native checkbox with a one-line label. */
 
 .check-row {
@@ -340,8 +397,8 @@ a:hover {
   align-items: center;
   gap: var(--cv-space-100);
   min-width: 0;
-  color: var(--cv-color-text-muted);
-  font-size: var(--cv-font-size-sm);
+  color: var(--cv-ink-muted);
+  font-size: var(--cv-font-size-detail);
   cursor: pointer;
 }
 
@@ -354,11 +411,44 @@ a:hover {
   width: 14px;
   height: 14px;
   margin: 0;
-  accent-color: var(--cv-color-accent);
+  accent-color: var(--cv-signal);
   cursor: pointer;
 }
 
+/* Card: one object on the canvas. */
+
+.card {
+  border: var(--cv-border-width) solid var(--cv-edge);
+  border-radius: var(--cv-r-card);
+  background: var(--cv-paper);
+  box-shadow: var(--cv-lift-card);
+}
+
 /* Preferences */
+
+/* High contrast drops shadows and backgrounds, so shapes get real borders. */
+@media (forced-colors: active) {
+  .glass-bar::before,
+  .glass-panel {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    backdrop-filter: none;
+  }
+
+  .glass-bar::after {
+    display: none;
+  }
+
+  .btn {
+    border-color: ButtonText;
+  }
+
+  .status[data-tone]::before,
+  .caption[data-tone='warning']::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

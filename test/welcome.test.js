@@ -128,7 +128,7 @@ test('feature demos use real chips, and the shop grid filters by category', asyn
   const { document } = page;
   assert.equal(document.title, 'Welcome to Convertili');
   const chip = document.querySelector('#exampleChip .convertili-conversion');
-  assert.ok(chip.classList.contains('convertili-ui') && chip.classList.contains('convertili-ui--dark'));
+  assert.ok(chip.classList.contains('convertili-ui') && chip.classList.contains('convertili-ui--auto'));
   assert.equal(chip.textContent, '(≈ 69.98 EUR · 81.37 USD · 239.66 TND)');
   assert.equal(document.querySelector('#lightChip .convertili-conversion').classList.contains('convertili-ui--dark'), false);
 

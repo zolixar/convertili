@@ -1,8 +1,9 @@
 /*
- * Convertili popup: popup-only layout and controls, Raycast-inspired. Shared
- * pieces (base, typography, brand, buttons, keycaps, tone) live in
- * components.css. Components use design tokens only (see tokens.css and
- * DESIGN.md).
+ * Convertili popup: popup-only layout and controls. Shared pieces (base,
+ * typography, brand, buttons, status) live in components.css. Everything is
+ * read, so it sits on solid paper; only the toast floats. Chrome cuts popups
+ * off at 600px, so controls are smaller here than on the welcome page.
+ * Components use design tokens only (see tokens.css and DESIGN.md).
  */
 
 @import '../styles/tokens.css';
@@ -19,10 +20,7 @@ body {
   width: 100%;
   max-height: 600px;
   overflow-y: auto;
-  /* A soft brand glow from the top corner; the canvas stays near-black. */
-  background:
-    radial-gradient(120% 50% at 100% -10%, var(--cv-color-glow-brand), transparent 60%),
-    var(--cv-color-bg);
+  background: var(--cv-paper);
 }
 
 /* Layout */
@@ -39,6 +37,11 @@ body {
   padding: var(--cv-space-025) var(--cv-space-200) var(--cv-space-075);
 }
 
+.app-actions .btn {
+  min-height: 34px;
+  font-size: var(--cv-font-size-small);
+}
+
 .app-footer {
   display: flex;
   flex-wrap: wrap;
@@ -46,9 +49,9 @@ body {
   justify-content: space-between;
   gap: var(--cv-space-125);
   padding: var(--cv-space-125) var(--cv-space-200);
-  border-top: var(--cv-border-width) solid var(--cv-color-border);
-  color: var(--cv-color-text-subtle);
-  font-size: var(--cv-font-size-xs);
+  border-top: var(--cv-border-width) solid var(--cv-hairline);
+  color: var(--cv-ink-muted);
+  font-size: var(--cv-font-size-label);
 }
 
 .app-footer__meta {
@@ -58,23 +61,12 @@ body {
   white-space: nowrap;
 }
 
-/* The halo needs room inside the truncating (overflow: hidden) status. */
-.app-footer .status-dot[data-tone='success'] {
-  margin-inline-start: calc(-1 * var(--cv-space-025));
-  padding-inline-start: var(--cv-space-025);
-  color: var(--cv-color-text-muted);
-}
-
-.app-footer .status-dot[data-tone='success']::before {
-  box-shadow: 0 0 0 var(--cv-space-025) var(--cv-color-accent-subtle);
-}
-
 .section {
-  padding: var(--cv-space-125) var(--cv-space-200);
+  padding: var(--cv-space-100) var(--cv-space-200);
 }
 
 .section + .section {
-  border-top: var(--cv-border-width) solid var(--cv-color-border);
+  border-top: var(--cv-border-width) solid var(--cv-hairline);
 }
 
 /* Label on one side, controls on the other: one row per setting. */
@@ -106,123 +98,102 @@ body {
   min-width: 0;
 }
 
-/* Switch */
+/* Switch: the knob moves as well, so it never depends on grey against grey. */
 
 .switch {
+  appearance: none;
   position: relative;
-  display: inline-flex;
   flex: 0 0 auto;
-  cursor: pointer;
-}
-
-.switch__input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  width: 44px;
+  height: 26px;
   margin: 0;
-  opacity: 0;
+  border-radius: var(--cv-r-full);
+  background: var(--cv-control);
   cursor: pointer;
+  transition: background-color var(--cv-duration-hover);
 }
 
-.switch__track {
-  display: block;
-  direction: ltr;
-  width: 36px;
+.switch::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
   height: 20px;
-  padding: var(--cv-space-025);
-  border-radius: var(--cv-radius-full);
-  background: var(--cv-color-surface-raised);
-  box-shadow: var(--cv-shadow-raised);
-  transition: var(--cv-transition-colors);
+  border-radius: var(--cv-r-full);
+  background: var(--cv-on-signal);
+  transition: transform var(--cv-duration-press) var(--cv-ease-out);
 }
 
-.switch__thumb {
-  display: block;
-  width: 16px;
-  height: 16px;
-  border-radius: var(--cv-radius-full);
-  background: var(--cv-color-knob);
-  box-shadow: var(--cv-shadow-sm);
-  transition: transform var(--cv-duration-base) var(--cv-ease-standard);
+.switch:checked {
+  background: var(--cv-signal);
 }
 
-.switch__input:checked + .switch__track {
-  background: var(--cv-color-accent);
+.switch:checked::before {
+  transform: translateX(18px);
 }
 
-.switch__input:checked + .switch__track .switch__thumb {
-  transform: translateX(16px);
-}
-
-.switch__input:focus-visible + .switch__track {
-  outline: var(--cv-focus-ring);
-  outline-offset: var(--cv-focus-offset);
-}
-
-/* Amount field: a command-bar style input. */
+/* Amount field */
 
 .field {
   display: flex;
   align-items: center;
   gap: var(--cv-space-100);
   padding: 0 var(--cv-space-175);
-  border-radius: var(--cv-radius-xl);
-  background: var(--cv-color-surface);
-  box-shadow: var(--cv-shadow-raised);
-  transition: var(--cv-transition-colors);
+  border: var(--cv-border-width) solid var(--cv-control);
+  border-radius: var(--cv-r-row);
+  background: var(--cv-surface);
+  transition: box-shadow var(--cv-duration-hover);
 }
 
 .field:focus-within {
-  box-shadow:
-    0 0 0 var(--cv-border-width) var(--cv-color-focus),
-    var(--cv-shadow-focus-glow),
-    var(--cv-shadow-highlight);
+  border-color: var(--cv-ink);
+  box-shadow: var(--cv-focus-field);
 }
 
 .field__prefix {
-  color: var(--cv-color-text-subtle);
-  font-size: var(--cv-font-size-2xl);
+  color: var(--cv-ink-muted);
+  font-size: var(--cv-font-size-amount);
   font-weight: var(--cv-font-weight-medium);
 }
 
 .field__input {
   width: 100%;
   min-width: 0;
-  height: 44px;
+  height: 42px;
+  padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
-  color: var(--cv-color-text-strong);
-  font-family: var(--cv-font-mono);
-  font-size: var(--cv-font-size-2xl);
-  font-weight: var(--cv-font-weight-medium);
+  color: var(--cv-ink);
+  font: inherit;
+  font-size: var(--cv-font-size-amount);
+  font-weight: var(--cv-font-weight-semibold);
   font-variant-numeric: tabular-nums;
-  letter-spacing: var(--cv-letter-spacing-tight);
 }
 
 .field__input::placeholder {
-  color: var(--cv-color-text-subtle);
+  color: var(--cv-ink-muted);
+  font-weight: var(--cv-font-weight-regular);
+  opacity: 1;
 }
 
 /* A small inline number field, e.g. the card fee. */
 .field--compact {
   gap: var(--cv-space-050);
   width: 92px;
-  padding: 0 var(--cv-space-100);
-  border-radius: var(--cv-radius-md);
+  padding: 0 var(--cv-space-125);
 }
 
 .field--compact .field__input {
-  height: 30px;
-  font-size: var(--cv-font-size-md);
+  height: 28px;
+  font-size: var(--cv-font-size-small);
   text-align: end;
 }
 
 .field__suffix {
-  color: var(--cv-color-text-subtle);
-  font-family: var(--cv-font-mono);
-  font-size: var(--cv-font-size-md);
+  color: var(--cv-ink-muted);
+  font-size: var(--cv-font-size-small);
 }
 
 .field__hint {
@@ -251,17 +222,16 @@ body {
 }
 
 .rate-row + .rate-row {
-  border-top: var(--cv-border-width) solid var(--cv-color-border);
+  border-top: var(--cv-border-width) solid var(--cv-hairline);
 }
 
 .rate-row dt {
-  color: var(--cv-color-text-muted);
+  color: var(--cv-ink-muted);
 }
 
 .rate-row dd {
   direction: ltr;
-  color: var(--cv-color-text-strong);
-  font-family: var(--cv-font-mono);
+  color: var(--cv-ink);
   font-weight: var(--cv-font-weight-medium);
   font-variant-numeric: tabular-nums;
   text-align: end;
@@ -278,16 +248,12 @@ body {
   padding: var(--cv-space-050) var(--cv-space-025);
 }
 
-.quick-results .rate-row dt {
-  font-size: var(--cv-font-size-sm);
-}
-
 .quick-results .rate-row dd {
-  font-size: var(--cv-font-size-lg);
+  font-size: var(--cv-font-size-row);
   font-weight: var(--cv-font-weight-semibold);
 }
 
-/* Reference rates: one row of equal raised tiles per group, any number. */
+/* Reference rates: one row of equal tiles per group, any number. */
 
 .rate-tiles {
   display: flex;
@@ -310,22 +276,19 @@ body {
   flex-direction: column;
   align-items: flex-start;
   gap: 0;
-  padding: var(--cv-space-075) var(--cv-space-100);
+  padding: var(--cv-space-075) var(--cv-space-125);
   border: 0;
-  border-radius: var(--cv-radius-md);
-  background: var(--cv-color-surface);
-  box-shadow: var(--cv-shadow-raised);
+  border-radius: var(--cv-r-row);
+  background: var(--cv-surface);
 }
 
 .rate-tiles .rate-row dt {
   direction: ltr;
-  color: var(--cv-color-text-subtle);
-  font-size: var(--cv-font-size-2xs);
+  font-size: var(--cv-font-size-label);
   unicode-bidi: isolate;
 }
 
 .rate-tiles .rate-row dd {
-  font-size: var(--cv-font-size-sm);
   text-align: start;
   white-space: nowrap;
 }
@@ -343,61 +306,27 @@ body {
 }
 
 .chip {
-  position: relative;
   display: inline-flex;
   align-items: baseline;
   gap: var(--cv-space-050);
-  padding: var(--cv-space-050) var(--cv-space-100);
-  border-radius: var(--cv-radius-md);
-  box-shadow: 0 0 0 var(--cv-border-width) var(--cv-color-border);
-  color: var(--cv-color-text-subtle);
-  font-family: var(--cv-font-mono);
-  font-size: var(--cv-font-size-sm);
+  padding: var(--cv-space-050) var(--cv-space-125);
+  border-radius: var(--cv-r-full);
+  background: var(--cv-fill);
   font-weight: var(--cv-font-weight-medium);
-  cursor: pointer;
-  transition: var(--cv-transition-colors);
-}
-
-.chip:hover {
-  color: var(--cv-color-text-strong);
-}
-
-.chip--selected,
-.chip:has(input:checked) {
-  background: var(--cv-color-surface-raised);
-  box-shadow: 0 0 0 var(--cv-border-width) var(--cv-color-border-strong), var(--cv-shadow-highlight);
-  color: var(--cv-color-text-strong);
-}
-
-.chip:has(input:focus-visible) {
-  outline: var(--cv-focus-ring);
-  outline-offset: var(--cv-focus-offset);
-}
-
-.chip__symbol {
-  color: var(--cv-color-text-subtle);
-}
-
-.chip--selected .chip__symbol,
-.chip:has(input:checked) .chip__symbol {
-  color: var(--cv-color-accent);
 }
 
 .chip__remove {
-  margin-inline: var(--cv-space-025) calc(-1 * var(--cv-space-050));
+  margin-inline: var(--cv-space-025) calc(-1 * var(--cv-space-075));
   padding: 0 var(--cv-space-050);
   border: 0;
-  border-radius: var(--cv-radius-xs);
+  border-radius: var(--cv-r-full);
   background: transparent;
-  color: var(--cv-color-text-subtle);
+  color: var(--cv-ink-muted);
   font: inherit;
   cursor: pointer;
-  transition: var(--cv-transition-colors);
-}
-
-.chip__remove:hover {
-  background: var(--cv-color-surface);
-  color: var(--cv-color-text-strong);
+  transition:
+    background-color var(--cv-duration-hover),
+    transform var(--cv-duration-press) var(--cv-ease-out);
 }
 
 /* Currency picker: search and a scrollable list of native checkboxes. */
@@ -405,26 +334,36 @@ body {
 .picker {
   margin-top: var(--cv-space-100);
   overflow: hidden;
+  border-radius: var(--cv-r-list);
+  background: var(--cv-surface);
 }
 
 .picker__search {
-  width: 100%;
-  padding: var(--cv-space-100) var(--cv-space-150);
+  display: block;
+  width: calc(100% - 2 * var(--cv-space-075));
+  height: 32px;
+  margin: var(--cv-space-075);
+  padding: 0 var(--cv-space-150);
   border: 0;
-  outline: 0;
-  background: transparent;
-  box-shadow: 0 var(--cv-border-width) 0 var(--cv-color-border);
-  color: var(--cv-color-text-strong);
+  border-radius: var(--cv-r-full);
+  background: var(--cv-tint);
+  color: var(--cv-ink);
   font: inherit;
 }
 
+.picker__search:focus-visible {
+  outline-offset: 0;
+}
+
 .picker__search::placeholder {
-  color: var(--cv-color-text-subtle);
+  color: var(--cv-ink-muted);
+  opacity: 1;
 }
 
 .picker__list {
   max-height: 168px;
   padding: var(--cv-space-050);
+  border-top: var(--cv-border-width) solid var(--cv-hairline);
   overflow-y: auto;
 }
 
@@ -433,14 +372,9 @@ body {
   align-items: center;
   gap: var(--cv-space-100);
   padding: var(--cv-space-075) var(--cv-space-100);
-  border-radius: var(--cv-radius-sm);
-  color: var(--cv-color-text-muted);
+  border-radius: var(--cv-r-row);
+  color: var(--cv-ink-muted);
   cursor: pointer;
-}
-
-.picker__option:hover {
-  background: var(--cv-color-surface-raised);
-  color: var(--cv-color-text-strong);
 }
 
 .picker__option:has(input:focus-visible) {
@@ -449,18 +383,17 @@ body {
 }
 
 .picker__option:has(input:checked) {
-  color: var(--cv-color-text-strong);
+  color: var(--cv-ink);
 }
 
 .picker__option:has(input:checked)::after {
   content: '✓';
-  color: var(--cv-color-accent);
+  color: var(--cv-ink);
 }
 
 .picker__symbol {
   width: 20px;
-  color: var(--cv-color-accent);
-  font-family: var(--cv-font-mono);
+  color: var(--cv-ink);
   text-align: center;
 }
 
@@ -469,9 +402,8 @@ body {
 }
 
 .picker__code {
-  color: var(--cv-color-text-subtle);
-  font-family: var(--cv-font-mono);
-  font-size: var(--cv-font-size-xs);
+  color: var(--cv-ink-muted);
+  font-size: var(--cv-font-size-detail);
 }
 
 .picker .notice {
@@ -494,9 +426,8 @@ body {
   grid-auto-flow: column;
   gap: var(--cv-space-025);
   padding: var(--cv-space-025);
-  border-radius: var(--cv-radius-lg);
-  background: var(--cv-color-surface);
-  box-shadow: var(--cv-shadow-raised);
+  border-radius: var(--cv-r-full);
+  background: var(--cv-tint);
 }
 
 .segmented__option {
@@ -506,23 +437,20 @@ body {
   justify-content: center;
   min-width: 0;
   padding: var(--cv-space-050) var(--cv-space-150);
-  border-radius: var(--cv-radius-md);
-  color: var(--cv-color-text-subtle);
-  font-size: var(--cv-font-size-sm);
+  border-radius: var(--cv-r-full);
+  color: var(--cv-ink-muted);
   font-weight: var(--cv-font-weight-medium);
   text-align: center;
   cursor: pointer;
-  transition: var(--cv-transition-colors);
-}
-
-.segmented__option:hover {
-  color: var(--cv-color-text-strong);
+  transition:
+    color var(--cv-duration-hover),
+    transform var(--cv-duration-press) var(--cv-ease-out);
 }
 
 .segmented__option:has(input:checked) {
-  background: var(--cv-color-surface-raised);
-  box-shadow: var(--cv-shadow-raised);
-  color: var(--cv-color-text-strong);
+  background: var(--cv-paper);
+  box-shadow: var(--cv-lift-chosen);
+  color: var(--cv-ink);
 }
 
 .segmented__option:has(input:focus-visible) {
@@ -547,8 +475,7 @@ body {
 .disclosure__summary::after {
   content: '›';
   margin-inline-start: auto;
-  color: var(--cv-color-text-subtle);
-  transition: transform var(--cv-duration-fast) var(--cv-ease-standard);
+  color: var(--cv-ink-muted);
 }
 
 .disclosure[open] > .disclosure__summary::after {
@@ -567,37 +494,89 @@ body {
   justify-content: space-between;
   gap: var(--cv-space-100);
   padding: var(--cv-space-025) 0;
-  color: var(--cv-color-text-muted);
-  font-family: var(--cv-font-mono);
-  font-size: var(--cv-font-size-sm);
 }
 
-/* Toast: a floating glass panel. */
+/* Everything that is pressed gives way a little. */
+
+.chip__remove:active,
+.segmented__option:active {
+  transform: scale(0.97);
+}
+
+/* Hover, for a mouse only */
+
+@media (hover: hover) and (pointer: fine) {
+  .chip__remove:hover {
+    background: var(--cv-selection);
+    color: var(--cv-ink);
+  }
+
+  .picker__option:hover {
+    background: var(--cv-tint);
+    color: var(--cv-ink);
+  }
+
+  .segmented__option:hover {
+    color: var(--cv-ink);
+  }
+}
+
+/* Toast: the one thing that floats here. It comes from below, because it lies
+   at the bottom, and leaves faster than it came. */
 
 .toast {
   position: fixed;
   bottom: var(--cv-space-150);
   left: 50%;
   z-index: var(--cv-z-toast);
-  gap: var(--cv-space-100);
+  width: max-content;
   max-width: 320px;
-  padding: var(--cv-space-100) var(--cv-space-150);
-  border-radius: var(--cv-radius-md);
-  background: var(--cv-color-glass);
-  backdrop-filter: blur(var(--cv-blur-glass)) saturate(1.4);
-  box-shadow: var(--cv-shadow-raised), var(--cv-shadow-md);
-  color: var(--cv-color-text-strong);
-  font-size: var(--cv-font-size-sm);
+  padding: var(--cv-space-125) var(--cv-space-200);
+  border-radius: var(--cv-r-toast);
   font-weight: var(--cv-font-weight-medium);
   opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, 6px);
+  transform: translate(-50%, 12px);
   transition:
-    opacity var(--cv-duration-base) var(--cv-ease-standard),
-    transform var(--cv-duration-base) var(--cv-ease-standard);
+    opacity var(--cv-duration-leave),
+    transform var(--cv-duration-leave) var(--cv-ease-window);
 }
 
 .toast.is-visible {
   opacity: 1;
   transform: translate(-50%, 0);
+  transition-duration: var(--cv-duration-arrive);
+}
+
+@media (forced-colors: active) {
+  .switch {
+    border: 1px solid ButtonText;
+  }
+
+  .switch::before {
+    forced-color-adjust: none;
+    background: ButtonText;
+    top: 2px;
+    left: 2px;
+  }
+
+  .switch:checked {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .switch:checked::before {
+    background: HighlightText;
+  }
+
+  .segmented__option:has(input:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .rate-tiles .rate-row,
+  .chip,
+  .picker {
+    border: 1px solid CanvasText;
+  }
 }

@@ -43,7 +43,7 @@ import {
 import { createCurrencyPicker } from './currency-picker.js';
 import { browserName, buildReport } from './report.js';
 
-const TOAST_MS = 2200;
+const TOAST_MS = 2600;
 // After injecting a bundle, poll the tab until it reports a site. The bundle
 // may still be reading settings and rates on the first check.
 const CONVERT_CHECK_DELAYS_MS = [300, 500];
@@ -467,7 +467,7 @@ async function updateSiteStatus() {
     const name = status.site === 'generic' ? t('sites.generic') : siteName(status.site);
     const { enabled } = state.settings;
     if (enabled && foundNoPrices(status)) setSiteStatus(t('sites.noPrices'), 'warning');
-    else setSiteStatus(t(enabled ? 'sites.active' : 'sites.paused', { site: name }), enabled ? 'success' : 'warning');
+    else setSiteStatus(t(enabled ? 'sites.active' : 'sites.paused', { site: name }), enabled ? 'success' : null);
   } else {
     setSiteStatus(t('sites.notActive'), null);
   }
@@ -606,7 +606,7 @@ function rememberedSiteItem(pattern) {
   const site = patternLabel(pattern);
   const label = t('sites.remove', { site });
   const remove = el('button', {
-    className: 'btn btn--ghost btn--icon btn--sm',
+    className: 'btn btn--icon btn--small',
     text: '×',
     attrs: { type: 'button', 'aria-label': label, title: label },
   });

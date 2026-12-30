@@ -19,7 +19,7 @@ import {
   ratesFromStorage,
   ratesPublishedAt,
 } from '../shared/rates.js';
-import { COPY_FEEDBACK_MS, UI_CLASS, UI_DARK_CLASS } from '../content/ui.js';
+import { COPY_FEEDBACK_MS, UI_AUTO_CLASS, UI_CLASS, UI_DARK_CLASS } from '../content/ui.js';
 import { renderKeycaps, shortcutKeys, smallKeycaps } from './keyboard.js';
 import { createLauncher } from './launcher.js';
 import { renderShops, shopEntries } from './shops.js';
@@ -115,13 +115,13 @@ function renderDemos() {
   const chip = (text, ...classes) => el('span', { className: [UI_CLASS, 'convertili-conversion', ...classes].join(' '), text });
 
   byId('examplePrice').textContent = `${formatMoney(EXAMPLE_PRICE, locale)} TL`;
-  byId('exampleChip').replaceChildren(chip(label, UI_DARK_CLASS));
+  byId('exampleChip').replaceChildren(chip(label, UI_AUTO_CLASS));
   byId('lightChip').replaceChildren(chip(compact, 'convertili-conversion--compact'));
   byId('darkChip').replaceChildren(chip(compact, 'convertili-conversion--compact', UI_DARK_CLASS));
   byId('alwaysDemo').textContent = t('sites.always', { site: 'example.com' });
 
   const copyButton = el('button', {
-    className: `${UI_CLASS} ${UI_DARK_CLASS} convertili-conversion`,
+    className: `${UI_CLASS} ${UI_AUTO_CLASS} convertili-conversion`,
     text: label,
     attrs: { type: 'button' },
   });

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" class="convertili-ui convertili-ui--dark">
+<html lang="en" class="convertili-ui convertili-ui--auto">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark">
+    <meta name="color-scheme" content="light dark">
     <link rel="icon" type="image/png" href="icons/icon32.png">
     <title>Convertili — settings</title>
     <link rel="stylesheet" href="popup.css">
@@ -18,19 +18,14 @@
             <p class="brand__tagline" data-i18n="app.subtitle">Turkish Lira, converted.</p>
           </div>
         </div>
-        <label class="switch">
-          <input
-            id="enableToggle"
-            class="switch__input"
-            type="checkbox"
-            role="switch"
-            aria-label="Enable currency conversion"
-            data-i18n-aria-label="toggle.label"
-          >
-          <span class="switch__track" aria-hidden="true">
-            <span class="switch__thumb"></span>
-          </span>
-        </label>
+        <input
+          id="enableToggle"
+          class="switch"
+          type="checkbox"
+          role="switch"
+          aria-label="Enable currency conversion"
+          data-i18n-aria-label="toggle.label"
+        >
       </header>
 
       <div id="pageActions" class="app-actions" hidden>
@@ -74,7 +69,7 @@
             </div>
             <button
               id="refreshRates"
-              class="btn btn--ghost btn--icon"
+              class="btn btn--icon"
               type="button"
               aria-label="Refresh exchange rates"
               data-i18n-aria-label="rates.refreshLabel"
@@ -97,7 +92,7 @@
             </div>
             <button
               id="addCurrency"
-              class="btn btn--ghost"
+              class="btn btn--small"
               type="button"
               aria-expanded="false"
               aria-controls="currencyPicker"
@@ -107,7 +102,7 @@
             </button>
           </div>
           <div id="currencyChips" class="chip-group chip-group--wrap" aria-describedby="currencyHint"></div>
-          <div id="currencyPicker" class="picker panel" hidden>
+          <div id="currencyPicker" class="picker" hidden>
             <input
               id="currencySearch"
               class="picker__search"
@@ -183,11 +178,11 @@
       </main>
 
       <footer class="app-footer">
-        <span id="siteStatus" class="status-dot truncate" data-i18n="sites.checking">Checking this page…</span>
+        <span id="siteStatus" class="status truncate" data-i18n="sites.checking">Checking this page…</span>
         <span class="app-footer__meta">
           <button
             id="reportProblem"
-            class="btn btn--ghost btn--icon btn--sm"
+            class="btn btn--icon btn--small"
             type="button"
             aria-label="Report a problem with this page"
             data-i18n-aria-label="report.label"
@@ -203,7 +198,7 @@
       </footer>
     </div>
 
-    <div id="statusNotification" class="toast status-dot" role="status" aria-live="polite"></div>
+    <div id="statusNotification" class="toast status glass-panel" role="status" aria-live="polite"></div>
 
     <noscript>
       <p class="notice">Convertili needs JavaScript enabled to change settings.</p>

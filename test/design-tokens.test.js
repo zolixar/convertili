@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 
 /**
  * Guards for the design system (see DESIGN.md): components use tokens only,
- * every token they use exists, and text colour pairs meet WCAG AA.
+ * every token they use exists, the interface is grey, glass stays on what
+ * floats, and text colour pairs meet WCAG AA.
  */
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -52,13 +53,10 @@ function tokenBlocks(css) {
 
 const blocks = tokenBlocks(TOKENS);
 const base = blocks.get('.convertili-ui');
-const darkKey = '.convertili-ui.convertili-ui--dark';
-const THEMES = {
-  light: base,
-  dark: { ...base, ...blocks.get(darkKey) },
-};
+const dark = blocks.get('.convertili-ui.convertili-ui--dark');
+const auto = blocks.get('@media (prefers-color-scheme: dark) > .convertili-ui.convertili-ui--auto');
+const THEMES = { light: base, dark: { ...base, ...dark } };
 const DEFINED = new Set([...blocks.values()].flatMap((declarations) => Object.keys(declarations)));
-const PRIMITIVE = /^--cv-(neutral|green|amber|red|blue|ray)-/;
 
 /** @param {Record<string, string>} theme @param {string} name */
 function resolve(theme, name) {
@@ -71,13 +69,13 @@ function resolve(theme, name) {
 }
 
 /**
- * @param {string} value `#rrggbb` or `rgba(r, g, b, a)`
+ * @param {string} value `#rrggbb` or `#rrggbbaa`
  * @returns {[number, number, number, number]}
  */
 function rgba(value) {
-  if (value.startsWith('#')) return [...value.slice(1).match(/../g).map((part) => parseInt(part, 16)), 1];
-  const [r, g, b, a = 1] = value.match(/[\d.]+/g).map(Number);
-  return [r, g, b, a];
+  assert.match(value, /^#(?:[0-9a-f]{2}){3,4}$/, `${value} is not a hex colour`);
+  const [r, g, b, a = 255] = value.slice(1).match(/../g).map((part) => parseInt(part, 16));
+  return [r, g, b, a / 255];
 }
 
 /** Paint a possibly translucent colour over an opaque one. */
@@ -100,73 +98,95 @@ function contrast(a, b) {
   return (light + 0.05) / (dark + 0.05);
 }
 
-test('tokens define a light base theme and a dark theme that remaps only semantic colours', () => {
+/** @param {Record<string, string>} theme @param {string} fg @param {string[]} layers back to front */
+function ratio(theme, fg, layers) {
+  const hex = (rgb) => rgb.map(Math.round).reduce((out, part) => out + part.toString(16).padStart(2, '0'), '#');
+  const below = layers.reduce((under, name) => {
+    const colour = resolve(theme, name);
+    return hex(under ? composite(colour, under) : rgba(colour).slice(0, 3));
+  }, '');
+  return contrast(composite(resolve(theme, fg), below), rgba(below).slice(0, 3));
+}
+
+test('the dark theme gives new values to existing tokens, and "auto" repeats it exactly', () => {
   assert.ok(base, 'tokens.css must declare tokens on .convertili-ui');
-  const dark = blocks.get(darkKey);
-  assert.ok(dark, `tokens.css must declare the dark theme on ${darkKey}`);
-  for (const name of Object.keys(dark)) {
-    assert.ok(name.startsWith('--cv-color-'), `${name}: themes may only remap semantic colours`);
-    assert.ok(name in base, `${name} is themed but has no light default`);
-  }
-  const semantic = Object.keys(base).filter((name) => name.startsWith('--cv-color-'));
-  const unthemed = semantic.filter((name) => !(name in dark));
-  assert.deepEqual(unthemed, [], 'every semantic colour has a dark value');
+  assert.ok(dark, 'tokens.css must declare the dark theme');
+  for (const name of Object.keys(dark)) assert.ok(name in base, `${name} is dark only`);
+  assert.deepEqual(auto, dark, 'the system-setting block must match .convertili-ui--dark');
+  // Everything that holds a colour changes with the theme, except a mask.
+  const coloured = Object.keys(base).filter((name) => /#[0-9a-f]{3,8}\b/i.test(base[name]));
+  assert.deepEqual(coloured.filter((name) => !(name in dark) && name !== '--cv-rim-mask' && name !== '--cv-lift-chosen'), []);
 });
 
-test('every theme resolves each semantic colour', () => {
+test('the interface is grey: only the error colour has a hue', () => {
   for (const [themeName, theme] of Object.entries(THEMES)) {
-    for (const name of Object.keys(base).filter((key) => key.startsWith('--cv-color-'))) {
-      assert.ok(resolve(theme, name), `${themeName}: ${name} does not resolve`);
+    for (const [name, value] of Object.entries(theme)) {
+      if (name === '--cv-alert') continue;
+      for (const [, digits] of value.matchAll(/#([0-9a-f]{6})(?:[0-9a-f]{2})?\b/gi)) {
+        const parts = digits.match(/../g).map((part) => parseInt(part, 16));
+        assert.ok(Math.max(...parts) - Math.min(...parts) <= 6, `${themeName}: ${name} is not a grey`);
+      }
     }
   }
 });
 
-test('text colour pairs meet WCAG AA (4.5:1) in every theme', () => {
-  const PAIRS = [
-    ['--cv-color-text-strong', '--cv-color-bg'],
-    ['--cv-color-text', '--cv-color-bg'],
-    ['--cv-color-text', '--cv-color-surface'],
-    ['--cv-color-text', '--cv-color-surface-raised'],
-    ['--cv-color-text-muted', '--cv-color-bg'],
-    ['--cv-color-text-muted', '--cv-color-surface'],
-    ['--cv-color-text-muted', '--cv-color-surface-raised'],
-    ['--cv-color-text-subtle', '--cv-color-bg'],
-    ['--cv-color-text-subtle', '--cv-color-surface'],
-    ['--cv-color-text-subtle', '--cv-color-surface-raised'],
-    ['--cv-color-on-primary', '--cv-color-primary'],
-    ['--cv-color-on-primary', '--cv-color-primary-hover'],
-    ['--cv-color-on-brand', '--cv-color-brand'],
-    ['--cv-color-on-accent', '--cv-color-accent'],
-    ['--cv-color-on-accent', '--cv-color-accent-hover'],
-    ['--cv-color-info', '--cv-color-bg'],
-    ['--cv-color-accent-text', '--cv-color-surface'],
-    ['--cv-color-inverse-text', '--cv-color-inverse-bg'],
-    ['--cv-color-warning', '--cv-color-bg'],
-    ['--cv-color-danger', '--cv-color-bg'],
-    // Conversion chips; translucent tints are painted over the background.
-    ['--cv-color-accent-text', '--cv-color-accent-subtle'],
-    ['--cv-color-accent-text-hover', '--cv-color-accent-subtle-hover'],
+test('text meets WCAG AA (4.5:1) and control borders 3:1 in every theme', () => {
+  const surfaces = ['--cv-canvas', '--cv-paper', '--cv-surface', '--cv-fill', '--cv-mat'];
+  const TEXT = [
+    ...surfaces.flatMap((surface) => ['--cv-ink', '--cv-ink-muted', '--cv-alert'].map((ink) => [ink, [surface]])),
+    ['--cv-on-signal', ['--cv-signal']],
+    ['--cv-on-signal', ['--cv-signal-hover']],
+    // Quiet buttons, keys and the chosen row or tab.
+    ['--cv-ink', ['--cv-paper', '--cv-selection']],
+    ['--cv-ink-muted', ['--cv-paper', '--cv-selection']],
+    ['--cv-ink', ['--cv-canvas', '--cv-selection']],
+    ['--cv-ink-muted', ['--cv-canvas', '--cv-tint']],
+    ['--cv-ink-muted', ['--cv-surface', '--cv-tint']],
+    ['--cv-ink', ['--cv-paper', '--cv-selection', '--cv-tint']],
   ];
-
+  const BORDERS = [
+    ['--cv-control', ['--cv-paper']],
+    ['--cv-control', ['--cv-surface']],
+    ['--cv-focus', ['--cv-paper']],
+    ['--cv-focus', ['--cv-canvas']],
+    ['--cv-focus', ['--cv-surface']],
+  ];
   for (const [themeName, theme] of Object.entries(THEMES)) {
-    const page = resolve(theme, '--cv-color-bg');
-    assert.match(page, /^#[0-9a-f]{6}$/i, `${themeName}: --cv-color-bg must be opaque`);
-    for (const [fg, bg] of PAIRS) {
-      const background = composite(resolve(theme, bg), page);
-      const ratio = contrast(composite(resolve(theme, fg), background.map(Math.round).reduce(
-        (hex, channel) => hex + channel.toString(16).padStart(2, '0'), '#')), background);
-      assert.ok(ratio >= 4.5, `${themeName}: ${fg} on ${bg} is ${ratio.toFixed(2)}:1`);
+    for (const [minimum, pairs] of [[4.5, TEXT], [3, BORDERS]]) {
+      for (const [fg, layers] of pairs) {
+        const value = ratio(theme, fg, layers);
+        assert.ok(value >= minimum, `${themeName}: ${fg} on ${layers.join(' + ')} is ${value.toFixed(2)}:1`);
+      }
     }
   }
 });
 
-test('components use only tokens that exist and never palette primitives', () => {
+test('components use only tokens that exist', () => {
   for (const [file, css] of Object.entries(COMPONENTS)) {
     for (const [, name] of css.matchAll(/var\((--cv-[\w-]+)/g)) {
       assert.ok(DEFINED.has(name), `${file} uses undefined token ${name}`);
-      assert.doesNotMatch(name, PRIMITIVE, `${file} uses primitive ${name}`);
     }
   }
+});
+
+test('people who ask for solid surfaces, more contrast or less motion get them', () => {
+  const solid = [...blocks].find(([key]) => key.includes('prefers-reduced-transparency'));
+  assert.match(solid[0], /prefers-contrast: more/);
+  for (const name of ['--cv-glass-page', '--cv-glass-panel']) assert.equal(solid[1][name], 'var(--cv-paper)');
+  for (const name of ['--cv-glass-blur', '--cv-glass-lift']) assert.equal(solid[1][name], 'none');
+  for (const file of ['src/styles/components.css', 'src/styles/content.css']) {
+    assert.match(COMPONENTS[file], /@media \(prefers-reduced-motion: reduce\)/, file);
+    assert.match(COMPONENTS[file], /@media \(forced-colors: active\)/, file);
+  }
+});
+
+test('glass stays on what floats, and never on injected UI', () => {
+  const uses = Object.entries(COMPONENTS).flatMap(([file, css]) =>
+    [...css.matchAll(/backdrop-filter:\s*var/g)].map(() => file));
+  assert.deepEqual(uses, ['src/styles/components.css', 'src/styles/components.css'], 'the bar and the panel');
+  const classes = (page) => [...read(page).matchAll(/class="([^"]*\bglass-[^"]*)"/g)].map(([, value]) => value.split(' ')[0]);
+  assert.deepEqual(classes('src/popup/popup.html'), ['toast']);
+  assert.deepEqual(classes('src/welcome/welcome.html'), ['nav']);
 });
 
 test('components contain no raw colours', () => {
@@ -198,7 +218,8 @@ test('components take spacing, type, shape and motion from the scales', () => {
 
 test('extension pages and injected UI opt into the token scope', () => {
   for (const page of ['popup/popup', 'welcome/welcome']) {
-    assert.match(read(`src/${page}.html`), /<html[^>]*class="convertili-ui convertili-ui--dark"/, page);
+    assert.match(read(`src/${page}.html`), /<html[^>]*class="convertili-ui convertili-ui--auto"/, page);
+    assert.match(read(`src/${page}.html`), /<meta name="color-scheme" content="light dark">/, page);
     const css = COMPONENTS[`src/${page}.css`];
     assert.match(css, /@import '..\/styles\/tokens\.css';\s*@import '..\/styles\/components\.css';/, page);
   }

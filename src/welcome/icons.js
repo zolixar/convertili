@@ -1,5 +1,5 @@
 /**
- * Outline icons for the welcome page: 24px grid, 2px stroke, round joins.
+ * Outline icons for the welcome page: 24px grid, 1.65 stroke, round joins.
  * Path data from Lucide (https://lucide.dev, ISC License).
  */
 
@@ -39,7 +39,7 @@ export function createIcon(document, name, className = '') {
   const icon = ICONS[name] ?? ICONS.globe;
   const svg = document.createElementNS(SVG, 'svg');
   for (const [key, value] of Object.entries({
-    viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2',
+    viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.65',
     'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
   })) svg.setAttribute(key, value);
   if (className) svg.setAttribute('class', className);

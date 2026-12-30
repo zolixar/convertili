@@ -1,8 +1,12 @@
 /*
- * Convertili UI injected into host pages. Every root element carries
- * `.convertili-ui` (the token scope) and resets inherited host styles with
- * `all: initial`, which leaves custom properties intact. Declarations are
- * `!important` so host stylesheets cannot restyle them.
+ * Convertili UI injected into host pages: conversion chips and one panel, in
+ * the greys of the design system and never glass, because both are read.
+ *
+ * Every root element carries `.convertili-ui` (the token scope) and resets
+ * inherited host styles with `all: initial`, which leaves custom properties
+ * intact. Declarations are `!important` so host stylesheets cannot restyle
+ * them. A chip's size is part of the shop's layout: check live shop pages
+ * after changing its margin, padding, border, font or line height.
  */
 
 @import './tokens.css';
@@ -19,16 +23,18 @@ convertili-slot {
   max-width: 100% !important;
   margin: var(--cv-space-025) 0 0 var(--cv-space-075) !important;
   padding: var(--cv-space-025) var(--cv-space-100) !important;
-  border: var(--cv-border-width) solid var(--cv-color-accent-border) !important;
-  border-radius: var(--cv-radius-sm) !important;
-  background: var(--cv-color-accent-subtle) !important;
-  color: var(--cv-color-accent-text) !important;
+  border: var(--cv-border-width) solid var(--cv-edge) !important;
+  /* A capsule on one line, and still a clean box when a narrow card wraps it. */
+  border-radius: var(--cv-r-row) !important;
+  /* Opaque, so the text stays readable whatever the shop puts behind it. */
+  background: var(--cv-fill) !important;
+  color: var(--cv-ink) !important;
   font-family: var(--cv-font-system) !important;
-  font-size: var(--cv-font-size-sm) !important;
+  font-size: var(--cv-font-size-detail) !important;
   font-weight: var(--cv-font-weight-semibold) !important;
   font-variant-numeric: tabular-nums !important;
   line-height: var(--cv-line-height-tight) !important;
-  letter-spacing: var(--cv-letter-spacing-normal) !important;
+  letter-spacing: var(--cv-tracking-none) !important;
   text-align: left !important;
   text-decoration: none !important;
   text-transform: none !important;
@@ -40,19 +46,21 @@ convertili-slot {
   appearance: none !important;
   -webkit-appearance: none !important;
   transition:
-    var(--cv-transition-colors),
-    transform var(--cv-duration-fast) var(--cv-ease-standard) !important;
-  animation: convertili-fade-in var(--cv-duration-base) var(--cv-ease-out) !important;
+    background-color var(--cv-duration-hover),
+    border-color var(--cv-duration-hover),
+    transform var(--cv-duration-press) var(--cv-ease-out) !important;
+  animation: convertili-fade-in var(--cv-duration-leave) !important;
 }
 
-.convertili-conversion:hover {
-  border-color: var(--cv-color-accent-border-hover) !important;
-  background: var(--cv-color-accent-subtle-hover) !important;
-  color: var(--cv-color-accent-text-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .convertili-conversion:hover {
+    border-color: var(--cv-control) !important;
+    background: var(--cv-mat) !important;
+  }
 }
 
 .convertili-conversion:active {
-  transform: translateY(1px) !important;
+  transform: scale(0.97) !important;
 }
 
 .convertili-conversion:focus-visible {
@@ -62,16 +70,15 @@ convertili-slot {
 
 .convertili-conversion--copied,
 .convertili-conversion--copied:hover {
-  border-color: var(--cv-color-accent) !important;
-  background: var(--cv-color-accent) !important;
-  color: var(--cv-color-on-accent) !important;
+  border-color: var(--cv-signal) !important;
+  background: var(--cv-signal) !important;
+  color: var(--cv-on-signal) !important;
 }
 
 .convertili-conversion--compact {
   margin: var(--cv-space-025) 0 0 var(--cv-space-050) !important;
   padding: var(--cv-space-px) var(--cv-space-075) !important;
-  border-radius: var(--cv-radius-sm) !important;
-  font-size: var(--cv-font-size-xs) !important;
+  font-size: var(--cv-font-size-label) !important;
   animation: none !important;
 }
 
@@ -111,7 +118,8 @@ convertili-slot::after {
   animation: none !important;
 }
 
-/* JSON-LD fallback panel (generic pages) */
+/* Floating panel: a product price the page only declares, or a right-click
+   result. It is text, so it is paper. */
 
 .convertili-jsonld-panel {
   all: initial !important;
@@ -125,14 +133,14 @@ convertili-slot::after {
   box-sizing: border-box !important;
   width: min(320px, calc(100vw - 2 * var(--cv-space-200))) !important;
   padding: var(--cv-space-150) var(--cv-space-175) !important;
-  border: var(--cv-border-width) solid var(--cv-color-border) !important;
-  border-radius: var(--cv-radius-xl) !important;
-  background: var(--cv-color-bg) !important;
-  color: var(--cv-color-text) !important;
-  box-shadow: var(--cv-shadow-lg) !important;
+  border: var(--cv-border-width) solid var(--cv-edge) !important;
+  border-radius: var(--cv-r-panel) !important;
+  background: var(--cv-paper) !important;
+  color: var(--cv-ink) !important;
+  box-shadow: var(--cv-lift-window) !important;
   font-family: var(--cv-font-system) !important;
-  font-size: var(--cv-font-size-sm) !important;
-  font-weight: var(--cv-font-weight-medium) !important;
+  font-size: var(--cv-font-size-small) !important;
+  font-weight: var(--cv-font-weight-regular) !important;
   line-height: var(--cv-line-height-base) !important;
   text-align: start !important;
 }
@@ -154,42 +162,41 @@ convertili-slot::after {
 .convertili-jsonld-original,
 .convertili-jsonld-note {
   margin: 0 !important;
-  font-size: var(--cv-font-size-sm) !important;
-  font-weight: var(--cv-font-weight-medium) !important;
+  font-size: var(--cv-font-size-small) !important;
+  font-weight: var(--cv-font-weight-regular) !important;
 }
 
 .convertili-jsonld-title {
-  color: var(--cv-color-text-subtle) !important;
+  color: var(--cv-ink-muted) !important;
   font-weight: var(--cv-font-weight-semibold) !important;
 }
 
 .convertili-jsonld-name {
   overflow: hidden !important;
-  color: var(--cv-color-text-muted) !important;
+  color: var(--cv-ink-muted) !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
 }
 
 .convertili-jsonld-note {
   margin-top: calc(-1 * var(--cv-space-050)) !important;
-  color: var(--cv-color-text-subtle) !important;
+  color: var(--cv-ink-muted) !important;
 }
 
 .convertili-jsonld-note.convertili-jsonld-message {
   margin-top: 0 !important;
-  color: var(--cv-color-text-muted) !important;
 }
 
 .convertili-jsonld-original {
-  color: var(--cv-color-text-subtle) !important;
+  color: var(--cv-ink-muted) !important;
   font-variant-numeric: tabular-nums !important;
 }
 
 .convertili-jsonld-values {
   margin: 0 0 var(--cv-space-050) !important;
-  color: var(--cv-color-text) !important;
-  font-size: var(--cv-font-size-xl) !important;
-  font-weight: var(--cv-font-weight-bold) !important;
+  color: var(--cv-ink) !important;
+  font-size: var(--cv-font-size-text) !important;
+  font-weight: var(--cv-font-weight-title) !important;
   font-variant-numeric: tabular-nums !important;
   overflow-wrap: anywhere !important;
 }
@@ -200,7 +207,14 @@ convertili-slot::after {
   all: initial !important;
   font-family: var(--cv-font-system) !important;
   cursor: pointer !important;
-  transition: var(--cv-transition-colors) !important;
+  transition:
+    background-color var(--cv-duration-hover),
+    transform var(--cv-duration-press) var(--cv-ease-out) !important;
+}
+
+.convertili-jsonld-close:active,
+.convertili-jsonld-copy:active {
+  transform: scale(0.97) !important;
 }
 
 .convertili-jsonld-close {
@@ -209,29 +223,42 @@ convertili-slot::after {
   justify-content: center !important;
   width: 22px !important;
   height: 22px !important;
-  border-radius: var(--cv-radius-sm) !important;
-  color: var(--cv-color-text-subtle) !important;
-  font-size: var(--cv-font-size-xl) !important;
+  border-radius: var(--cv-r-full) !important;
+  color: var(--cv-ink-muted) !important;
+  font-size: var(--cv-font-size-text) !important;
   line-height: var(--cv-line-height-none) !important;
-}
-
-.convertili-jsonld-close:hover {
-  background: var(--cv-color-surface) !important;
-  color: var(--cv-color-text) !important;
 }
 
 .convertili-jsonld-copy {
   align-self: flex-start !important;
   padding: var(--cv-space-075) var(--cv-space-150) !important;
-  border-radius: var(--cv-radius-md) !important;
-  background: var(--cv-color-accent) !important;
-  color: var(--cv-color-on-accent) !important;
-  font-size: var(--cv-font-size-sm) !important;
+  border-radius: var(--cv-r-full) !important;
+  background: var(--cv-signal) !important;
+  color: var(--cv-on-signal) !important;
+  font-size: var(--cv-font-size-small) !important;
   font-weight: var(--cv-font-weight-semibold) !important;
 }
 
-.convertili-jsonld-copy:hover {
-  background: var(--cv-color-accent-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .convertili-jsonld-close:hover {
+    background: var(--cv-tint) !important;
+    color: var(--cv-ink) !important;
+  }
+
+  .convertili-jsonld-copy:hover {
+    background: var(--cv-signal-hover) !important;
+  }
+}
+
+/* The panel floats over the page, so its buttons can grow for a finger. Chips
+   cannot: they sit in the shop's own rows. */
+@media (pointer: coarse) {
+  .convertili-jsonld-close,
+  .convertili-jsonld-copy {
+    box-sizing: border-box !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
 }
 
 .convertili-jsonld-close:focus-visible,
@@ -254,15 +281,10 @@ convertili-slot::after {
   border: 0 !important;
 }
 
+/* A chip only fades in. Many can appear at once, so nothing travels. */
 @keyframes convertili-fade-in {
   from {
     opacity: 0;
-    transform: translateY(-2px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 

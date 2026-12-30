@@ -922,6 +922,7 @@
   var UI_CLASS = "convertili-ui";
   var UI_SELECTOR = `.${UI_CLASS}`;
   var UI_DARK_CLASS = "convertili-ui--dark";
+  var UI_AUTO_CLASS = "convertili-ui--auto";
   var COPY_FEEDBACK_MS = 1200;
 
   // src/welcome/keyboard.js
@@ -1228,7 +1229,7 @@
       viewBox: "0 0 24 24",
       fill: "none",
       stroke: "currentColor",
-      "stroke-width": "2",
+      "stroke-width": "1.65",
       "stroke-linecap": "round",
       "stroke-linejoin": "round",
       "aria-hidden": "true"
@@ -1299,7 +1300,7 @@
         button.setAttribute("aria-pressed", String(button.dataset.category === active));
       }
       const visible = entries.filter((entry) => active === "all" || entry.category === active);
-      grid.replaceChildren(...visible.map((entry) => el2("li", { className: "shop-card panel", attrs: { "data-shop": entry.id } }, [
+      grid.replaceChildren(...visible.map((entry) => el2("li", { className: "shop-card card", attrs: { "data-shop": entry.id } }, [
         createIcon(document2, entry.icon, "shop-card__icon"),
         el2("div", { className: "shop-card__body" }, [
           el2("span", { className: "shop-card__name", text: entry.name }),
@@ -1397,12 +1398,12 @@
     const compact = `(≈ ${conversions[0].formatted} ${conversions[0].code} +${conversions.length - 1})`;
     const chip = (text, ...classes) => el("span", { className: [UI_CLASS, "convertili-conversion", ...classes].join(" "), text });
     byId("examplePrice").textContent = `${formatMoney(EXAMPLE_PRICE, locale)} TL`;
-    byId("exampleChip").replaceChildren(chip(label, UI_DARK_CLASS));
+    byId("exampleChip").replaceChildren(chip(label, UI_AUTO_CLASS));
     byId("lightChip").replaceChildren(chip(compact, "convertili-conversion--compact"));
     byId("darkChip").replaceChildren(chip(compact, "convertili-conversion--compact", UI_DARK_CLASS));
     byId("alwaysDemo").textContent = t("sites.always", { site: "example.com" });
     const copyButton = el("button", {
-      className: `${UI_CLASS} ${UI_DARK_CLASS} convertili-conversion`,
+      className: `${UI_CLASS} ${UI_AUTO_CLASS} convertili-conversion`,
       text: label,
       attrs: { type: "button" }
     });
