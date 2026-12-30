@@ -651,13 +651,22 @@ body {
 
 @media (pointer: coarse) {
   .nav__link,
+  .nav__cta,
+  .launcher__input,
   .launcher__tab,
   .filter {
     min-height: 44px;
   }
 
+  .launcher__search {
+    padding-block: var(--cv-space-100);
+  }
+
   .footer__column a {
-    padding: var(--cv-space-125) 0;
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 
@@ -698,6 +707,15 @@ body {
   .bento__card--wide,
   .bento__card--full {
     grid-column: auto;
+  }
+}
+
+/* With more contrast all text is ink, so the choice gets an outline. */
+@media (prefers-contrast: more) {
+  .launcher__tab[aria-selected='true'],
+  .filter[aria-pressed='true'] {
+    outline: 2px solid var(--cv-ink);
+    outline-offset: -2px;
   }
 }
 

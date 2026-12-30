@@ -388,6 +388,14 @@ a {
   .btn--icon.btn--small {
     width: 44px;
   }
+
+  .brand:is(a) {
+    min-height: 44px;
+  }
+
+  .credit {
+    padding: var(--cv-space-175) 0;
+  }
 }
 
 /* Check row: a native checkbox with a one-line label. */
@@ -413,6 +421,12 @@ a {
   margin: 0;
   accent-color: var(--cv-signal);
   cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .check-row:not([aria-hidden] *) {
+    min-height: 44px;
+  }
 }
 
 /* Card: one object on the canvas. */

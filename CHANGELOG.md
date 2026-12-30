@@ -14,6 +14,8 @@ All notable changes to Convertili are documented here. The project follows
   were always dark.
 - Solid surfaces for people who reduce transparency, and forced-colours support
   on the popup and welcome page.
+- Larger controls in the popup and on the welcome page when a touch screen is
+  used.
 
 ### Changed
 
