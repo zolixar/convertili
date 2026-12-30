@@ -48,6 +48,7 @@
   var MAX_CONVERTIBLE_PRICE = 1e10;
   var MAX_PRICE_TEXT_LENGTH = 500;
   var SCAN_DEBOUNCE_MS = 300;
+  var SCAN_MAX_WAIT_MS = 1200;
 
   // src/shared/sites.js
   function detectSite(hostname) {
@@ -79,6 +80,7 @@
     "currencies.noMatch": "لا توجد عملة مطابقة.",
     "sites.active": "مفعّل على {site}",
     "sites.paused": "متوقف مؤقتًا · {site}",
+    "sites.noPrices": "لم يُعثر على أسعار بالليرة هنا",
     "sites.notActive": "غير مفعّل على هذا الموقع",
     "sites.checking": "جارٍ فحص هذه الصفحة…",
     "sites.convertPage": "تحويل هذه الصفحة",
@@ -89,6 +91,7 @@
     "sites.alwaysHint": "يطلب Chrome الإذن مرة واحدة لهذا الموقع فقط.",
     "sites.heading": "يُحوَّل دائمًا",
     "sites.count": "{count} مواقع",
+    "sites.countOne": "موقع واحد",
     "sites.remove": "إيقاف التحويل على {site}",
     "rates.heading": "الأسعار",
     "rates.refresh": "تحديث",
@@ -240,6 +243,7 @@
     "currencies.noMatch": "No currency matches.",
     "sites.active": "Active on {site}",
     "sites.paused": "Paused · {site}",
+    "sites.noPrices": "No lira prices found here",
     "sites.notActive": "Not active on this site",
     "sites.checking": "Checking this page…",
     "sites.convertPage": "Convert this page",
@@ -250,6 +254,7 @@
     "sites.alwaysHint": "Chrome asks once for access to this site only.",
     "sites.heading": "Always converted",
     "sites.count": "{count} sites",
+    "sites.countOne": "1 site",
     "sites.remove": "Stop converting {site}",
     "rates.heading": "Rates",
     "rates.refresh": "Refresh",
@@ -401,6 +406,7 @@
     "currencies.noMatch": "Aucune devise ne correspond.",
     "sites.active": "Actif sur {site}",
     "sites.paused": "En pause · {site}",
+    "sites.noPrices": "Aucun prix en livres trouvé ici",
     "sites.notActive": "Inactif sur ce site",
     "sites.checking": "Vérification de cette page…",
     "sites.convertPage": "Convertir cette page",
@@ -411,6 +417,7 @@
     "sites.alwaysHint": "Chrome demande une seule fois l’accès à ce site uniquement.",
     "sites.heading": "Toujours convertis",
     "sites.count": "{count} sites",
+    "sites.countOne": "1 site",
     "sites.remove": "Ne plus convertir {site}",
     "rates.heading": "Taux",
     "rates.refresh": "Actualiser",
@@ -562,6 +569,7 @@
     "currencies.noMatch": "Eşleşen para birimi yok.",
     "sites.active": "{site} üzerinde etkin",
     "sites.paused": "Duraklatıldı · {site}",
+    "sites.noPrices": "Burada TL fiyatı bulunamadı",
     "sites.notActive": "Bu sitede etkin değil",
     "sites.checking": "Bu sayfa kontrol ediliyor…",
     "sites.convertPage": "Bu sayfayı dönüştür",
@@ -572,6 +580,7 @@
     "sites.alwaysHint": "Chrome yalnızca bu site için bir kez izin ister.",
     "sites.heading": "Her zaman çevrilenler",
     "sites.count": "{count} site",
+    "sites.countOne": "1 site",
     "sites.remove": "{site} için çevirmeyi durdur",
     "rates.heading": "Kurlar",
     "rates.refresh": "Yenile",
@@ -760,7 +769,8 @@
   }
 
   // src/shared/price-parser.js
-  var CURRENCY_TOKEN = /(?:₺|(?<![\p{L}])(?:TL|TRY)(?![\p{L}]))/iu;
+  var CURRENCY_TOKEN = new RegExp("₺|(?<!\\p{L})(?:[Tt][Ll]|TRY)(?!\\p{L})", "u");
+  var PERCENTAGE = /%(?:100|\d{1,2})(?![\d.,])|(?<![\d.,])(?:100|\d{1,2})%(?!\d)/g;
   var NUMBER_CANDIDATE = /\d[\d.,\u00A0\u202F\u2007\u2009 ]*\d|\d/g;
   var SKIP_PATTERNS = [
     new RegExp("(?<![\\p{L}])(?:taksit\\p{L}*|aylık|peşin\\p{L}*|vade\\p{L}*|kredi\\p{L}*|bonus\\p{L}*|puan\\p{L}*)(?![\\p{L}])", "iu"),
@@ -779,14 +789,17 @@
     return (normalized.match(NUMBER_CANDIDATE) ?? []).map((token) => token.trim()).filter((token) => token.length > 0 && /\d/.test(token));
   }
   function parseAmountToken(token) {
-    const value = String(token).trim().replace(/[\s\u00A0\u202F\u2007\u2009]/g, "").replace(/[^\d.,]/g, "");
-    if (!value || !/\d/.test(value)) return null;
+    const spaced = String(token).replace(/[^\d.,\s]/g, "").replace(/\s+(?=[.,]\d)/g, "").replace(/\s+/g, " ").trim();
+    if (!/\d/.test(spaced)) return null;
+    if (spaced.includes(" ") && !/^\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?$/.test(spaced)) return null;
+    const value = spaced.replaceAll(" ", "");
     if (value.includes(".") && value.includes(",")) {
       const decimal = value.lastIndexOf(",") > value.lastIndexOf(".") ? "," : ".";
       const index = value.lastIndexOf(decimal);
-      return toFiniteNumber(
-        `${value.slice(0, index).replace(/[.,]/g, "")}.${value.slice(index + 1)}`
-      );
+      const groups = value.slice(0, index).split(decimal === "," ? "." : ",");
+      const decimals = value.slice(index + 1);
+      if (!isThousandsGrouping(groups) || decimals.length > 3) return null;
+      return toFiniteNumber(`${groups.join("")}.${decimals}`);
     }
     const separator = value.includes(",") ? "," : value.includes(".") ? "." : "";
     if (!separator) return toFiniteNumber(value);
@@ -816,11 +829,18 @@
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
   }
+  function parseSchemaPrice(value) {
+    const text = String(value ?? "").trim();
+    const price = /^\d+\.\d{4,}$/.test(text) ? Number(text) : parseAmountToken(text);
+    return price !== null && price > 0 ? price : null;
+  }
   function extractPrice(text) {
     const normalized = normalizePriceText(text);
     if (!normalized || normalized.length > MAX_PRICE_TEXT_LENGTH) return null;
     if (!hasCurrencyToken(normalized)) return null;
-    const tokens = amountTokens(normalized);
+    const withoutDiscount = normalized.replace(PERCENTAGE, " ");
+    if (withoutDiscount.includes("%")) return null;
+    const tokens = amountTokens(withoutDiscount);
     if (tokens.length !== 1) return null;
     const parsed = parseAmountToken(tokens[0]);
     if (parsed === null) return null;
@@ -876,8 +896,8 @@
       if (currency === "TRY" || currency === "TL") {
         const rawPrice = record.price ?? record.lowPrice ?? record.highPrice ?? record.value;
         if (rawPrice !== void 0 && rawPrice !== null) {
-          const price = parseAmountToken(String(rawPrice));
-          if (price !== null && price > 0) {
+          const price = parseSchemaPrice(rawPrice);
+          if (price !== null) {
             return { price, currency: "TRY", name: productName };
           }
         }
@@ -934,14 +954,9 @@
     const meta = document2.querySelector(`meta[property="${property}"], meta[name="${property}"]`);
     return meta?.getAttribute("content") ?? null;
   }
-  function parsePrice(raw) {
-    if (!raw) return null;
-    const price = parseAmountToken(String(raw).trim());
-    return price !== null && price > 0 ? price : null;
-  }
   function findProductPriceFromMeta(document2) {
     const ogCurrency = metaContent(document2, "product:price:currency") ?? metaContent(document2, "og:price:currency");
-    const ogPrice = parsePrice(metaContent(document2, "product:price:amount") ?? metaContent(document2, "og:price:amount"));
+    const ogPrice = parseSchemaPrice(metaContent(document2, "product:price:amount") ?? metaContent(document2, "og:price:amount"));
     if (ogPrice !== null && TRY.test(ogCurrency ?? "")) {
       const name = metaContent(document2, "og:title") ?? void 0;
       return { price: ogPrice, currency: "TRY", ...name ? { name } : {} };
@@ -951,7 +966,7 @@
       const currencyElement = scope?.querySelector('[itemprop="priceCurrency"]');
       const currency = currencyElement?.getAttribute("content") ?? currencyElement?.textContent ?? "";
       if (!TRY.test(currency)) continue;
-      const price = parsePrice(element.getAttribute("content") ?? element.textContent);
+      const price = parseSchemaPrice(element.getAttribute("content") ?? element.textContent);
       if (price === null) continue;
       const product = element.closest('[itemtype*="schema.org/Product"]');
       const name = product?.querySelector('[itemprop="name"]')?.getAttribute("content") ?? product?.querySelector('[itemprop="name"]')?.textContent?.trim();
@@ -1015,18 +1030,29 @@
   function isStale(timestamp, now = Date.now(), maxAge = RATE_STALE_MS) {
     return !Number.isFinite(timestamp) || now - Number(timestamp) > maxAge;
   }
-  function formatMoney(value, locale = "en-US") {
+  var decimalsByCurrency = /* @__PURE__ */ new Map();
+  function currencyDecimals(code) {
+    let decimals = decimalsByCurrency.get(code);
+    if (decimals === void 0) {
+      const { maximumFractionDigits } = new Intl.NumberFormat("en", { style: "currency", currency: code }).resolvedOptions();
+      decimals = Math.min(maximumFractionDigits, 2);
+      decimalsByCurrency.set(code, decimals);
+    }
+    return decimals;
+  }
+  function formatMoney(value, locale = "en-US", code = "TRY") {
     if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+    const decimals = currencyDecimals(code);
     return new Intl.NumberFormat(locale, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
     }).format(value);
   }
   function buildConversions(amount, rates, codes, locale, feePercent = 0) {
     const conversions = [];
     for (const code of codes) {
       const value = convertAmount(amount, rates, code, feePercent);
-      if (value !== null) conversions.push({ code, value, formatted: formatMoney(value, locale) });
+      if (value !== null) conversions.push({ code, value, formatted: formatMoney(value, locale, code) });
     }
     return conversions;
   }
@@ -1290,12 +1316,24 @@
     const selector = CHIP_ANCHORS[site];
     return selector ? element.closest(selector) : null;
   }
+  var CROSSED_OUT_SELECTOR = "del, s, strike";
+  var MAX_STRIKE_DEPTH = 3;
+  function isCrossedOut(element) {
+    if (element.closest(CROSSED_OUT_SELECTOR)) return true;
+    const window2 = element.ownerDocument.defaultView;
+    for (let node = element, depth = 0; node && depth <= MAX_STRIKE_DEPTH; node = node.parentElement, depth += 1) {
+      const style = window2.getComputedStyle(node);
+      if (/line-through/.test(style.textDecorationLine || style.textDecoration || "")) return true;
+    }
+    return false;
+  }
   function priceText(element, site) {
     const copy = (
       /** @type {Element} */
       element.cloneNode(true)
     );
     copy.querySelectorAll(UI_SELECTOR).forEach((node) => node.remove());
+    if (site === "generic") copy.querySelectorAll(CROSSED_OUT_SELECTOR).forEach((node) => node.remove());
     if (site === "akakce" && element.matches(".pt_v8, .pt_v9")) {
       copy.querySelectorAll(":scope > span").forEach((node) => node.remove());
     }
@@ -1546,7 +1584,6 @@
   }
 
   // src/content/text-prices.js
-  var CURRENCY_HINT = new RegExp("₺|(?<!\\p{L})(?:TL|TRY)(?!\\p{L})", "iu");
   var IGNORED = [
     "script",
     "style",
@@ -1567,22 +1604,24 @@
     UI_SELECTOR
   ].join(", ");
   var MAX_PRICE_TEXT = 60;
+  var MAX_RAW_TEXT = 1e3;
   var MAX_CLIMB = 3;
   function findTextPriceElements(document2, { site = "generic", limit = 200 } = {}) {
     if (!document2.body) return [];
     const window2 = document2.defaultView;
     const walker = document2.createTreeWalker(document2.body, window2.NodeFilter.SHOW_TEXT, {
-      acceptNode: (node) => CURRENCY_HINT.test(node.nodeValue ?? "") ? window2.NodeFilter.FILTER_ACCEPT : window2.NodeFilter.FILTER_SKIP
+      acceptNode: (node) => CURRENCY_TOKEN.test(node.nodeValue ?? "") ? window2.NodeFilter.FILTER_ACCEPT : window2.NodeFilter.FILTER_SKIP
     });
     const found = /* @__PURE__ */ new Set();
     for (let node = walker.nextNode(); node && found.size < limit; node = walker.nextNode()) {
       let element = node.parentElement;
       if (!element || element.closest(IGNORED)) continue;
       for (let depth = 0; element && depth <= MAX_CLIMB; depth += 1, element = element.parentElement) {
+        if (element.textContent.length > MAX_RAW_TEXT) break;
         const text = normalizePriceText(priceText(element, site));
         if (text.length > MAX_PRICE_TEXT) break;
         if (extractPrice(text) !== null) {
-          if (!shouldSkipPrice(text, site)) found.add(element);
+          if (!shouldSkipPrice(text, site) && !isCrossedOut(element)) found.add(element);
           break;
         }
       }
@@ -1692,8 +1731,9 @@
      * @returns {Element[]}
      */
     candidates() {
-      const matched = Array.from(this.document.querySelectorAll(this.selector));
-      if (this.site !== "generic") return matched;
+      const all = Array.from(this.document.querySelectorAll(this.selector));
+      if (this.site !== "generic") return all;
+      const matched = all.filter((element) => !isCrossedOut(element));
       const holdsPrice = matched.some((element) => !this.hasMatchedDescendant(element) && extractPrice(normalizePriceText(priceText(element, this.site))) !== null);
       return holdsPrice ? matched : [...matched, ...findTextPriceElements(this.document, { site: this.site })];
     }
@@ -2040,10 +2080,11 @@
     if (!selector) return;
     let settings = settingsFromStorage({});
     let snapshot = ratesFromStorage({});
-    let jsonLdDismissedSignature = "";
+    let dismissedProduct = "";
     let jsonLdSignature = "";
     let observer = null;
     let scanTimer = null;
+    let scanDeadline = 0;
     let ratesRequest = null;
     let applyScheduled = false;
     let visibleScanPending = false;
@@ -2137,12 +2178,13 @@
         settings.feePercent
       );
       if (conversions.length === 0) return hideJsonLdPanel();
+      const productKey = JSON.stringify([product.price, product.name ?? ""]);
+      if (dismissedProduct === productKey) return hideJsonLdPanel();
       const signature = JSON.stringify({
         price: product.price,
         name: product.name ?? "",
         conversions
       });
-      if (jsonLdDismissedSignature === signature) return hideJsonLdPanel();
       if (jsonLdSignature === signature && jsonLdPanel.element?.isConnected) return;
       jsonLdSignature = signature;
       jsonLdPanel.render({
@@ -2150,7 +2192,7 @@
         conversions,
         note: settings.feePercent > 0 ? i18n.t("conversion.fee", { fee: formatFee(settings.feePercent, locale) }) : "",
         onDismiss: () => {
-          jsonLdDismissedSignature = signature;
+          dismissedProduct = productKey;
           jsonLdSignature = "";
         }
       });
@@ -2235,7 +2277,9 @@
       return Boolean(element.closest(selector) || element.querySelector(selector));
     }
     function scheduleScan() {
+      const now = Date.now();
       if (scanTimer) clearTimeout(scanTimer);
+      else scanDeadline = now + SCAN_MAX_WAIT_MS;
       scanTimer = setTimeout(() => {
         scanTimer = null;
         if (!converter.active) return;
@@ -2245,7 +2289,7 @@
         }
         converter.scan();
         updateJsonLdFallback();
-      }, SCAN_DEBOUNCE_MS);
+      }, Math.max(0, Math.min(SCAN_DEBOUNCE_MS, scanDeadline - now)));
     }
     function installStorageListener() {
       chrome.storage.onChanged.addListener((changes, areaName) => {

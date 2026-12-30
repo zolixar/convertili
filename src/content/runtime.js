@@ -1,4 +1,4 @@
-import { MESSAGES, SCAN_DEBOUNCE_MS, STORAGE_KEYS } from '../shared/constants.js';
+import { MESSAGES, SCAN_DEBOUNCE_MS, SCAN_MAX_WAIT_MS, STORAGE_KEYS } from '../shared/constants.js';
 import { createTranslator, detectLocale } from '../shared/i18n.js';
 import { findProductPriceFromJsonLd } from '../shared/json-ld.js';
 import { findProductPriceFromMeta } from '../shared/meta-price.js';
@@ -46,10 +46,11 @@ export async function startContent(siteId) {
 
   let settings = settingsFromStorage({});
   let snapshot = ratesFromStorage({});
-  let jsonLdDismissedSignature = '';
+  let dismissedProduct = '';
   let jsonLdSignature = '';
   let observer = null;
   let scanTimer = null;
+  let scanDeadline = 0;
   let ratesRequest = null;
   let applyScheduled = false;
   let visibleScanPending = false;
@@ -156,12 +157,15 @@ export async function startContent(siteId) {
     );
     if (conversions.length === 0) return hideJsonLdPanel();
 
+    // Dismissed means dismissed: new rates or settings must not bring it back.
+    const productKey = JSON.stringify([product.price, product.name ?? '']);
+    if (dismissedProduct === productKey) return hideJsonLdPanel();
+
     const signature = JSON.stringify({
       price: product.price,
       name: product.name ?? '',
       conversions,
     });
-    if (jsonLdDismissedSignature === signature) return hideJsonLdPanel();
     if (jsonLdSignature === signature && jsonLdPanel.element?.isConnected) return;
 
     jsonLdSignature = signature;
@@ -172,7 +176,7 @@ export async function startContent(siteId) {
         ? i18n.t('conversion.fee', { fee: formatFee(settings.feePercent, locale) })
         : '',
       onDismiss: () => {
-        jsonLdDismissedSignature = signature;
+        dismissedProduct = productKey;
         jsonLdSignature = '';
       },
     });
@@ -275,7 +279,9 @@ export async function startContent(siteId) {
   }
 
   function scheduleScan() {
+    const now = Date.now();
     if (scanTimer) clearTimeout(scanTimer);
+    else scanDeadline = now + SCAN_MAX_WAIT_MS;
     scanTimer = setTimeout(() => {
       scanTimer = null;
       if (!converter.active) return;
@@ -285,7 +291,7 @@ export async function startContent(siteId) {
       }
       converter.scan();
       updateJsonLdFallback();
-    }, SCAN_DEBOUNCE_MS);
+    }, Math.max(0, Math.min(SCAN_DEBOUNCE_MS, scanDeadline - now)));
   }
 
   function installStorageListener() {

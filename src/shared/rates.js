@@ -222,15 +222,36 @@ export function isStale(timestamp, now = Date.now(), maxAge = RATE_STALE_MS) {
   return !Number.isFinite(timestamp) || now - Number(timestamp) > maxAge;
 }
 
+/** @type {Map<string, number>} */
+const decimalsByCurrency = new Map();
+
+/**
+ * Decimals to show for a currency: none for yen or won, two for the rest
+ * (dinars officially have three, but shops and banks show two or fewer).
+ *
+ * @param {string} code
+ */
+function currencyDecimals(code) {
+  let decimals = decimalsByCurrency.get(code);
+  if (decimals === undefined) {
+    const { maximumFractionDigits } = new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions();
+    decimals = Math.min(maximumFractionDigits, 2);
+    decimalsByCurrency.set(code, decimals);
+  }
+  return decimals;
+}
+
 /**
  * @param {number|null|undefined} value
  * @param {string} [locale]
+ * @param {string} [code] currency of the value; lira when omitted
  */
-export function formatMoney(value, locale = 'en-US') {
+export function formatMoney(value, locale = 'en-US', code = 'TRY') {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  const decimals = currencyDecimals(code);
   return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
   }).format(value);
 }
 
@@ -248,7 +269,7 @@ export function buildConversions(amount, rates, codes, locale, feePercent = 0) {
   const conversions = [];
   for (const code of codes) {
     const value = convertAmount(amount, rates, code, feePercent);
-    if (value !== null) conversions.push({ code, value, formatted: formatMoney(value, locale) });
+    if (value !== null) conversions.push({ code, value, formatted: formatMoney(value, locale, code) });
   }
   return conversions;
 }

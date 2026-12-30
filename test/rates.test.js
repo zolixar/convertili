@@ -151,3 +151,9 @@ test('normalizeFallbackPayload reads lower-case per-TRY rates and the publish da
   assert.throws(() => normalizeFallbackPayload({ date: '2026-12-16' }), /no TRY rates/);
   assert.throws(() => normalizeFallbackPayload({ try: { btc: 1 } }), /no usable rates/);
 });
+
+test('currencies without minor units are shown without decimals', () => {
+  const formatted = buildConversions(1000, { JPY: 0.35, KRW: 0.035, EUR: 50, TND: 16 }, ['JPY', 'KRW', 'EUR', 'TND'], 'en-US')
+    .map((item) => item.formatted);
+  assert.deepEqual(formatted, ['2,857', '28,571', '20.00', '62.50']);
+});

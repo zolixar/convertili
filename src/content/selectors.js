@@ -197,8 +197,29 @@ export function chipAnchor(element, site) {
   return selector ? element.closest(selector) : null;
 }
 
+const CROSSED_OUT_SELECTOR = 'del, s, strike';
+// Shops put line-through on the price or on a wrapper close to it.
+const MAX_STRIKE_DEPTH = 3;
+
 /**
- * Text of a price element without Convertili's own UI or site metadata.
+ * Whether a price is shown crossed out: the old price of a discount. Built-in
+ * shops leave those out by selector; other shops need this check.
+ *
+ * @param {Element} element
+ */
+export function isCrossedOut(element) {
+  if (element.closest(CROSSED_OUT_SELECTOR)) return true;
+  const window = element.ownerDocument.defaultView;
+  for (let node = element, depth = 0; node && depth <= MAX_STRIKE_DEPTH; node = node.parentElement, depth += 1) {
+    const style = window.getComputedStyle(node);
+    if (/line-through/.test(style.textDecorationLine || style.textDecoration || '')) return true;
+  }
+  return false;
+}
+
+/**
+ * Text of a price element without Convertili's own UI, crossed-out prices on
+ * generic pages, or site metadata.
  *
  * @param {Element} element
  * @param {string} site
@@ -207,6 +228,7 @@ export function chipAnchor(element, site) {
 export function priceText(element, site) {
   const copy = /** @type {Element} */ (element.cloneNode(true));
   copy.querySelectorAll(UI_SELECTOR).forEach((node) => node.remove());
+  if (site === 'generic') copy.querySelectorAll(CROSSED_OUT_SELECTOR).forEach((node) => node.remove());
   if (site === 'akakce' && element.matches('.pt_v8, .pt_v9')) {
     // The nested offer count (+13 FİYAT) is metadata, not a second price.
     copy.querySelectorAll(':scope > span').forEach((node) => node.remove());

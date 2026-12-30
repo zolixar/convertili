@@ -84,7 +84,12 @@ export function createCurrencyPicker({
         attrs: { type: 'button', 'aria-label': t('currencies.remove', { currency: name }), title: name },
       });
       remove.addEventListener('click', () => {
-        if (change(code, false)) syncChecks();
+        const index = selected.indexOf(code);
+        if (!change(code, false)) return;
+        syncChecks();
+        // This button is gone; keep keyboard users where they were.
+        const rest = /** @type {NodeListOf<HTMLElement>} */ (chips.querySelectorAll('.chip__remove'));
+        rest[Math.min(index, rest.length - 1)]?.focus();
       });
       return el('span', { className: 'chip chip--selected', attrs: { 'data-code': code, title: name } }, [
         el('span', { className: 'chip__symbol', text: currencySymbol(code, locale), attrs: { 'aria-hidden': 'true' } }),
@@ -140,6 +145,9 @@ export function createCurrencyPicker({
   return {
     /** @param {string[]} codes */
     setSelected(codes) {
+      // The popup's own save comes back as a storage event. Rebuilding the
+      // list then would drop its focus and scroll position.
+      if (codes.length === selected.length && codes.every((code, i) => code === selected[i])) return;
       selected = [...codes];
       renderChips();
       renderOptions();

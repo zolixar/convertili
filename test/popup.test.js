@@ -30,6 +30,7 @@ async function openPopup(t, {
   publishedAt,
   source,
   grant = true,
+  conversions = 12,
   granted = new Set(),
 } = {}) {
   const requests = [];
@@ -61,7 +62,7 @@ async function openPopup(t, {
     tabs: {
       create: async (options) => { opened.push(options.url); },
       query: async () => [{ id: 1, url: generic ? 'https://example.com/shop?session=secret' : 'https://www.trendyol.com' }],
-      sendMessage: async () => generic ? undefined : { site: 'trendyol', active: true, candidates: 12, conversions: 12 },
+      sendMessage: async () => generic ? undefined : { site: 'trendyol', active: true, candidates: 12, conversions },
     },
     commands: { getAll: async () => [] },
     permissions: {
@@ -82,7 +83,7 @@ async function openPopup(t, {
   assert.notEqual(document.getElementById('statusNotification').textContent, 'Convertili could not load its settings');
   return {
     document, Event, saved, requests, granted, opened, clipboard, window: dom.window,
-    storageChanged: (changes) => storageListener(changes, 'local'),
+    storageChanged: (changes, area = 'local') => storageListener(changes, area),
   };
 }
 
@@ -415,4 +416,57 @@ test('background upgrade cleans unsupported saved currencies and retired site sw
   installed({ reason: 'install' });
   await nextTurn();
   assert.deepEqual(openedTabs, ['chrome-extension://test/welcome.html']);
+});
+
+/** What chrome.storage.onChanged reports after the popup saved settings. */
+const savedChanges = (values) => Object.fromEntries(Object.entries(values).map(([key, newValue]) => [key, { newValue }]));
+
+test('saving a currency keeps the open list, its focus and scroll position', async (t) => {
+  const { document, Event, saved, storageChanged } = await openPopup(t);
+  document.getElementById('addCurrency').click();
+  const option = document.querySelector('[name="convertili-currency"][value="TND"]');
+  option.focus();
+  option.checked = false;
+  option.dispatchEvent(new Event('change'));
+  await nextTurn();
+  storageChanged(savedChanges(saved.at(-1)), 'sync');
+  assert.equal(option.isConnected, true, 'the list was not rebuilt');
+  assert.equal(document.activeElement, option);
+});
+
+test('removing a currency chip moves focus to the next one', async (t) => {
+  const { document } = await openPopup(t);
+  const chips = () => [...document.querySelectorAll('.chip__remove')];
+  chips()[0].focus();
+  chips()[0].click();
+  assert.equal(document.activeElement, chips()[0]);
+  assert.equal(chips().length, 2);
+});
+
+test('the card fee is saved while typing, so closing the popup keeps it', async (t) => {
+  const { document, Event, saved, storageChanged } = await openPopup(t);
+  const fee = document.getElementById('feeInput');
+  fee.focus();
+  fee.value = '2,';
+  fee.dispatchEvent(new Event('input'));
+  await nextTurn();
+  assert.equal(saved.at(-1)[STORAGE_KEYS.feePercent], 2);
+  storageChanged(savedChanges(saved.at(-1)), 'sync');
+  assert.equal(fee.value, '2,', 'the field is left alone while typing');
+  fee.value = '2,5';
+  fee.dispatchEvent(new Event('input'));
+  await nextTurn();
+  assert.equal(saved.at(-1)[STORAGE_KEYS.feePercent], 2.5);
+});
+
+test('a page without lira prices says so instead of claiming to be active', async (t) => {
+  const status = async (options) => {
+    const { document } = await openPopup(t, options);
+    const element = document.getElementById('siteStatus');
+    return [element.textContent, element.dataset.tone];
+  };
+  assert.deepEqual(await status({}), ['Active on Trendyol', 'success']);
+  assert.deepEqual(await status({ conversions: 0 }), ['No lira prices found here', 'warning']);
+  // Without rates nothing converts, which is a different problem.
+  assert.deepEqual(await status({ conversions: 0, rates: {} }), ['Active on Trendyol', 'success']);
 });

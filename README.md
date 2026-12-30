@@ -6,7 +6,7 @@
 
 Convertili converts TL prices on Trendyol, Hepsiburada, N11, Akakce and Sahibinden automatically. On any other shop, convert a page with one click, or tell Convertili to always convert that site.
 
-[![Version](https://img.shields.io/badge/version-2.2.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.2.1-blue.svg)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Chrome](https://img.shields.io/badge/Chrome-105%2B-4285F4.svg)](https://www.google.com/chrome/)
 
@@ -23,7 +23,7 @@ Convertili converts TL prices on Trendyol, Hepsiburada, N11, Akakce and Sahibind
 - **Structured price fallback**: on generic pages, a product price published as JSON-LD, Open Graph tags or microdata appears in a small panel. As a last resort, Convertili scans the page text for TL amounts.
 - **Honest freshness**: the popup shows when the provider published the rates, not only when Convertili fetched them, and flags stale rates.
 - **Reliable rates**: the service worker owns the rate request, caches it for an hour, falls back to a second provider if the first fails, and never replaces a good cache with a failed fetch.
-- **Live updates**: changing currencies, the fee, the display mode or the on/off switch updates open tabs immediately.
+- **Live updates**: changing currencies, the fee, the display mode or the on/off switch updates open tabs immediately. The popup also says when a page has no lira prices.
 - **Localized** in English, Turkish, French and Arabic (right-to-left), following Chrome's UI language, including the Chrome Web Store listing.
 - **One consistent design**: a dark popup and welcome page built on one token-based design system. Conversions on shop pages stay light on light pages and switch to dark on dark pages. See [DESIGN.md](DESIGN.md).
 - **Accessible**: native controls, visible focus, screen-reader announcements, reduced-motion, high-contrast and forced-colours support. Text colours are tested against WCAG AA.
@@ -170,11 +170,11 @@ Data flow:
 
 ### Price handling
 
-The parser accepts `1.234,50 TL`, `29.999 TL`, `₺1.234,50`, `TL 2.500`, `TRY 999,90`, `2.500TL`, `1.29 TL`, `49 999 TL`, and NBSP thousand separators. It rejects text with more than one amount rather than joining them, and filters installments, unit prices and dates. Crossed-out original prices are never converted.
+The parser accepts `1.234,50 TL`, `29.999 TL`, `₺1.234,50`, `TL 2.500`, `TRY 999,90`, `2.500TL`, `1.29 TL`, `49 999 TL`, and NBSP thousand separators. It reads past a discount badge (`%20 1.299 TL`), filters installments, unit prices and dates, and rejects text with more than one amount, or digits that do not form one number, rather than joining them: no conversion is better than a wrong one. Crossed-out original prices are never converted. Currencies without minor units, such as yen, are shown without decimals.
 
 ### Placement
 
-- One conversion per innermost price element; it updates or disappears with the price. When the extension updates, the new script replaces the one still running in open tabs.
+- One conversion per innermost price element; it updates or disappears with the price. After an update, open **Always convert** tabs switch to the new version by themselves; other open tabs keep the old one until you reload them or click **Convert this page**.
 - Prices inside links or buttons get an invisible slot in their price area, and the copy button sits in a separate fixed layer aligned with it. That keeps buttons out of links and grids intact, and only on-screen slots are measured.
 - Where a shop's price box is fixed-height and clipped (Hepsiburada listings), the conversion goes just above it instead (`chipAnchor`).
 - Conversions never stretch inside flex or grid containers.

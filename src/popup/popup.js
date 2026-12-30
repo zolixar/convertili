@@ -158,6 +158,7 @@ function bindEvents() {
   elements.convertPage.addEventListener('click', () => void convertCurrentPage());
   elements.alwaysToggle.addEventListener('change', onAlwaysChange);
   elements.report.addEventListener('click', () => void reportProblem());
+  elements.fee.addEventListener('input', onFeeInput);
   elements.fee.addEventListener('change', onFeeChange);
   for (const input of elements.displayInputs) {
     input.addEventListener('change', onDisplayModeChange);
@@ -199,7 +200,8 @@ function renderSettings() {
   elements.toggle.checked = enabled;
   currencyPicker.setSelected(currencies);
   for (const input of elements.displayInputs) input.checked = input.value === displayMode;
-  elements.fee.value = feePercent > 0 ? String(feePercent) : '';
+  // Leave the field alone while it is being typed in ("2," is not yet "2,5").
+  if (document.activeElement !== elements.fee) elements.fee.value = feePercent > 0 ? String(feePercent) : '';
 }
 
 /** Reference rates stay visible regardless of the selected currencies. */
@@ -325,13 +327,20 @@ function onToggleChange() {
   showToast(t(enabled ? 'status.enabled' : 'status.disabled'), enabled ? 'success' : 'warning');
 }
 
-function onFeeChange() {
+/** Saved on every keystroke: closing the popup never fires `change`. */
+function onFeeInput() {
   const feePercent = normalizeFeePercent(elements.fee.value);
-  elements.fee.value = feePercent > 0 ? String(feePercent) : '';
   if (feePercent === state.settings.feePercent) return;
   state.settings = { ...state.settings, feePercent };
   renderQuickConvert();
   void persistSettings();
+}
+
+/** The user is done: show the fee as it was understood. */
+function onFeeChange() {
+  onFeeInput();
+  const { feePercent } = state.settings;
+  elements.fee.value = feePercent > 0 ? String(feePercent) : '';
   showToast(t('status.feeSaved', { fee: formatFee(feePercent, locale) }), 'success');
 }
 
@@ -457,7 +466,8 @@ async function updateSiteStatus() {
   if (status) {
     const name = status.site === 'generic' ? t('sites.generic') : siteName(status.site);
     const { enabled } = state.settings;
-    setSiteStatus(t(enabled ? 'sites.active' : 'sites.paused', { site: name }), enabled ? 'success' : 'warning');
+    if (enabled && foundNoPrices(status)) setSiteStatus(t('sites.noPrices'), 'warning');
+    else setSiteStatus(t(enabled ? 'sites.active' : 'sites.paused', { site: name }), enabled ? 'success' : 'warning');
   } else {
     setSiteStatus(t('sites.notActive'), null);
   }
@@ -467,6 +477,16 @@ async function updateSiteStatus() {
     always,
   });
   return Boolean(status);
+}
+
+/**
+ * Convertili runs in the page but had nothing to convert. Without rates
+ * nothing converts anywhere, which the rates section already explains.
+ *
+ * @param {SiteStatus} status
+ */
+function foundNoPrices(status) {
+  return status.active && status.conversions === 0 && !status.fallbackPanel && hasRates(state.rates);
 }
 
 async function queryActiveTab() {
@@ -519,10 +539,9 @@ async function convertCurrentPage() {
     await chrome.scripting.executeScript({ target, files: [bundle] });
 
     const converted = await waitForConversion();
-    showToast(
-      t(converted ? 'status.pageConverted' : 'sites.convertError'),
-      converted ? 'success' : 'danger',
-    );
+    if (!converted) showToast(t('sites.convertError'), 'danger');
+    else if (foundNoPrices(state.siteStatus)) showToast(t('sites.noPrices'), 'warning');
+    else showToast(t('status.pageConverted'), 'success');
   } catch (error) {
     console.error('Convertili: could not convert this page', error);
     showToast(t('sites.convertError'), 'danger');
@@ -576,7 +595,9 @@ async function renderRememberedSites() {
     // Without the permissions API the list stays hidden.
   }
   elements.sitesSection.hidden = patterns.length === 0;
-  elements.sitesCount.textContent = t('sites.count', { count: patterns.length });
+  elements.sitesCount.textContent = patterns.length === 1
+    ? t('sites.countOne')
+    : t('sites.count', { count: patterns.length });
   elements.sitesList.replaceChildren(...patterns.map(rememberedSiteItem));
 }
 

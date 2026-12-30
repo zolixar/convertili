@@ -70,7 +70,9 @@ export function createRateService(options) {
         Object.keys(fromCache.rates).length > 0 &&
         Number.isFinite(fromCache.updatedAt);
 
-      if (!force && hasCache && now() - fromCache.updatedAt < RATE_CACHE_MS) {
+      // A negative age means the clock was wrong when the rates were saved.
+      const age = now() - fromCache.updatedAt;
+      if (!force && hasCache && age >= 0 && age < RATE_CACHE_MS) {
         return { ok: true, ...fromCache };
       }
 

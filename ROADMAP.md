@@ -33,11 +33,6 @@ whole/fraction parts, so `priceText` may need a site rule.
 Open the popup with the amount field focused through a second keyboard
 command, for quick lookups without the mouse.
 
-### Per-currency rounding
-
-Some currencies (JPY, KRW) read better without decimals. `formatMoney` could
-take the currency's own minor units from `Intl.NumberFormat`.
-
 ## Housekeeping
 
 - **Stop committing `dist/`.** The release workflow builds the zip from

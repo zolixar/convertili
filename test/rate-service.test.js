@@ -295,3 +295,23 @@ test('a healthy primary never touches the fallback', async () => {
   await service.refresh();
   assert.deepEqual(requested, [RATE_ENDPOINT]);
 });
+
+test('a cache dated in the future is refreshed', async () => {
+  // The computer's clock was wrong when the rates were saved.
+  const now = 1_700_000_000_000;
+  const storage = createStorage({
+    [STORAGE_KEYS.rates]: { EUR: 50 },
+    [STORAGE_KEYS.ratesUpdatedAt]: now + 30 * 24 * 60 * 60 * 1000,
+  });
+  let requests = 0;
+  const service = createRateService({
+    storage,
+    now: () => now,
+    fetchImpl: async () => {
+      requests += 1;
+      return { ok: true, json: async () => ({ result: 'success', base_code: 'TRY', rates: { EUR: 0.02 } }) };
+    },
+  });
+  assert.equal((await service.refresh()).cached, false);
+  assert.equal(requests, 1);
+});

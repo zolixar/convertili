@@ -34,7 +34,8 @@ chrome.runtime.onInstalled.addListener((details) => {
   const isInstall = details.reason === 'install';
   contextMenu.install();
   if (isInstall) void chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
-  void initialise(isInstall);
+  // After an update, open "Always convert" tabs still run the old script.
+  void initialise(isInstall).then((origins) => siteAccess.convertOpenTabs(origins));
 });
 
 chrome.runtime.onStartup.addListener(() => {
@@ -72,11 +73,16 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
 ensureAlarm();
 
+/**
+ * @param {boolean} isInstall
+ * @returns {Promise<string[]>} the "Always convert" origins
+ */
 async function initialise(isInstall) {
   await ensureDefaults();
   ensureAlarm();
-  await syncAlwaysSites();
+  const origins = await syncAlwaysSites();
   await rateService.refresh({ force: isInstall });
+  return origins;
 }
 
 /** Write normalized settings and drop keys from older schemas. */
@@ -98,9 +104,10 @@ async function ensureDefaults() {
 
 async function syncAlwaysSites() {
   try {
-    await siteAccess.sync();
+    return await siteAccess.sync();
   } catch (error) {
     console.warn('Convertili: could not update always-convert sites', error);
+    return [];
   }
 }
 

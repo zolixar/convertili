@@ -5,6 +5,38 @@ All notable changes to Convertili are documented here. The project follows
 
 ## [Unreleased]
 
+## [2.2.1] — 2026-12-23
+
+### Added
+
+- The popup says when a page has no lira prices, instead of only "Active".
+- After an update, open tabs of "Always convert" sites switch to the new
+  version without a reload.
+
+### Changed
+
+- Yen, won and other currencies without minor units are shown without
+  decimals.
+
+### Fixed
+
+- **Wrong amounts next to discount badges**: "%20 1.299 TL" was read as
+  201,299 TL. The badge is now ignored, and digits that run into each other
+  ("1.499,001.299,00 TL", "2 1.299 TL") are rejected instead of merged.
+- **Crossed-out prices on other shops** were converted, sometimes instead of
+  the current price. `<del>`, `<s>`, `<strike>` and line-through styles are now
+  left out.
+- English text such as "Try 30 days free" is no longer read as 30 lira.
+- Pages that animate constantly (carousels, marquees) no longer hold up
+  conversions for newly loaded prices.
+- A dismissed product-price panel stays closed when the rates refresh.
+- The popup's currency list keeps keyboard focus after each choice, and
+  removing a currency moves focus to the next one.
+- A card fee typed just before closing the popup is saved.
+- Structured prices printed with four decimals ("899.0000") are read.
+- Rates saved while the computer's clock was ahead are refreshed again.
+- "1 sites" now reads "1 site".
+
 ## [2.2.0] — 2026-12-23
 
 ### Added

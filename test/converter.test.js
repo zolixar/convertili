@@ -793,3 +793,20 @@ test('a text price that is itself a link or button survives repeated scans', () 
   for (let scan = 0; scan < 3; scan += 1) assert.equal(converter.scan(), 2);
   assert.deepEqual([...document.querySelectorAll('.convertili-conversion')], buttons, 'conversions are kept, not rebuilt');
 });
+
+test('generic pages never convert a crossed-out price', () => {
+  const cases = {
+    WooCommerce: `<p class="price"><del><span class="woocommerce-Price-amount amount">1.500,00 TL</span></del>
+      <ins><span class="woocommerce-Price-amount amount">1.000,00 TL</span></ins></p>`,
+    's element': '<div><s>1.500 TL</s> <b>1.000 TL</b></div>',
+    'line-through style': '<div><span style="text-decoration: line-through"><i>1.500 TL</i></span> <b>1.000 TL</b></div>',
+    'both prices in one box': '<span class="price"><s>1.500 TL</s>1.000 TL</span>',
+  };
+  for (const [name, html] of Object.entries(cases)) {
+    const { document, converter } = setup(html, { site: 'generic', settings: { ...SETTINGS, currencies: ['EUR'] } });
+    converter.enable();
+    assert.deepEqual(conversionTexts(document), ['(≈ 25.00 EUR)'], name);
+    converter.scan();
+    assert.equal(converter.conversionCount, 1, `${name}, rescanned`);
+  }
+});

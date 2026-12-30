@@ -1,4 +1,4 @@
-import { parseAmountToken } from './price-parser.js';
+import { parseSchemaPrice } from './price-parser.js';
 
 /**
  * @param {unknown} value
@@ -46,8 +46,8 @@ function priceFromOffers(offers, productName) {
       const rawPrice =
         record.price ?? record.lowPrice ?? record.highPrice ?? record.value;
       if (rawPrice !== undefined && rawPrice !== null) {
-        const price = parseAmountToken(String(rawPrice));
-        if (price !== null && price > 0) {
+        const price = parseSchemaPrice(rawPrice);
+        if (price !== null) {
           return { price, currency: 'TRY', name: productName };
         }
       }

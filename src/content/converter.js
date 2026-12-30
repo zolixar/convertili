@@ -14,6 +14,7 @@ import {
   INTERACTIVE_SELECTOR,
   PRICE_BLOCK_SELECTOR,
   chipAnchor,
+  isCrossedOut,
   priceText,
   selectorForSite,
 } from './selectors.js';
@@ -148,8 +149,9 @@ export class PriceConverter {
    * @returns {Element[]}
    */
   candidates() {
-    const matched = Array.from(this.document.querySelectorAll(this.selector));
-    if (this.site !== 'generic') return matched;
+    const all = Array.from(this.document.querySelectorAll(this.selector));
+    if (this.site !== 'generic') return all;
+    const matched = all.filter((element) => !isCrossedOut(element));
     const holdsPrice = matched.some((element) =>
       !this.hasMatchedDescendant(element) && extractPrice(normalizePriceText(priceText(element, this.site))) !== null);
     return holdsPrice ? matched : [...matched, ...findTextPriceElements(this.document, { site: this.site })];

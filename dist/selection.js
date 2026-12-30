@@ -18,6 +18,7 @@
     "currencies.noMatch": "لا توجد عملة مطابقة.",
     "sites.active": "مفعّل على {site}",
     "sites.paused": "متوقف مؤقتًا · {site}",
+    "sites.noPrices": "لم يُعثر على أسعار بالليرة هنا",
     "sites.notActive": "غير مفعّل على هذا الموقع",
     "sites.checking": "جارٍ فحص هذه الصفحة…",
     "sites.convertPage": "تحويل هذه الصفحة",
@@ -28,6 +29,7 @@
     "sites.alwaysHint": "يطلب Chrome الإذن مرة واحدة لهذا الموقع فقط.",
     "sites.heading": "يُحوَّل دائمًا",
     "sites.count": "{count} مواقع",
+    "sites.countOne": "موقع واحد",
     "sites.remove": "إيقاف التحويل على {site}",
     "rates.heading": "الأسعار",
     "rates.refresh": "تحديث",
@@ -179,6 +181,7 @@
     "currencies.noMatch": "No currency matches.",
     "sites.active": "Active on {site}",
     "sites.paused": "Paused · {site}",
+    "sites.noPrices": "No lira prices found here",
     "sites.notActive": "Not active on this site",
     "sites.checking": "Checking this page…",
     "sites.convertPage": "Convert this page",
@@ -189,6 +192,7 @@
     "sites.alwaysHint": "Chrome asks once for access to this site only.",
     "sites.heading": "Always converted",
     "sites.count": "{count} sites",
+    "sites.countOne": "1 site",
     "sites.remove": "Stop converting {site}",
     "rates.heading": "Rates",
     "rates.refresh": "Refresh",
@@ -340,6 +344,7 @@
     "currencies.noMatch": "Aucune devise ne correspond.",
     "sites.active": "Actif sur {site}",
     "sites.paused": "En pause · {site}",
+    "sites.noPrices": "Aucun prix en livres trouvé ici",
     "sites.notActive": "Inactif sur ce site",
     "sites.checking": "Vérification de cette page…",
     "sites.convertPage": "Convertir cette page",
@@ -350,6 +355,7 @@
     "sites.alwaysHint": "Chrome demande une seule fois l’accès à ce site uniquement.",
     "sites.heading": "Toujours convertis",
     "sites.count": "{count} sites",
+    "sites.countOne": "1 site",
     "sites.remove": "Ne plus convertir {site}",
     "rates.heading": "Taux",
     "rates.refresh": "Actualiser",
@@ -501,6 +507,7 @@
     "currencies.noMatch": "Eşleşen para birimi yok.",
     "sites.active": "{site} üzerinde etkin",
     "sites.paused": "Duraklatıldı · {site}",
+    "sites.noPrices": "Burada TL fiyatı bulunamadı",
     "sites.notActive": "Bu sitede etkin değil",
     "sites.checking": "Bu sayfa kontrol ediliyor…",
     "sites.convertPage": "Bu sayfayı dönüştür",
@@ -511,6 +518,7 @@
     "sites.alwaysHint": "Chrome yalnızca bu site için bir kez izin ister.",
     "sites.heading": "Her zaman çevrilenler",
     "sites.count": "{count} site",
+    "sites.countOne": "1 site",
     "sites.remove": "{site} için çevirmeyi durdur",
     "rates.heading": "Kurlar",
     "rates.refresh": "Yenile",
@@ -754,11 +762,22 @@
     STORAGE_KEYS.ratesProviderUpdatedAt,
     STORAGE_KEYS.ratesSource
   ]);
-  function formatMoney(value, locale = "en-US") {
+  var decimalsByCurrency = /* @__PURE__ */ new Map();
+  function currencyDecimals(code) {
+    let decimals = decimalsByCurrency.get(code);
+    if (decimals === void 0) {
+      const { maximumFractionDigits } = new Intl.NumberFormat("en", { style: "currency", currency: code }).resolvedOptions();
+      decimals = Math.min(maximumFractionDigits, 2);
+      decimalsByCurrency.set(code, decimals);
+    }
+    return decimals;
+  }
+  function formatMoney(value, locale = "en-US", code = "TRY") {
     if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+    const decimals = currencyDecimals(code);
     return new Intl.NumberFormat(locale, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
     }).format(value);
   }
   function joinConversions(conversions, separator) {

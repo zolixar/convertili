@@ -86,3 +86,5 @@ export const MIN_CONVERTIBLE_PRICE = 1;
 export const MAX_CONVERTIBLE_PRICE = 10_000_000_000;
 export const MAX_PRICE_TEXT_LENGTH = 500;
 export const SCAN_DEBOUNCE_MS = 300;
+// Rescan at least this often while a page keeps changing (carousels, marquees).
+export const SCAN_MAX_WAIT_MS = 1200;

@@ -126,3 +126,8 @@ test('returns null when there is no Product JSON-LD', () => {
   const dom = new JSDOM('<!doctype html><html><body><p>No schema</p></body></html>');
   assert.equal(findProductPriceFromJsonLd(dom.window.document), null);
 });
+
+test('reads prices printed with four or more decimals', () => {
+  const document = documentWithJsonLd([{ '@type': 'Product', offers: { price: '899.0000', priceCurrency: 'TRY' } }]);
+  assert.equal(findProductPriceFromJsonLd(document).price, 899);
+});

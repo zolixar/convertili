@@ -105,6 +105,7 @@ function installPage(t, html, url = 'https://www.trendyol.com/sr') {
     originals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
     Object.defineProperty(globalThis, key, { configurable: true, value });
   }
+  const storageChanged = (changes, area) => listeners.forEach((listener) => listener(changes, area));
   const setEnabled = async (newValue) => {
     listeners.forEach((listener) => listener({ [STORAGE_KEYS.enabled]: { newValue } }, 'sync'));
     await Promise.resolve();
@@ -117,7 +118,7 @@ function installPage(t, html, url = 'https://www.trendyol.com/sr') {
       else delete globalThis[key];
     }
   });
-  return { window: dom.window, document: dom.window.document, setEnabled };
+  return { window: dom.window, document: dom.window.document, setEnabled, storageChanged };
 }
 
 test('a new copy of the script replaces the one an extension update left behind', async (t) => {
@@ -152,4 +153,36 @@ test('the generic bundle leaves built-in shops to the built-in script', async (t
   const { window } = installPage(t, '<span class="price">100 TL</span>');
   await import('../src/content/generic.js?built-in-shop');
   assert.equal(window.__convertiliGenericStarted, undefined);
+});
+
+test('constant animation around prices does not hold up new conversions', async (t) => {
+  const { document } = installPage(t, '<div id="carousel"><div class="order-total"><span class="price">100 TL</span></div></div>');
+  await startContent('trendyol');
+  assert.equal(document.querySelectorAll('.convertili-conversion').length, 1);
+
+  // A carousel or marquee writes its style more often than the scan delay.
+  const carousel = document.getElementById('carousel');
+  let step = 0;
+  const animation = setInterval(() => { carousel.style.left = `${step += 1}px`; }, 50);
+  t.after(() => clearInterval(animation));
+  carousel.insertAdjacentHTML('beforeend', '<div class="order-total"><span class="price">200 TL</span></div>');
+  await delay(1700);
+  assert.equal(document.querySelectorAll('.convertili-conversion').length, 2);
+});
+
+test('a dismissed product panel stays closed when the rates refresh', async (t) => {
+  const { document, storageChanged } = installPage(t, `
+    <script type="application/ld+json">{"@type":"Product","name":"Mug","offers":{"price":"100","priceCurrency":"TRY"}}</script>
+  `, 'https://shop.example.com/mug');
+  await startContent('generic');
+  assert.match(document.querySelector('.convertili-jsonld-values').textContent, /2\.50 EUR/);
+
+  document.querySelector('.convertili-jsonld-close').click();
+  storageChanged({ [STORAGE_KEYS.rates]: { newValue: { EUR: 41, USD: 51, TND: 21 } } }, 'local');
+  assert.equal(document.querySelector('.convertili-jsonld-panel'), null);
+
+  // Another product is a new question.
+  document.querySelector('script').textContent = '{"@type":"Product","name":"Lamp","offers":{"price":"200","priceCurrency":"TRY"}}';
+  storageChanged({ [STORAGE_KEYS.rates]: { newValue: { EUR: 40, USD: 50, TND: 20 } } }, 'local');
+  assert.match(document.querySelector('.convertili-jsonld-values').textContent, /5\.00 EUR/);
 });

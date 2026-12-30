@@ -73,7 +73,9 @@ e2e/                         Playwright tests with dist/ loaded in Chromium
 - Never hardcode exchange rates. Missing rates mean no conversion and an
   explanation in the popup.
 - Never put page or remote data in `innerHTML`; use `createElement`.
-- Target the innermost final selling price; never crossed-out prices. Prefer
+- Target the innermost final selling price; never crossed-out prices
+  (`isCrossedOut` guards generic pages). When digits are ambiguous, return no
+  price rather than a guess. Prefer
   stable `data-test*` attributes over hashed class names.
 - Never nest copy buttons in `<a>`/`<button>`/`[role="button"]` or add items
   to merchant/card grids; use linked slots. When a price box is fixed-height

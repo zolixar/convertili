@@ -6,11 +6,10 @@
  * user chose to convert.
  */
 
-import { extractPrice, normalizePriceText, shouldSkipPrice } from '../shared/price-parser.js';
-import { priceText } from './selectors.js';
+import { CURRENCY_TOKEN, extractPrice, normalizePriceText, shouldSkipPrice } from '../shared/price-parser.js';
+import { isCrossedOut, priceText } from './selectors.js';
 import { UI_SELECTOR } from './ui.js';
 
-const CURRENCY_HINT = /₺|(?<!\p{L})(?:TL|TRY)(?!\p{L})/iu;
 // Never treat these as prices: code, form fields, hidden or editable content.
 const IGNORED = [
   'script', 'style', 'noscript', 'template', 'textarea', 'input', 'select', 'option', 'code', 'pre',
@@ -18,6 +17,8 @@ const IGNORED = [
 ].join(', ');
 // A price element is short; anything longer is a sentence or a container.
 const MAX_PRICE_TEXT = 60;
+// Raw text beyond this is a container; skip it before copying its subtree.
+const MAX_RAW_TEXT = 1000;
 const MAX_CLIMB = 3;
 
 /**
@@ -29,7 +30,7 @@ export function findTextPriceElements(document, { site = 'generic', limit = 200 
   if (!document.body) return [];
   const window = document.defaultView;
   const walker = document.createTreeWalker(document.body, window.NodeFilter.SHOW_TEXT, {
-    acceptNode: (node) => (CURRENCY_HINT.test(node.nodeValue ?? '')
+    acceptNode: (node) => (CURRENCY_TOKEN.test(node.nodeValue ?? '')
       ? window.NodeFilter.FILTER_ACCEPT
       : window.NodeFilter.FILTER_SKIP),
   });
@@ -40,11 +41,12 @@ export function findTextPriceElements(document, { site = 'generic', limit = 200 
     let element = node.parentElement;
     if (!element || element.closest(IGNORED)) continue;
     for (let depth = 0; element && depth <= MAX_CLIMB; depth += 1, element = element.parentElement) {
+      if (element.textContent.length > MAX_RAW_TEXT) break;
       // Without our own UI: a linked price holds its conversion's slot.
       const text = normalizePriceText(priceText(element, site));
       if (text.length > MAX_PRICE_TEXT) break;
       if (extractPrice(text) !== null) {
-        if (!shouldSkipPrice(text, site)) found.add(element);
+        if (!shouldSkipPrice(text, site) && !isCrossedOut(element)) found.add(element);
         break;
       }
     }

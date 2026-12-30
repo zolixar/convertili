@@ -6,8 +6,13 @@ import {
 import { isCurrencyCode } from './currencies.js';
 
 // Unicode letter boundaries ensure glued tokens ("1.234,50TL", "TL1.234,50")
-// match while words containing Turkish letters next to "tl"/"try" do not.
-const CURRENCY_TOKEN = /(?:₺|(?<![\p{L}])(?:TL|TRY)(?![\p{L}]))/iu;
+// match while words containing Turkish letters next to "tl" do not. TRY counts
+// only in capitals: "Try 30 days free" is English, not a price.
+export const CURRENCY_TOKEN = /₺|(?<!\p{L})(?:[Tt][Ll]|TRY)(?!\p{L})/u;
+
+// A discount badge next to a price: "%20 1.299 TL" or "1.299 TL 20%". Written
+// tight and clear of other digits, so it can never bite into the price.
+const PERCENTAGE = /%(?:100|\d{1,2})(?![\d.,])|(?<![\d.,])(?:100|\d{1,2})%(?!\d)/g;
 
 // Candidate numeric tokens. Deliberately includes spaces so Turkish
 // "49 999 TL" is treated as one number, but excludes letters so a second
@@ -66,25 +71,34 @@ export function amountTokens(value) {
  * - "12,345"   -> 12345    (comma thousands, 3 digits)
  * - "12,34"    -> 12.34    (comma decimal)
  * - "49 999"   -> 49999
+ * - "1.299 ,90" -> 1299.9  (decimals in an element of their own)
+ *
+ * Digits that do not form one well-grouped number ("2 1.299", or two prices
+ * glued together) give null: no conversion is better than a wrong one.
  *
  * @param {string} token
  * @returns {number|null}
  */
 export function parseAmountToken(token) {
-  const value = String(token)
-    .trim()
-    .replace(/[\s\u00A0\u202F\u2007\u2009]/g, '')
-    .replace(/[^\d.,]/g, '');
+  const spaced = String(token)
+    .replace(/[^\d.,\s]/g, '')
+    .replace(/\s+(?=[.,]\d)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
-  if (!value || !/\d/.test(value)) return null;
+  if (!/\d/.test(spaced)) return null;
+  // A space may only separate thousands.
+  if (spaced.includes(' ') && !/^\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?$/.test(spaced)) return null;
+  const value = spaced.replaceAll(' ', '');
 
   if (value.includes('.') && value.includes(',')) {
     // Whichever separator comes last is the decimal separator.
     const decimal = value.lastIndexOf(',') > value.lastIndexOf('.') ? ',' : '.';
     const index = value.lastIndexOf(decimal);
-    return toFiniteNumber(
-      `${value.slice(0, index).replace(/[.,]/g, '')}.${value.slice(index + 1)}`,
-    );
+    const groups = value.slice(0, index).split(decimal === ',' ? '.' : ',');
+    const decimals = value.slice(index + 1);
+    if (!isThousandsGrouping(groups) || decimals.length > 3) return null;
+    return toFiniteNumber(`${groups.join('')}.${decimals}`);
   }
 
   const separator = value.includes(',') ? ',' : value.includes('.') ? '.' : '';
@@ -134,6 +148,19 @@ function toFiniteNumber(value) {
 }
 
 /**
+ * Parse a price from structured data (JSON-LD, Open Graph, microdata). Shop
+ * platforms often print the database's decimals, as in "899.0000".
+ *
+ * @param {unknown} value
+ * @returns {number|null}
+ */
+export function parseSchemaPrice(value) {
+  const text = String(value ?? '').trim();
+  const price = /^\d+\.\d{4,}$/.test(text) ? Number(text) : parseAmountToken(text);
+  return price !== null && price > 0 ? price : null;
+}
+
+/**
  * Whether the text names a currency other than the lira ("$100", "100 EUR").
  *
  * @param {string} text
@@ -173,7 +200,11 @@ export function extractPrice(text) {
   if (!normalized || normalized.length > MAX_PRICE_TEXT_LENGTH) return null;
   if (!hasCurrencyToken(normalized)) return null;
 
-  const tokens = amountTokens(normalized);
+  const withoutDiscount = normalized.replace(PERCENTAGE, ' ');
+  // A percentage that could not be told apart may be glued to the price.
+  if (withoutDiscount.includes('%')) return null;
+
+  const tokens = amountTokens(withoutDiscount);
   if (tokens.length !== 1) return null;
 
   const parsed = parseAmountToken(tokens[0]);
