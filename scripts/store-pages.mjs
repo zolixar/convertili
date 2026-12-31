@@ -77,7 +77,7 @@ export function articlePage() {
 }
 
 /**
- * The promo tile: a white window on the grey canvas, in the light values of
+ * The promo tile: a white slab under the sky, in the light values of
  * src/styles/tokens.css, with a conversion chip drawn large.
  *
  * @param {string} logo data URL
@@ -85,12 +85,12 @@ export function articlePage() {
  */
 export function promoPage(logo, chip) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-*{box-sizing:border-box;margin:0}body{width:440px;height:280px;padding:20px;background:#e9e9ec;color:#1d1d1f;
+*{box-sizing:border-box;margin:0}body{width:440px;height:280px;padding:22px 24px 30px;background:linear-gradient(180deg,#d2e5ff,#fff9ee);color:#1f2025;
 font-family:-apple-system,BlinkMacSystemFont,Inter,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:20px;background:#fff;
-box-shadow:0 2px 6px #0000000d,0 18px 40px -16px #00000038}
-img{width:76px;height:76px}h1{margin-top:12px;font-size:34px;font-weight:640;letter-spacing:-.024em;line-height:1.1}
-p{margin-top:16px;font-size:19px;font-weight:600}p span{margin-left:8px;padding:4px 12px;border:1px solid #1d1d1f14;border-radius:99px;background:#eeeef0}
+main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:24px;background:linear-gradient(180deg,#fff 55%,#f7f9fc);
+box-shadow:inset 0 -4px 0 #dbe3ee,0 2px 4px #1f20251a,0 20px 28px -14px #1f202566}
+img{width:76px;height:76px}h1{margin-top:12px;font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.1}
+p{margin-top:16px;font-size:19px;font-weight:600}p span{margin-left:8px;padding:4px 12px;border-radius:99px;background:linear-gradient(180deg,#fff,#e8eef7);box-shadow:inset 0 -1.5px 0 #cbd5e5,0 0 0 .5px #1f202526,0 6px 10px -5px #1f20254d}
 </style></head><body><main><img src="${logo}" alt=""><h1>Convertili</h1><p>3.499 TL <span>${chip}</span></p></main></body></html>`;
 }
 

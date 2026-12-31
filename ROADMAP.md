@@ -1,41 +1,19 @@
 # Roadmap
 
-Ideas we want to keep but haven't scheduled yet. Move an item into
-`CHANGELOG.md` once it ships.
+Ideas that are not planned yet.
 
 ## Shops
 
-### Amazon.com.tr
-
-A large Turkish shop we don't support yet. Its pages could not be captured
-for the December 2026 release, so there are no verified selectors or layout
-checks. To add it, follow "Adding or fixing a shop" in `CONTRIBUTING.md`:
-capture real search and product markup, write fixtures, and check the live
-page for layout shifts before shipping. Amazon's price markup typically puts
-the full price in a visually hidden `.a-offscreen` span next to visible
-whole/fraction parts, so `priceText` may need a site rule.
-
-### Live checks still to do
-
-- **Sahibinden**: re-check the live listing, search and favourites pages
-  after the design-system changes (chip padding and `width: fit-content`).
-- **Generic text scan**: try it on a few independent Turkish shops to tune
-  `MAX_PRICE_TEXT` and the skip rules against false positives such as
-  free-shipping thresholds.
-- **N11 other-seller carousel**: those offers are not converted because
-  conversions reflow its fixed-height cards; a chip anchor outside the card
-  could make them safe.
+- **Amazon.com.tr**: not supported yet. It needs real page markup, selectors and a live layout check. The full price usually sits in a hidden `.a-offscreen` element.
+- **Sahibinden**: check the live listing, search and favourites pages.
+- **Akakce**: on some search pages, a second conversion shows under the title without its price. Also check the favourites page, which needs a login.
+- **N11 "other sellers"**: not converted, because a conversion would break those fixed-height cards.
+- **Other shops**: try the text scan on more sites to find wrong matches, such as free-shipping limits.
 
 ## Features
 
-### Popup shortcut for quick convert
-
-Open the popup with the amount field focused through a second keyboard
-command, for quick lookups without the mouse.
+- A shortcut that opens the popup with the amount field ready to type in.
 
 ## Housekeeping
 
-- **Stop committing `dist/`.** The release workflow builds the zip from
-  source, so `dist/` is only needed for "load unpacked" without Node. If we
-  stop committing it, remove the CI freshness check and update the README
-  install steps.
+- Stop committing `dist/`. It is only there so people can load the extension without Node.js.

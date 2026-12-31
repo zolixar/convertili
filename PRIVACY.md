@@ -1,61 +1,55 @@
 # Privacy
 
-Convertili is built to do one job without collecting personal data.
+Convertili does not collect personal data. It has no server, no accounts, no analytics and no ads.
 
 ## What is stored
 
-- **Preferences** are stored in `chrome.storage.sync`: whether conversion is enabled, the selected currencies, the card fee percentage, the product-card display mode and the accent colour. Chrome may sync these values between the user's signed-in browsers; that is a Chrome feature, not a Convertili server.
-- **Exchange rates** are cached in `chrome.storage.local` with the time they were fetched, the time the provider published them, and the provider's name.
-- **"Always convert" sites** are not stored by Convertili at all: they are Chrome site permissions the user granted, visible and removable in the popup and at `chrome://extensions`.
+- **Your settings**: on or off, currencies, card fee, display and accent colour. They are kept in Chrome's storage. If you use Chrome Sync, Chrome may copy them to your other browsers.
+- **Exchange rates**: the rates, when they were fetched and published, and the provider's name. They stay on your computer.
+- **Sites you always convert**: Chrome keeps these as site permissions. You can remove them in the popup or at `chrome://extensions`.
 
-Convertili has no backend, account system, analytics, crash reporting, advertising or tracking pixels. Translations and fonts are bundled with the extension and make no request.
+## What is sent
 
-## Network requests
+Convertili makes one kind of request: it downloads exchange rates.
 
-The extension fetches exchange rates, and nothing else, from its background service worker:
+- From `https://open.er-api.com/v6/latest/TRY`
+- Only if that fails, from `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/try.json`
 
-```text
-https://open.er-api.com/v6/latest/TRY
-```
+As with any website, the provider can see your IP address and basic request details. Convertili never sends the pages you visit, their content, the text you select or your settings.
 
-Only if that request fails, it asks the fallback provider:
+Provider terms: [Exchange Rate API](https://www.exchangerate-api.com/), [currency-api](https://github.com/fawazahmed0/exchange-api) on [jsDelivr](https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net).
 
-```text
-https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/try.json
-```
+## What it reads
 
-As with any HTTP request, the provider can see the user's IP address and request metadata. No page URL, page content, selected text, preference or browsing history is included. Content scripts never contact a provider.
+- **Built-in shops** (Trendyol, Hepsiburada, N11, Akakce, Sahibinden): prices on the page, automatically.
+- **Any other site**: prices on the page, only after you click **Convert this page** or if you ticked **Always convert** for that site.
+- **Right-click**: only the text you selected.
 
-The providers' terms: [open.er-api.com](https://open.er-api.com/) / [exchangerate-api.com](https://www.exchangerate-api.com/), and [currency-api](https://github.com/fawazahmed0/exchange-api) served by [jsDelivr](https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net).
-
-## Page access
-
-- Content scripts run automatically on Trendyol, Hepsiburada, N11, Akakce and Sahibinden to find TL prices and insert conversion buttons.
-- On any other page, the generic converter runs only after the user clicks **Convert this page** (a temporary `activeTab` grant for that page), or on a site where the user ticked **Always convert**. Ticking it asks Chrome for access to **that one site**; nothing broader is requested, and unticking it removes the access.
-- **Right-click → Convert "…" with Convertili** reads only the selected text of that click (Chrome passes it to the extension), and shows the result on that page.
-- A page's own product data (JSON-LD, Open Graph tags, microdata) and visible text can be read on those pages to find a price.
-
-In every case, prices are processed locally in the browser and never transmitted.
+To find a price, it can read the page's visible text and its product data. Everything is converted in your browser.
 
 ## Clipboard
 
-Converted prices are written to the clipboard only when the user activates a conversion or a copy button. **Report a problem** copies a short report the user can paste into a GitHub issue: the extension version, the page address **without its query string or fragment**, the site, the number of prices found and converted, the user's settings and the rate dates. It contains no page content and is not sent anywhere by Convertili. The clipboard is never read.
+Convertili writes to the clipboard only when you copy a conversion or click **Report a problem**. It never reads it.
+
+The report holds the extension version, the page address without its query string, the site, how many prices were found and converted, your settings, the rate dates, and your browser's version and language. It has no page content, and nothing is sent unless you paste it somewhere.
 
 ## Permissions
 
-- `storage` — save preferences and the rate cache.
-- `alarms` — refresh rates periodically.
-- `activeTab` — check the current tab, run the generic converter after a click, and show a right-click result.
-- `scripting` — inject the converter and its stylesheet after a click, register it for sites the user chose to always convert, and show right-click results.
-- `contextMenus` — the **Convert "…" with Convertili** menu item.
-- Host permission for `open.er-api.com` — fetch rates. (The fallback provider allows cross-origin requests and needs no permission.)
-- Optional host permissions (`https://*/*`, `http://*/*`) — requested for a single site only when the user ticks **Always convert** on it. None are granted at install.
-- Content-script site matches — find and convert prices on the five built-in shops.
+| Permission | Why |
+|---|---|
+| `storage` | Save settings and rates |
+| `alarms` | Refresh rates in the background |
+| `activeTab` | Check and convert the current tab when you ask |
+| `scripting` | Add the converter to a page after you click, and to sites you always convert |
+| `contextMenus` | The right-click menu item |
+| `open.er-api.com` | Download rates |
+| The five built-in shops | Convert their prices |
+| Any other site (optional) | Asked for one site at a time, when you tick **Always convert**. Nothing is granted at install |
 
-## Removing data
+## Removing your data
 
-Uninstalling the extension removes its local storage and site permissions. Preferences stored by Chrome Sync can be cleared from Chrome's sync settings.
+Uninstall the extension to remove its data and site permissions. To clear settings saved by Chrome Sync, use Chrome's sync settings.
 
 ## Contact
 
-Open an issue at [github.com/zolixar/convertili/issues](https://github.com/zolixar/convertili/issues).
+[Open an issue](https://github.com/zolixar/convertili/issues).
