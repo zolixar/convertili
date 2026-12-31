@@ -99,21 +99,24 @@ e2e/                         Playwright tests with dist/ loaded in Chromium
 
 See `DESIGN.md`. In short:
 
-- Black, white and grey. The only colours are the red logo, `--cv-alert` for
-  error text, and an optional accent (`settings.accent`, `applyAccent()`) for
-  conversions and filled controls. Status is a mark (filled dot, hollow dot, triangle, check) plus
-  words, set with `data-tone`.
+- White, mist and charcoal. Colour is only for the red logo, status marks and
+  the freshness ring (`--cv-sig-*`, `--cv-ring-*`), washes on feature cards,
+  `--cv-alert` for error text, and an optional accent (`settings.accent`,
+  `applyAccent()`) for conversions and filled controls. Status is a mark (green
+  bead, empty socket, amber triangle, check) plus words, set with `data-tone`.
+- Depth comes from the sculpted-glass tokens: `--cv-groove`, `--cv-lens`,
+  `--cv-knob`, `--cv-bead`, `--cv-key`. The 3D ring is `src/shared/glass-ring.js`.
 - Raw values only in `src/styles/tokens.css`. Components use tokens
   (`--cv-ink`, `--cv-paper`, `--cv-space-*`, `--cv-r-*`, …).
 - Extension pages follow the system theme (`convertili-ui--auto` on `<html>`),
   use the system font with Inter from `fonts.css` as fallback, and import
   `tokens.css` then `components.css`. Injected UI imports tokens only, never
   loads fonts, and switches to dark on dark pages.
-- Glass only for what floats: the welcome page's top bar and the popup's toast.
+- Frosted glass only for what floats: the welcome page's bar and the popup's toast.
   One filled button per view.
 - A chip's margin, padding, border, font size and line height are part of the
   shop's layout; don't change them without checking live pages.
-- `test/design-tokens.test.js` enforces token-only CSS, greys and WCAG AA in
+- `test/design-tokens.test.js` enforces token-only CSS, neutrals and WCAG AA in
   both themes.
 
 ## Commands

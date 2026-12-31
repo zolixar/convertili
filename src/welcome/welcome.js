@@ -2,11 +2,13 @@ import {
   COMMAND_TOGGLE,
   PRIVACY_URL,
   PROJECT_URL,
+  RATE_FRESHNESS_LOW,
   REPORT_ISSUE_URL,
   SITES,
   STORAGE_KEYS,
 } from '../shared/constants.js';
 import { createElement, localizeDocument } from '../shared/dom.js';
+import { createGlassRing } from '../shared/glass-ring.js';
 import { createTranslator, detectLocale } from '../shared/i18n.js';
 import {
   RATE_STORAGE_KEYS,
@@ -14,6 +16,8 @@ import {
   buildConversions,
   formatAge,
   formatMoney,
+  formatShortAge,
+  freshnessLeft,
   hasRates,
   joinConversions,
   rateCredit,
@@ -24,7 +28,9 @@ import { applySettingsChanges, settingsFromStorage } from '../shared/settings.js
 import { COPY_FEEDBACK_MS, UI_AUTO_CLASS, UI_CLASS, UI_DARK_CLASS, UI_SELECTOR, applyAccent } from '../content/ui.js';
 import { renderKeycaps, shortcutKeys, smallKeycaps } from './keyboard.js';
 import { createLauncher } from './launcher.js';
+import { observeNavTone } from './nav-tone.js';
 import { renderShops, shopEntries } from './shops.js';
+import { tiltCards } from './tilt.js';
 
 // Shown until the first real rates arrive (the service worker fetches them
 // right after install).
@@ -66,6 +72,10 @@ const launcher = createLauncher({
 });
 renderShops({ document, filters: byId('shopFilters'), grid: byId('shopGrid'), entries: shops, t });
 renderDemos();
+const freshnessRing = createGlassRing(document, { size: 112, stroke: 13 });
+byId('freshnessRing').replaceWith(freshnessRing.element);
+observeNavTone(document, byId('nav'));
+tiltCards(document);
 byId('tryLauncher').addEventListener('click', () => byId('launcherInput').focus({ preventScroll: true }));
 void init();
 
@@ -168,11 +178,16 @@ function renderFreshness() {
   if (!hasRates(snapshot) || !Number.isFinite(publishedAt)) {
     badge.textContent = t('welcome.launcher.example');
     badge.dataset.tone = 'warning';
+    freshnessRing.set(0);
+    freshnessRing.hub.textContent = '';
     return;
   }
   const age = formatAge(publishedAt, Date.now(), locale, 'short');
   badge.textContent = [t('rates.updated', { age }), snapshot.source].filter(Boolean).join(' · ');
   badge.dataset.tone = 'success';
+  const left = freshnessLeft(snapshot);
+  freshnessRing.set(left, left < RATE_FRESHNESS_LOW ? 'warning' : 'success');
+  freshnessRing.hub.textContent = formatShortAge(publishedAt, Date.now(), locale);
 }
 
 /** @param {string} text */

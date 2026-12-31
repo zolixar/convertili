@@ -24,9 +24,9 @@ Convertili converts TL prices on Trendyol, Hepsiburada, N11, Akakce and Sahibind
 - **Honest freshness**: the popup shows when the provider published the rates, not only when Convertili fetched them, and flags stale rates.
 - **Reliable rates**: the service worker owns the rate request, caches it for an hour, falls back to a second provider if the first fails, and never replaces a good cache with a failed fetch.
 - **Live updates**: changing currencies, the fee, the display mode or the on/off switch updates open tabs immediately. The popup also says when a page has no lira prices.
-- **Accent colour**: conversions, the switch and the main button are grey, or blue, green, purple, pink or orange if you pick one in the popup.
+- **Accent colour**: conversions, the switch and the main button are graphite, or blue, green, purple, pink or orange if you pick one in the popup.
 - **Localized** in English, Turkish, French and Arabic (right-to-left), following Chrome's UI language, including the Chrome Web Store listing.
-- **One consistent design**: black, white and grey on one token-based design system. The popup and welcome page follow your light or dark system setting; conversions follow the shop page they sit on. See [DESIGN.md](DESIGN.md).
+- **One consistent design**: white, mist and charcoal with sculpted glass controls, on one token-based design system. The popup and welcome page follow your light or dark system setting; conversions follow the shop page they sit on. See [DESIGN.md](DESIGN.md).
 - **Accessible**: native controls, visible focus, screen-reader announcements, reduced-motion, reduced-transparency, high-contrast and forced-colours support. Text colours are tested against WCAG AA.
 - **Report a problem** from the popup: it copies a short, content-free report for a GitHub issue.
 - **Private**: no analytics, no tracking, and no page content leaves the browser. See [PRIVACY.md](PRIVACY.md).

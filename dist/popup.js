@@ -21,6 +21,7 @@
   var RATE_CACHE_MS = 60 * 60 * 1e3;
   var RATE_STALE_MS = 24 * 60 * 60 * 1e3;
   var RATE_PROVIDER_STALE_MS = 48 * 60 * 60 * 1e3;
+  var RATE_FRESHNESS_LOW = 0.25;
   var RATE_SOURCE = "open.er-api.com";
   var FALLBACK_RATE_SOURCE = "currency-api (jsDelivr)";
   var RATE_CREDITS = Object.freeze({
@@ -138,6 +139,95 @@
     for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
     element.append(...children);
     return element;
+  }
+
+  // src/shared/glass-ring.js
+  var SVG = "http://www.w3.org/2000/svg";
+  var count = 0;
+  function createGlassRing(document2, { size, stroke, small = false }) {
+    const id = `glass-ring-${count += 1}`;
+    const centre = size / 2;
+    const radius = centre - stroke * 1.15;
+    const groove = stroke * 1.18;
+    const hubInset = centre - (radius - groove / 2 - stroke * 0.22);
+    const cap = stroke / 2 / (2 * Math.PI * radius) * 100;
+    const round = (value) => String(Math.round(value * 100) / 100);
+    const node = (tag, attrs, children = []) => {
+      const element2 = document2.createElementNS(SVG, tag);
+      for (const [name, value] of Object.entries(attrs)) {
+        element2.setAttribute(name, typeof value === "number" ? round(value) : value);
+      }
+      element2.append(...children);
+      return element2;
+    };
+    const gradient = (name, [x1, y1, x2, y2], stops) => node("linearGradient", {
+      id: `${id}-${name}`,
+      gradientUnits: "userSpaceOnUse",
+      x1: x1 * size,
+      y1: y1 * size,
+      x2: x2 * size,
+      y2: y2 * size
+    }, stops.map(([offset, className]) => node("stop", { offset, class: `glass-ring__${className}` })));
+    const paint = (name) => `url(#${id}-${name})`;
+    const circle = (r, attrs) => node("circle", { cx: centre, cy: centre, r, fill: "none", ...attrs });
+    const start = cap / 100 * 2 * Math.PI;
+    const arc = (r, attrs) => {
+      const x = Math.sin(start) * r;
+      const y = -Math.cos(start) * r;
+      const half = (toX, toY) => `A${round(r)} ${round(r)} 0 0 1 ${round(centre + toX)} ${round(centre + toY)}`;
+      return node("path", {
+        d: `M${round(centre + x)} ${round(centre + y)}${half(-x, -y)}${half(x, y)}`,
+        pathLength: "100",
+        fill: "none",
+        "stroke-linecap": "round",
+        ...attrs,
+        class: `glass-ring__arc ${attrs.class ?? ""}`.trim()
+      });
+    };
+    const svg = node("svg", { viewBox: `0 0 ${size} ${size}`, class: "glass-ring__drawing" }, [
+      node("defs", {}, [
+        gradient("groove", [0.5, 0, 0.5, 1], [["0", "groove-top"], ["1", "groove-bottom"]]),
+        gradient("tube", [0.12, 0.08, 0.88, 0.92], [["0", "high"], ["1", "low"]]),
+        gradient("shine", [0.19, 0.08, 0.81, 0.92], [
+          ["0", "bright"],
+          [".45", "soft"],
+          [".78", "shade"],
+          ["1", "back"]
+        ]),
+        node("filter", { id: `${id}-cast`, x: "-30%", y: "-30%", width: "160%", height: "160%" }, [
+          node("feGaussianBlur", { stdDeviation: stroke * 0.24 }),
+          node("feOffset", { dy: stroke * 0.18 })
+        ])
+      ]),
+      circle(radius, { stroke: paint("groove"), "stroke-width": groove }),
+      circle(radius - groove / 2, { class: "glass-ring__line", "stroke-width": 0.8 }),
+      circle(radius + groove / 2, { class: "glass-ring__rim", "stroke-width": 0.9 }),
+      node("g", { class: "glass-ring__tube" }, [
+        arc(radius, { class: "glass-ring__cast", "stroke-width": stroke * 0.92, filter: paint("cast") }),
+        arc(radius, { stroke: paint("tube"), "stroke-width": stroke, "stroke-opacity": ".92" }),
+        arc(radius, { stroke: paint("shine"), "stroke-width": stroke * 0.54 }),
+        arc(radius + stroke * 0.3, { stroke: paint("shine"), "stroke-width": Math.max(0.6, stroke * 0.07) })
+      ])
+    ]);
+    const hub = createElement(document2, "span", { className: "glass-ring__hub" });
+    hub.style.inset = `${round(hubInset / size * 100)}%`;
+    const element = createElement(document2, "span", {
+      className: `glass-ring${small ? " glass-ring--small" : ""}`,
+      attrs: { "aria-hidden": "true", "data-empty": "" }
+    });
+    element.style.width = `${size}px`;
+    element.style.height = `${size}px`;
+    element.append(svg, hub);
+    return {
+      element,
+      hub,
+      set(share, tone = "success") {
+        const filled = Math.min(1, Math.max(0, Number.isFinite(share) ? share : 0));
+        element.toggleAttribute("data-empty", filled === 0);
+        element.dataset.tone = tone;
+        element.style.setProperty("--_rest", round(100 - Math.max(0.01, filled * 100 - 2 * cap)));
+      }
+    };
   }
 
   // src/shared/locales/ar.js
@@ -999,6 +1089,13 @@
   function isStale(timestamp, now = Date.now(), maxAge = RATE_STALE_MS) {
     return !Number.isFinite(timestamp) || now - Number(timestamp) > maxAge;
   }
+  function freshnessLeft(snapshot, now = Date.now()) {
+    const left = (timestamp, maxAge) => Number.isFinite(timestamp) ? 1 - (now - Number(timestamp)) / maxAge : 0;
+    return Math.min(1, Math.max(0, Math.min(
+      left(snapshot.updatedAt, RATE_STALE_MS),
+      left(ratesPublishedAt(snapshot), RATE_PROVIDER_STALE_MS)
+    )));
+  }
   var decimalsByCurrency = /* @__PURE__ */ new Map();
   function currencyDecimals(code) {
     let decimals = decimalsByCurrency.get(code);
@@ -1132,7 +1229,7 @@
     search,
     options,
     noMatch,
-    count,
+    count: count2,
     t: t2,
     locale: locale2,
     onChange,
@@ -1175,7 +1272,7 @@
       return true;
     }
     function renderChips() {
-      count.textContent = t2("currencies.count", { count: selected.length });
+      count2.textContent = t2("currencies.count", { count: selected.length });
       chips.replaceChildren(...selected.map((code) => {
         const name = currencyName(code, locale2);
         const remove = el2("button", {
@@ -1278,14 +1375,14 @@
     return Number.isFinite(timestamp) ? new Date(timestamp).toISOString().replace(/\.\d+Z$/, "Z") : "unknown";
   }
   function buildReport({ version, url, status, settings, rates, browser, locale: locale2 }) {
-    const count = (value) => Number.isFinite(value) ? String(value) : "n/a";
+    const count2 = (value) => Number.isFinite(value) ? String(value) : "n/a";
     return [
       `Convertili ${version} page report`,
       `Page: ${pageForReport(url)}`,
       `Site: ${status?.site ?? "not running"}`,
       `Conversion: ${settings.enabled ? "on" : "off"} · ${settings.currencies.join(", ")} · ${settings.displayMode} cards`,
-      `Price elements matched: ${count(status?.candidates)}`,
-      `Conversions shown: ${count(status?.conversions)}`,
+      `Price elements matched: ${count2(status?.candidates)}`,
+      `Conversions shown: ${count2(status?.conversions)}`,
       `Product panel: ${status ? status.fallbackPanel ? "shown" : "not shown" : "n/a"}`,
       `Rates: published ${isoOrUnknown(rates.providerUpdatedAt)}, checked ${isoOrUnknown(rates.updatedAt)}, ${rates.source || "no source"}`,
       `Browser: ${browser} · UI language: ${locale2}`,
@@ -1374,6 +1471,8 @@
     /** @type {ReturnType<typeof setTimeout>|undefined} */
     toastTimer: void 0
   };
+  var freshnessRing = createGlassRing(document, { size: 36, stroke: 4, small: true });
+  elements.refresh.prepend(freshnessRing.element);
   void init();
   async function init() {
     try {
@@ -1505,12 +1604,14 @@
     const { updatedAt, source } = state.rates;
     const publishedAt = ratesPublishedAt(state.rates);
     if (!Number.isFinite(publishedAt)) {
+      freshnessRing.set(0);
       label.textContent = t("rates.notDownloaded");
       label.removeAttribute("title");
       setTone(label, null);
       return;
     }
     const now = Date.now();
+    const left = freshnessLeft(state.rates, now);
     const stale = isStale(updatedAt, now) || isStale(publishedAt, now, RATE_PROVIDER_STALE_MS);
     const age = (timestamp) => formatAge(timestamp, now, locale, "short");
     label.textContent = t("rates.updated", { age: age(publishedAt) }) + (stale ? ` · ${t("rates.stale")}` : "");
@@ -1519,6 +1620,7 @@
       source ? t("rates.source", { source }) : ""
     ].filter(Boolean).join(" · ");
     setTone(label, stale ? "warning" : null);
+    freshnessRing.set(left, left < RATE_FRESHNESS_LOW ? "warning" : "success");
   }
   function renderQuickConvert() {
     const raw = elements.amount.value.trim();

@@ -1,7 +1,7 @@
 /*
  * Shared components for Convertili's extension pages (popup, welcome page),
- * in the Monochrome Glass look: black, white and grey, solid paper for what is
- * read, glass only for what floats.
+ * in the Cloudlight look: white, mist and charcoal, frosted glass for what
+ * floats, and sculpted glass for controls, medallions and the ring.
  *
  * Naming: `.block`, `.block__element`, `.block--modifier`; transient state
  * uses `is-*` classes; the kind of status comes from `data-tone`. Import after
@@ -91,13 +91,13 @@ a {
   white-space: nowrap;
 }
 
-/* Glass, only for what floats: the welcome page's bar and the popup's toast.
-   Both lie over text, so they use the denser glass that keeps words readable.
-   Browsers and people that ask for solid surfaces get paper (see tokens.css). */
+/* Frosted glass, only for what floats: the welcome page's bar and the popup's
+   toast. Browsers and people that ask for solid surfaces get paper (see
+   tokens.css). */
 
 .glass-bar {
   isolation: isolate;
-  --cv-ink-muted: var(--cv-ink-muted-on-glass);
+  color: var(--cv-ink);
 }
 
 /* The glass is a layer behind the controls, never on the bar itself. */
@@ -107,30 +107,102 @@ a {
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: var(--cv-glass-page);
+  background: var(--cv-glass-nav);
   backdrop-filter: var(--cv-glass-blur);
-  box-shadow: var(--cv-glass-rim), var(--cv-lift-glass);
-}
-
-/* The lit rim: a hairline ring, bright at two corners. */
-.glass-bar::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: var(--cv-space-px);
-  border-radius: inherit;
-  background: var(--cv-rim-light);
-  -webkit-mask: var(--cv-rim-mask);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
+  box-shadow: var(--cv-glass-rim), var(--cv-lift-float);
+  transition:
+    background-color var(--cv-duration-tone),
+    box-shadow var(--cv-duration-tone);
 }
 
 .glass-panel {
   --cv-ink-muted: var(--cv-ink-muted-on-glass);
   background: var(--cv-glass-panel);
   backdrop-filter: var(--cv-glass-lift);
-  box-shadow: var(--cv-glass-rim), var(--cv-lift-glass);
+  box-shadow: var(--cv-glass-rim), var(--cv-lift-window);
+}
+
+/* Sculpted glass */
+
+/* A small lens for a symbol or an icon: a currency sign, a shop's mark. */
+.medallion {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--cv-r-full);
+  background: var(--cv-lens);
+  box-shadow: var(--cv-lens-lift);
+  color: var(--cv-ink);
+  font-size: var(--cv-font-size-small);
+  font-weight: var(--cv-font-weight-semibold);
+}
+
+/* The 3D ring: a glass tube in a groove, with a lens in the middle. Built by
+   src/shared/glass-ring.js; `data-tone` picks its colour. */
+.glass-ring {
+  --_high: var(--cv-ring-good-high);
+  --_low: var(--cv-ring-good-low);
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  border-radius: var(--cv-r-full);
+  background: var(--cv-ring-housing);
+  box-shadow: var(--cv-ring-lift);
+}
+
+.glass-ring--small {
+  box-shadow: var(--cv-ring-lift-small);
+}
+
+.glass-ring[data-tone='warning'] {
+  --_high: var(--cv-ring-warn-high);
+  --_low: var(--cv-ring-warn-low);
+}
+
+.glass-ring__drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.glass-ring__groove-top { stop-color: var(--cv-ring-groove-top); }
+.glass-ring__groove-bottom { stop-color: var(--cv-ring-groove-bottom); }
+.glass-ring__high { stop-color: var(--_high); }
+.glass-ring__low { stop-color: var(--_low); }
+.glass-ring__bright { stop-color: var(--cv-spec-bright); }
+.glass-ring__soft { stop-color: var(--cv-spec-soft); }
+.glass-ring__shade { stop-color: var(--cv-spec-shade); }
+.glass-ring__back { stop-color: var(--cv-spec-back); }
+.glass-ring__line { stroke: var(--cv-ring-line); }
+.glass-ring__rim { stroke: var(--cv-ring-rim); }
+
+.glass-ring__cast {
+  stroke: var(--_low);
+  opacity: .42;
+}
+
+.glass-ring__arc {
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: var(--_rest, 100);
+  transition: stroke-dashoffset var(--cv-duration-fill) var(--cv-ease-drawer);
+}
+
+.glass-ring[data-empty] .glass-ring__tube {
+  opacity: 0;
+}
+
+.glass-ring__hub {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: var(--cv-r-full);
+  background: var(--cv-lens);
+  box-shadow: var(--cv-lens-lift);
+  color: var(--cv-ink);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Typography */
@@ -159,7 +231,7 @@ a {
   color: var(--cv-ink-muted);
 }
 
-/* A flat key for shortcuts. */
+/* A small key. */
 .kbd {
   display: inline-flex;
   align-items: center;
@@ -167,7 +239,8 @@ a {
   min-width: 20px;
   padding: var(--cv-space-025) var(--cv-space-075);
   border-radius: var(--cv-r-small);
-  background: var(--cv-tint);
+  background: var(--cv-key);
+  box-shadow: var(--cv-key-small);
   color: var(--cv-ink-muted);
   font-family: inherit;
   font-size: var(--cv-font-size-label);
@@ -185,14 +258,15 @@ a {
   display: inline-block;
   padding: var(--cv-space-050) var(--cv-space-125);
   border-radius: var(--cv-r-full);
-  background: var(--cv-fill);
+  background: var(--cv-tint);
+  box-shadow: var(--cv-groove);
   color: var(--cv-ink);
   font-size: var(--cv-font-size-small);
+  font-weight: var(--cv-font-weight-medium);
 }
 
-/* Status: a mark in front of the words, which carry the meaning. A filled dot
-   is running, a hollow one is not, a triangle needs a look. No colour, except
-   for an error, whose text is --cv-alert. */
+/* Status: a mark in front of the words, which carry the meaning. A lit bead is
+   running, an empty socket is not, a triangle needs a look. */
 
 .status {
   display: inline-flex;
@@ -203,17 +277,17 @@ a {
 .status::before {
   content: '';
   flex: 0 0 auto;
-  width: 8px;
-  height: 8px;
-  margin-inline: var(--cv-space-050) var(--cv-space-025);
-  border: 1.5px solid var(--cv-ink-muted);
+  width: 10px;
+  height: 10px;
+  margin-inline: var(--cv-space-025) 0;
   border-radius: var(--cv-r-full);
+  background: var(--cv-tint);
+  box-shadow: var(--cv-groove-deep);
 }
 
 .status[data-tone='success']::before {
-  border-color: var(--cv-ink);
-  background: var(--cv-ink);
-  box-shadow: 0 0 0 4px var(--cv-tint);
+  background: var(--cv-bead), var(--cv-sig-good);
+  box-shadow: var(--cv-bead-lift);
 }
 
 .status[data-tone='danger'] {
@@ -221,8 +295,8 @@ a {
 }
 
 .status[data-tone='danger']::before {
-  border-color: currentColor;
-  background: currentColor;
+  background: var(--cv-bead), currentColor;
+  box-shadow: var(--cv-bead-lift);
 }
 
 .status[data-tone='warning'],
@@ -238,9 +312,8 @@ a {
   width: 14px;
   height: 14px;
   margin-inline: 0;
-  border: 0;
   border-radius: 0;
-  background: var(--cv-ink);
+  background: var(--cv-sig-warn);
   box-shadow: none;
   -webkit-mask: var(--_mark) center / contain no-repeat;
   mask: var(--_mark) center / contain no-repeat;
@@ -249,6 +322,7 @@ a {
 /* A toast reports something done, so it gets a check mark. */
 .toast[data-tone='success']::before {
   --_mark: var(--cv-icon-check);
+  background: var(--cv-ink);
 }
 
 .caption[data-tone='warning']::before {
@@ -268,7 +342,7 @@ a {
   min-width: 0;
 }
 
-/* The logo keeps its red: it is the brand, and the only colour here. */
+/* The logo keeps its red: it is the brand. */
 .brand__mark {
   display: block;
   flex: 0 0 auto;
@@ -278,8 +352,8 @@ a {
 
 .brand__name {
   color: var(--cv-ink);
-  font-size: var(--cv-font-size-row);
-  font-weight: var(--cv-font-weight-title);
+  font-size: var(--cv-font-size-text);
+  font-weight: var(--cv-font-weight-semibold);
 }
 
 .brand__tagline {
@@ -287,36 +361,69 @@ a {
   font-size: var(--cv-font-size-detail);
 }
 
-/* Buttons: a quiet capsule, one filled one per view, and bare icon buttons. */
+/* Buttons: a raised glass capsule, one filled one per view, and bare icon
+   buttons. A press pushes them in. */
 
 .btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--cv-space-100);
-  min-height: 42px;
-  padding: 0 var(--cv-space-200);
+  min-height: 44px;
+  padding: 0 var(--cv-space-250);
   border: var(--cv-border-width) solid transparent;
   border-radius: var(--cv-r-full);
-  background: var(--cv-tint);
+  background: var(--cv-raised) border-box;
+  box-shadow: var(--cv-raised-lift);
   color: var(--cv-ink);
   font: inherit;
-  font-size: var(--cv-font-size-row);
-  font-weight: var(--cv-font-weight-semibold);
+  font-size: var(--cv-font-size-text);
+  font-weight: var(--cv-font-weight-medium);
   text-decoration: none;
   cursor: pointer;
   transition:
     background-color var(--cv-duration-hover),
+    box-shadow var(--cv-duration-press) var(--cv-ease-out),
     transform var(--cv-duration-press) var(--cv-ease-out);
 }
 
 .btn:active:not(:disabled) {
-  transform: scale(0.97);
+  box-shadow: var(--cv-raised-down);
+  transform: translateY(1px) scale(0.98);
 }
 
 .btn--primary {
-  background: var(--cv-signal);
+  overflow: clip;
+  isolation: isolate;
+  background: var(--cv-convex) border-box, var(--cv-signal);
+  box-shadow: var(--cv-convex-lift);
   color: var(--cv-on-signal);
+  transition:
+    background-color var(--cv-duration-hover),
+    box-shadow var(--cv-duration-press) var(--cv-ease-out),
+    transform var(--cv-duration-sheen) var(--cv-ease-sheen);
+}
+
+.btn--primary:active:not(:disabled) {
+  box-shadow: var(--cv-convex-down);
+  transition-duration: var(--cv-duration-press);
+}
+
+/* Light that rises inside the filled button under the pointer, behind its
+   words. */
+.btn--primary::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 100%;
+  right: -10%;
+  left: -10%;
+  height: 120%;
+  border-radius: var(--cv-r-full);
+  background: var(--cv-sheen);
+  pointer-events: none;
+  transition: transform var(--cv-duration-sheen) var(--cv-ease-sheen);
 }
 
 .btn--small {
@@ -336,7 +443,12 @@ a {
   min-height: 26px;
   padding: 0;
   background: transparent;
+  box-shadow: none;
   font-weight: var(--cv-font-weight-medium);
+}
+
+.btn--icon:active:not(:disabled) {
+  box-shadow: none;
 }
 
 .btn--icon.btn--small {
@@ -350,7 +462,7 @@ a {
 }
 
 /* The one endless movement: it says work is under way. */
-.btn.is-loading svg {
+.btn.is-loading .btn__icon {
   animation: convertili-spin var(--cv-duration-spin) linear infinite;
 }
 
@@ -362,7 +474,7 @@ a {
 
 @media (hover: hover) and (pointer: fine) {
   .btn:hover:not(:disabled) {
-    background: var(--cv-selection);
+    background: var(--cv-raised-hover) border-box;
   }
 
   .btn--icon:hover:not(:disabled) {
@@ -370,7 +482,15 @@ a {
   }
 
   .btn--primary:hover:not(:disabled) {
-    background: var(--cv-signal-hover);
+    background: var(--cv-convex) border-box, var(--cv-signal-hover);
+  }
+
+  .btn--primary:hover:not(:disabled, :active, .btn--block) {
+    transform: scale(1.025);
+  }
+
+  .btn--primary:hover:not(:disabled)::after {
+    transform: translateY(-34%);
   }
 
   .credit:hover {
@@ -429,13 +549,140 @@ a {
   }
 }
 
-/* Card: one object on the canvas. */
+/* Recessed track with a raised thumb: one choice out of a few. The chosen
+   option is a radio label, or a tab. */
 
-.card {
+.segmented {
+  display: inline-grid;
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+  gap: var(--cv-space-025);
+  padding: var(--cv-space-025);
+  border-radius: var(--cv-r-full);
+  background: var(--cv-tint);
+  box-shadow: var(--cv-groove);
+}
+
+.segmented__option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--cv-space-050) var(--cv-space-150);
+  border: 0;
+  border-radius: var(--cv-r-full);
+  background: transparent;
+  color: var(--cv-ink-muted);
+  font: inherit;
+  font-size: var(--cv-font-size-small);
+  font-weight: var(--cv-font-weight-medium);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    color var(--cv-duration-hover),
+    transform var(--cv-duration-press) var(--cv-ease-out);
+}
+
+.segmented__option:has(input:checked),
+.segmented__option[aria-selected='true'] {
+  background: var(--cv-thumb);
+  box-shadow: var(--cv-thumb-lift);
+  color: var(--cv-ink);
+}
+
+.segmented__option:has(input:focus-visible) {
+  outline: var(--cv-focus-ring);
+  outline-offset: var(--cv-space-px);
+}
+
+.segmented__option:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .segmented__option:hover {
+    color: var(--cv-ink);
+  }
+}
+
+@media (pointer: coarse) {
+  .segmented__option {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* With more contrast all text is ink, so the choice gets an outline. */
+@media (prefers-contrast: more) {
+  .segmented__option:has(input:checked),
+  .segmented__option[aria-selected='true'] {
+    outline: 2px solid var(--cv-ink);
+    outline-offset: -2px;
+  }
+}
+
+/* Cards: slabs of white paper or mist glass, with a lit upper edge and a lip
+   below. */
+
+.paper-card {
   border: var(--cv-border-width) solid var(--cv-edge);
+  border-radius: var(--cv-r-media);
+  background: var(--cv-slab) border-box, var(--cv-paper);
+  box-shadow: var(--cv-slab-lift);
+}
+
+.cloud-card {
   border-radius: var(--cv-r-card);
-  background: var(--cv-paper);
-  box-shadow: var(--cv-lift-card);
+  background: var(--cv-cloud);
+  box-shadow: var(--cv-mist-lift);
+}
+
+/* A card that leans towards the pointer, with the light following it and its
+   demo standing out in front (src/welcome/tilt.js). */
+.tilt {
+  position: relative;
+  z-index: 0;
+  transform-style: preserve-3d;
+  transition:
+    box-shadow var(--cv-duration-arrive) var(--cv-ease-out),
+    transform var(--cv-duration-arrive) var(--cv-ease-out);
+}
+
+.tilt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(circle at var(--_light-x, 50%) var(--_light-y, 0%), var(--cv-shine), transparent 58%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--cv-duration-arrive);
+}
+
+.tilt__front {
+  transition: transform var(--cv-duration-arrive) var(--cv-ease-out);
+}
+
+.tilt.is-tilted {
+  box-shadow: var(--cv-mist-lift-high);
+  transform: perspective(1100px) rotateX(var(--_tilt-x)) rotateY(var(--_tilt-y));
+  transition-duration: var(--cv-duration-press);
+}
+
+.tilt.is-tilted::after {
+  opacity: 1;
+}
+
+.tilt.is-tilted .tilt__front {
+  transform: translateZ(34px);
+}
+
+@media (prefers-contrast: more) {
+  .cloud-card {
+    border: var(--cv-border-width) solid var(--cv-control);
+  }
 }
 
 /* Preferences */
@@ -449,12 +696,30 @@ a {
     backdrop-filter: none;
   }
 
-  .glass-bar::after {
-    display: none;
-  }
-
   .btn {
     border-color: ButtonText;
+  }
+
+  .medallion,
+  .paper-card,
+  .cloud-card,
+  .glass-ring__hub {
+    border: 1px solid CanvasText;
+  }
+
+  /* These are pictures of a value, so they keep their colours. */
+  .glass-ring {
+    forced-color-adjust: none;
+  }
+
+  .segmented__option:has(input:checked),
+  .segmented__option[aria-selected='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .status::before {
+    border: 1px solid CanvasText;
   }
 
   .status[data-tone]::before,

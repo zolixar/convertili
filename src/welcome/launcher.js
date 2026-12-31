@@ -154,7 +154,7 @@ export function createLauncher(options) {
         className: `launcher__row${index === active ? ' is-active' : ''}`,
         attrs: { id: `launcher-option-${index}`, role: 'option', 'aria-selected': String(index === active) },
       }, [
-        el('span', { className: 'launcher__icon', text: row.icon, attrs: { 'aria-hidden': 'true' } }),
+        el('span', { className: 'launcher__icon medallion', text: row.icon, attrs: { 'aria-hidden': 'true' } }),
         el('span', { className: 'launcher__label' }, [
           el('span', { text: row.label }),
           ...(row.sub ? [el('span', { className: 'launcher__sub', text: row.sub })] : []),

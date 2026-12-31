@@ -80,8 +80,8 @@ export function renderShops({ document, filters, grid, entries, t }) {
       button.setAttribute('aria-pressed', String(button.dataset.category === active));
     }
     const visible = entries.filter((entry) => active === 'all' || entry.category === active);
-    grid.replaceChildren(...visible.map((entry) => el('li', { className: 'shop-card card', attrs: { 'data-shop': entry.id } }, [
-      createIcon(document, entry.icon, 'shop-card__icon'),
+    grid.replaceChildren(...visible.map((entry) => el('li', { className: 'shop-card cloud-card tilt', attrs: { 'data-shop': entry.id } }, [
+      el('span', { className: 'medallion tilt__front' }, [createIcon(document, entry.icon, 'shop-card__icon')]),
       el('div', { className: 'shop-card__body' }, [
         el('span', { className: 'shop-card__name', text: entry.name }),
         el('span', { className: 'shop-card__text', text: entry.detail }),

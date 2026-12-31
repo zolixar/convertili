@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
-    <header class="nav glass-bar">
+    <header id="nav" class="nav glass-bar convertili-ui convertili-ui--auto">
       <div class="nav__inner">
         <a class="brand" href="#top">
           <img class="brand__mark" src="icons/logo-small.svg" width="30" height="30" alt="">
@@ -28,7 +28,7 @@
     </header>
 
     <main id="top">
-      <section class="hero container" aria-labelledby="hero-heading">
+      <section class="hero" aria-labelledby="hero-heading">
         <img class="hero__logo" src="icons/logo.svg" width="96" height="96" alt="">
         <p class="status" data-tone="success" data-i18n="welcome.heading">Convertili is ready</p>
         <h1 id="hero-heading" class="hero__title" data-i18n="welcome.hero">Turkish Lira prices, in your currency.</h1>
@@ -62,10 +62,10 @@
               aria-controls="launcherList"
             >
           </div>
-          <div class="launcher__tabs" role="tablist" aria-label="Convertili">
-            <button id="tab-convert" class="launcher__tab" role="tab" type="button" data-tab="convert" aria-selected="true" aria-controls="launcherList" data-i18n="welcome.launcher.tab.convert">Convert</button>
-            <button id="tab-rates" class="launcher__tab" role="tab" type="button" data-tab="rates" aria-selected="false" aria-controls="launcherList" tabindex="-1" data-i18n="welcome.launcher.tab.rates">Rates</button>
-            <button id="tab-shops" class="launcher__tab" role="tab" type="button" data-tab="shops" aria-selected="false" aria-controls="launcherList" tabindex="-1" data-i18n="welcome.launcher.tab.shops">Shops</button>
+          <div class="launcher__tabs segmented" role="tablist" aria-label="Convertili">
+            <button id="tab-convert" class="launcher__tab segmented__option" role="tab" type="button" data-tab="convert" aria-selected="true" aria-controls="launcherList" data-i18n="welcome.launcher.tab.convert">Convert</button>
+            <button id="tab-rates" class="launcher__tab segmented__option" role="tab" type="button" data-tab="rates" aria-selected="false" aria-controls="launcherList" tabindex="-1" data-i18n="welcome.launcher.tab.rates">Rates</button>
+            <button id="tab-shops" class="launcher__tab segmented__option" role="tab" type="button" data-tab="shops" aria-selected="false" aria-controls="launcherList" tabindex="-1" data-i18n="welcome.launcher.tab.shops">Shops</button>
           </div>
           <ul id="launcherList" class="launcher__list"></ul>
           <div class="launcher__footer">
@@ -82,64 +82,69 @@
       <section id="features" class="section container" aria-labelledby="features-heading">
         <h2 id="features-heading" class="section__title" data-i18n="welcome.features.heading">Built for the way you shop</h2>
         <div class="bento">
-          <article class="bento__card bento__card--wide card">
+          <article class="bento__card bento__card--wide bento__card--inline cloud-card tilt">
             <h3 class="bento__title" data-i18n="welcome.features.inline.title">Right next to the price</h3>
             <p class="bento__text" data-i18n="welcome.features.inline.text">Every price shows its value in your currencies.</p>
-            <div class="product-mock" aria-hidden="true">
+            <div class="product-mock paper-card tilt__front" aria-hidden="true">
               <p class="product-mock__name" data-i18n="welcome.exampleName">Example: air fryer, 6 L</p>
               <p id="examplePrice" class="product-mock__price">3.499,00 TL</p>
               <div id="exampleChip"></div>
             </div>
           </article>
-          <article class="bento__card card">
+          <article class="bento__card bento__card--copy cloud-card tilt">
             <h3 class="bento__title" data-i18n="welcome.features.copy.title">Click to copy</h3>
             <p class="bento__text" data-i18n="welcome.features.copy.text">Paste a converted price anywhere. Try it.</p>
-            <div id="copyDemo" class="bento__demo"></div>
+            <div id="copyDemo" class="bento__demo tilt__front"></div>
           </article>
-          <article class="bento__card card">
+          <article class="bento__card bento__card--always cloud-card tilt">
             <h3 class="bento__title" data-i18n="welcome.features.always.title">Any shop, your call</h3>
             <p class="bento__text" data-i18n="welcome.features.always.text">Convert one page, or always convert the site.</p>
-            <div class="bento__demo mini-popup" aria-hidden="true">
+            <div class="bento__demo mini-popup paper-card tilt__front" aria-hidden="true">
               <span class="btn btn--primary btn--block" data-i18n="sites.convertPage">Convert this page</span>
               <span class="check-row"><input class="check-row__input" type="checkbox" checked tabindex="-1"><span id="alwaysDemo"></span></span>
             </div>
           </article>
-          <article class="bento__card card">
+          <article class="bento__card bento__card--theme cloud-card tilt">
             <h3 class="bento__title" data-i18n="welcome.features.theme.title">Light and dark pages</h3>
             <p class="bento__text" data-i18n="welcome.features.theme.text">Conversions switch to dark colours on dark shops.</p>
-            <div class="bento__demo theme-demo" aria-hidden="true">
+            <div class="bento__demo theme-demo tilt__front" aria-hidden="true">
               <div class="theme-demo__page convertili-ui"><span id="lightChip"></span></div>
               <div class="theme-demo__page convertili-ui convertili-ui--dark"><span id="darkChip"></span></div>
             </div>
           </article>
-          <article class="bento__card card">
+          <article class="bento__card bento__card--rates cloud-card tilt">
             <h3 class="bento__title" data-i18n="welcome.features.rates.title">Honest about freshness</h3>
             <p class="bento__text" data-i18n="welcome.features.rates.text">See when the provider published the rates.</p>
-            <p id="freshness" class="bento__demo status" data-tone="success"></p>
+            <div class="bento__demo freshness tilt__front">
+              <span id="freshnessRing"></span>
+              <p id="freshness" class="status" data-tone="success"></p>
+            </div>
           </article>
-          <article class="bento__card bento__card--full card">
+          <article class="bento__card bento__card--privacy convertili-ui convertili-ui--dark tilt">
             <h3 class="bento__title" data-i18n="welcome.features.privacy.title">Private by design</h3>
             <p class="bento__text" data-i18n="welcome.privacy">No tracking, and no page content leaves your browser.</p>
           </article>
         </div>
       </section>
 
-      <section id="keyboard" class="section container keyboard-section" aria-labelledby="keyboard-heading">
-        <div>
-          <h2 id="keyboard-heading" class="section__title" data-i18n="welcome.keyboard.heading">One shortcut, every tab</h2>
-          <p class="section__intro" data-i18n="welcome.keyboard.intro">Turn conversion on or off from any page.</p>
-          <ul class="callouts">
-            <li><strong data-i18n="welcome.keyboard.fast.title">Fast</strong><span data-i18n="welcome.keyboard.fast.text">No clicks, no popup.</span></li>
-            <li><strong data-i18n="welcome.keyboard.live.title">Live</strong><span data-i18n="welcome.keyboard.live.text">Open tabs update right away.</span></li>
-            <li><strong data-i18n="welcome.keyboard.local.title">Local</strong><span data-i18n="welcome.keyboard.local.text">Nothing leaves your browser.</span></li>
-            <li><strong data-i18n="welcome.keyboard.yours.title">Yours</strong><span data-i18n="welcome.keyboard.yours.text">Change it at chrome://extensions/shortcuts.</span></li>
-          </ul>
-        </div>
-        <div class="keyboard card" aria-hidden="true">
-          <div id="keycaps" class="keyboard__row"></div>
-          <div id="pin" class="keyboard__pin">
-            <strong data-i18n="welcome.pinHeading">Keep it one click away</strong>
-            <span data-i18n="welcome.pinSteps">Click the puzzle icon in Chrome's toolbar, then the pin next to Convertili.</span>
+      <section id="keyboard" class="section band convertili-ui convertili-ui--dark" aria-labelledby="keyboard-heading">
+        <div class="container keyboard-section">
+          <div>
+            <h2 id="keyboard-heading" class="section__title" data-i18n="welcome.keyboard.heading">One shortcut, every tab</h2>
+            <p class="section__intro" data-i18n="welcome.keyboard.intro">Turn conversion on or off from any page.</p>
+            <ul class="callouts">
+              <li><strong data-i18n="welcome.keyboard.fast.title">Fast</strong><span data-i18n="welcome.keyboard.fast.text">No clicks, no popup.</span></li>
+              <li><strong data-i18n="welcome.keyboard.live.title">Live</strong><span data-i18n="welcome.keyboard.live.text">Open tabs update right away.</span></li>
+              <li><strong data-i18n="welcome.keyboard.local.title">Local</strong><span data-i18n="welcome.keyboard.local.text">Nothing leaves your browser.</span></li>
+              <li><strong data-i18n="welcome.keyboard.yours.title">Yours</strong><span data-i18n="welcome.keyboard.yours.text">Change it at chrome://extensions/shortcuts.</span></li>
+            </ul>
+          </div>
+          <div class="keyboard convertili-ui tilt" aria-hidden="true">
+            <div id="keycaps" class="keyboard__row tilt__front"></div>
+            <div id="pin" class="keyboard__pin">
+              <strong data-i18n="welcome.pinHeading">Keep it one click away</strong>
+              <span data-i18n="welcome.pinSteps">Click the puzzle icon in Chrome's toolbar, then the pin next to Convertili.</span>
+            </div>
           </div>
         </div>
       </section>

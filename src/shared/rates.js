@@ -1,6 +1,7 @@
 import {
   FALLBACK_RATE_SOURCE,
   RATE_CREDITS,
+  RATE_PROVIDER_STALE_MS,
   RATE_SOURCE,
   RATE_STALE_MS,
   STORAGE_KEYS,
@@ -222,6 +223,21 @@ export function isStale(timestamp, now = Date.now(), maxAge = RATE_STALE_MS) {
   return !Number.isFinite(timestamp) || now - Number(timestamp) > maxAge;
 }
 
+/**
+ * How much of their useful life the rates have left: 1 when just published and
+ * checked, 0 once either is stale.
+ *
+ * @param {RateSnapshot} snapshot
+ * @param {number} [now]
+ */
+export function freshnessLeft(snapshot, now = Date.now()) {
+  const left = (timestamp, maxAge) => (Number.isFinite(timestamp) ? 1 - (now - Number(timestamp)) / maxAge : 0);
+  return Math.min(1, Math.max(0, Math.min(
+    left(snapshot.updatedAt, RATE_STALE_MS),
+    left(ratesPublishedAt(snapshot), RATE_PROVIDER_STALE_MS),
+  )));
+}
+
 /** @type {Map<string, number>} */
 const decimalsByCurrency = new Map();
 
@@ -312,4 +328,20 @@ export function formatAge(timestamp, now = Date.now(), locale = 'en-US', style =
   if (hours < 24) return relative.format(-hours, 'hour');
   const days = Math.floor(hours / 24);
   return relative.format(-days, 'day');
+}
+
+/**
+ * An age in a few characters ("2h", "3d"), for places with no room for words.
+ *
+ * @param {number|undefined} timestamp
+ * @param {number} [now]
+ * @param {string} [locale]
+ */
+export function formatShortAge(timestamp, now = Date.now(), locale = 'en-US') {
+  if (!Number.isFinite(timestamp)) return '';
+  const minutes = Math.floor(Math.max(0, now - Number(timestamp)) / 60_000);
+  const [value, unit] = minutes < 60 ? [minutes, 'minute']
+    : minutes < 24 * 60 ? [Math.floor(minutes / 60), 'hour']
+      : [Math.floor(minutes / (24 * 60)), 'day'];
+  return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'narrow' }).format(value);
 }

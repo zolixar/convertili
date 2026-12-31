@@ -1,7 +1,7 @@
 /*
  * Convertili popup: popup-only layout and controls. Shared pieces (base,
- * typography, brand, buttons, status) live in components.css. Everything is
- * read, so it sits on solid paper; only the toast floats. Chrome cuts popups
+ * typography, brand, buttons, status, the ring) live in components.css. White
+ * cards on mist hold what is read; only the toast floats. Chrome cuts popups
  * off at 600px, so controls are smaller here than on the welcome page.
  * Components use design tokens only (see tokens.css and DESIGN.md).
  */
@@ -20,7 +20,7 @@ body {
   width: 100%;
   max-height: 600px;
   overflow-y: auto;
-  background: var(--cv-paper);
+  background: var(--cv-canvas-app);
 }
 
 /* Layout */
@@ -30,15 +30,22 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: var(--cv-space-150);
-  padding: var(--cv-space-175) var(--cv-space-200) var(--cv-space-075);
+  padding: var(--cv-space-150) var(--cv-space-200) var(--cv-space-125);
 }
 
 .app-actions {
-  padding: var(--cv-space-025) var(--cv-space-200) var(--cv-space-075);
+  padding: 0 var(--cv-space-200) var(--cv-space-125);
+}
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-space-100);
+  padding: 0 var(--cv-space-125);
 }
 
 .app-actions .btn {
-  min-height: 34px;
+  min-height: 36px;
   font-size: var(--cv-font-size-small);
 }
 
@@ -48,8 +55,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: var(--cv-space-125);
-  padding: var(--cv-space-125) var(--cv-space-200);
-  border-top: var(--cv-border-width) solid var(--cv-hairline);
+  padding: var(--cv-space-100) var(--cv-space-200) var(--cv-space-125);
   color: var(--cv-ink-muted);
   font-size: var(--cv-font-size-label);
 }
@@ -62,7 +68,7 @@ body {
 }
 
 .section {
-  padding: var(--cv-space-100) var(--cv-space-200);
+  padding: var(--cv-space-100) var(--cv-space-150);
 }
 
 .section + .section {
@@ -98,17 +104,43 @@ body {
   min-width: 0;
 }
 
-/* Switch: the knob moves as well, so it never depends on grey against grey. */
+/* Refresh, in the hub of a ring that empties as the rates get older. The words
+   beside it say the same. */
+
+.btn--icon.ring-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-height: 36px;
+  margin-block: calc(-1 * var(--cv-space-050));
+  color: var(--cv-ink);
+}
+
+.ring-button > * {
+  grid-area: 1 / 1;
+}
+
+.ring-button .btn__icon {
+  z-index: var(--cv-z-raised);
+}
+
+.ring-button:disabled {
+  opacity: 1;
+}
+
+/* Switch: a glass knob in a groove. The knob moves as well, so the state never
+   depends on colour alone. */
 
 .switch {
   appearance: none;
   position: relative;
   flex: 0 0 auto;
-  width: 44px;
-  height: 26px;
+  width: 46px;
+  height: 28px;
   margin: 0;
   border-radius: var(--cv-r-full);
-  background: var(--cv-control);
+  background-color: var(--cv-control);
+  box-shadow: var(--cv-groove-deep);
   cursor: pointer;
   transition: background-color var(--cv-duration-hover);
 }
@@ -118,15 +150,16 @@ body {
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: var(--cv-r-full);
-  background: var(--cv-on-signal);
-  transition: transform var(--cv-duration-press) var(--cv-ease-out);
+  background: var(--cv-knob), var(--cv-on-signal);
+  box-shadow: var(--cv-knob-lift);
+  transition: transform var(--cv-duration-hover) var(--cv-ease-out);
 }
 
 .switch:checked {
-  background: var(--cv-signal);
+  background-color: var(--cv-signal);
 }
 
 .switch:checked::before {
@@ -143,12 +176,13 @@ body {
   border: var(--cv-border-width) solid var(--cv-control);
   border-radius: var(--cv-r-row);
   background: var(--cv-surface);
+  box-shadow: var(--cv-well);
   transition: box-shadow var(--cv-duration-hover);
 }
 
 .field:focus-within {
   border-color: var(--cv-ink);
-  box-shadow: var(--cv-focus-field);
+  box-shadow: var(--cv-focus-field), var(--cv-well);
 }
 
 .field__prefix {
@@ -253,22 +287,22 @@ body {
   font-weight: var(--cv-font-weight-semibold);
 }
 
-/* Reference rates: one row of equal tiles per group, any number. Large text
+/* Reference rates: one row of equal raised tiles per group, any number. Large text
    wraps them instead of cutting them off. */
 
 .rate-tiles {
   display: flex;
   flex-direction: column;
-  gap: var(--cv-space-075);
+  gap: var(--cv-space-100);
 }
 
 .rate-tiles + .credit {
-  margin-top: var(--cv-space-075);
+  margin-top: var(--cv-space-125);
 }
 
 .rate-tiles .rate-list {
   flex-flow: row wrap;
-  gap: var(--cv-space-075);
+  gap: var(--cv-space-100) var(--cv-space-075);
 }
 
 .rate-tiles .rate-row {
@@ -277,10 +311,11 @@ body {
   flex-direction: column;
   align-items: flex-start;
   gap: 0;
-  padding: var(--cv-space-075) var(--cv-space-125);
+  padding: var(--cv-space-075) var(--cv-space-100);
   border: 0;
   border-radius: var(--cv-r-row);
-  background: var(--cv-surface);
+  background: var(--cv-raised);
+  box-shadow: var(--cv-tile-lift);
 }
 
 .rate-tiles .rate-row dt {
@@ -290,6 +325,7 @@ body {
 }
 
 .rate-tiles .rate-row dd {
+  font-weight: var(--cv-font-weight-semibold);
   text-align: start;
   white-space: nowrap;
 }
@@ -308,12 +344,31 @@ body {
 
 .chip {
   display: inline-flex;
-  align-items: baseline;
-  gap: var(--cv-space-050);
-  padding: var(--cv-space-050) var(--cv-space-125);
+  align-items: center;
+  gap: var(--cv-space-075);
+  padding: var(--cv-space-025) var(--cv-space-100) var(--cv-space-025) var(--cv-space-025);
   border-radius: var(--cv-r-full);
-  background: var(--cv-fill);
+  background: var(--cv-cloud);
+  box-shadow: var(--cv-groove);
   font-weight: var(--cv-font-weight-medium);
+}
+
+[dir='rtl'] .chip {
+  padding: var(--cv-space-025) var(--cv-space-025) var(--cv-space-025) var(--cv-space-100);
+}
+
+/* The sign on a small lens. Some are three letters long, so it can widen. */
+.chip__symbol {
+  display: grid;
+  place-items: center;
+  min-width: 2em;
+  height: 2em;
+  padding: 0 var(--cv-space-050);
+  border-radius: var(--cv-r-full);
+  background: var(--cv-lens);
+  box-shadow: var(--cv-lens-lift);
+  font-size: var(--cv-font-size-label);
+  font-weight: var(--cv-font-weight-semibold);
 }
 
 .chip__remove {
@@ -336,8 +391,9 @@ body {
 .picker {
   margin-top: var(--cv-space-100);
   overflow: hidden;
-  border-radius: var(--cv-r-list);
+  border-radius: var(--cv-r-row);
   background: var(--cv-surface);
+  box-shadow: var(--cv-well);
 }
 
 .picker__search {
@@ -412,7 +468,7 @@ body {
   padding: var(--cv-space-100) var(--cv-space-150);
 }
 
-/* Segmented control: single-select built on native radios. */
+/* Fieldset of a segmented control or the swatches */
 
 .fieldset {
   flex: 0 0 auto;
@@ -422,47 +478,9 @@ body {
   border: 0;
 }
 
-.segmented {
-  display: grid;
-  grid-auto-columns: auto;
-  grid-auto-flow: column;
-  gap: var(--cv-space-025);
-  padding: var(--cv-space-025);
-  border-radius: var(--cv-r-full);
-  background: var(--cv-tint);
-}
-
-.segmented__option {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  padding: var(--cv-space-050) var(--cv-space-150);
-  border-radius: var(--cv-r-full);
-  color: var(--cv-ink-muted);
-  font-weight: var(--cv-font-weight-medium);
-  text-align: center;
-  cursor: pointer;
-  transition:
-    color var(--cv-duration-hover),
-    transform var(--cv-duration-press) var(--cv-ease-out);
-}
-
-.segmented__option:has(input:checked) {
-  background: var(--cv-paper);
-  box-shadow: var(--cv-lift-chosen);
-  color: var(--cv-ink);
-}
-
-.segmented__option:has(input:focus-visible) {
-  outline: var(--cv-focus-ring);
-  outline-offset: var(--cv-space-px);
-}
-
-/* Accent: one swatch per colour, built on native radios. Each carries its own
-   accent class, so it shows its colour in the current theme. The ring and the
-   name beside them mark the choice, not the colour alone. */
+/* Accent: one glass bead per colour, built on native radios. Each carries its
+   own accent class, so it shows its colour in the current theme. The chosen one
+   sits in a socket and has its name beside it, so colour alone never tells. */
 
 .swatches {
   display: flex;
@@ -472,8 +490,8 @@ body {
   position: relative;
   display: grid;
   place-items: center;
-  width: 27px;
-  height: 27px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--cv-r-full);
   cursor: pointer;
   transition: transform var(--cv-duration-press) var(--cv-ease-out);
@@ -481,10 +499,11 @@ body {
 
 .swatch::before {
   content: '';
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   border-radius: var(--cv-r-full);
-  background: var(--cv-signal);
+  background: var(--cv-bead), var(--cv-signal);
+  box-shadow: var(--cv-bead-lift), 0 3px 6px -2px var(--cv-chip-line);
 }
 
 .swatch:has(input:checked)::before {
@@ -538,7 +557,6 @@ body {
 /* Everything that is pressed gives way a little. */
 
 .chip__remove:active,
-.segmented__option:active,
 .swatch:active {
   transform: scale(0.97);
 }
@@ -553,10 +571,6 @@ body {
 
   .picker__option:hover {
     background: var(--cv-tint);
-    color: var(--cv-ink);
-  }
-
-  .segmented__option:hover {
     color: var(--cv-ink);
   }
 }
@@ -601,17 +615,17 @@ body {
   .app-actions .btn,
   .field--compact .field__input,
   .picker__search,
-  .picker__option,
-  .segmented__option {
+  .picker__option {
+    min-height: 44px;
+  }
+
+  .btn--icon.ring-button {
+    width: 44px;
     min-height: 44px;
   }
 
   .field__input {
     height: 44px;
-  }
-
-  .segmented__option {
-    min-width: 44px;
   }
 
   .disclosure__summary {
@@ -625,14 +639,6 @@ body {
     content: '';
     position: absolute;
     inset: -14px;
-  }
-}
-
-/* With more contrast all text is ink, so the choice gets an outline. */
-@media (prefers-contrast: more) {
-  .segmented__option:has(input:checked) {
-    outline: 2px solid var(--cv-ink);
-    outline-offset: -2px;
   }
 }
 
@@ -660,11 +666,6 @@ body {
 
   .switch:checked::before {
     background: HighlightText;
-  }
-
-  .segmented__option:has(input:checked) {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
   }
 
   .rate-tiles .rate-row,

@@ -1,6 +1,7 @@
 /*
- * Convertili UI injected into host pages: conversion chips and one panel, in
- * the greys of the design system and never glass, because both are read.
+ * Convertili UI injected into host pages: conversion chips and one panel. Both
+ * are read, so they are solid; a chip gets its depth from light along its top
+ * edge, which takes no room in the shop's layout.
  *
  * Every root element carries `.convertili-ui` (the token scope) and resets
  * inherited host styles with `all: initial`, which leaves custom properties
@@ -27,7 +28,8 @@ convertili-slot {
   /* A capsule on one line, and still a clean box when a narrow card wraps it. */
   border-radius: var(--cv-r-row) !important;
   /* Opaque, so the text stays readable whatever the shop puts behind it. */
-  background: var(--cv-chip) !important;
+  background: var(--cv-chip-sheen), var(--cv-chip) !important;
+  box-shadow: var(--cv-chip-lift) !important;
   color: var(--cv-signal) !important;
   font-family: var(--cv-font-system) !important;
   font-size: var(--cv-font-size-detail) !important;
@@ -55,7 +57,7 @@ convertili-slot {
 @media (hover: hover) and (pointer: fine) {
   .convertili-conversion:hover {
     border-color: var(--cv-chip-line) !important;
-    background: var(--cv-chip-hover) !important;
+    background: var(--cv-chip-sheen), var(--cv-chip-hover) !important;
   }
 }
 
@@ -72,6 +74,7 @@ convertili-slot {
 .convertili-conversion--copied:hover {
   border-color: var(--cv-signal) !important;
   background: var(--cv-signal) !important;
+  box-shadow: var(--cv-gloss) !important;
   color: var(--cv-on-signal) !important;
 }
 
@@ -88,6 +91,7 @@ convertili-slot.convertili-conversion--compact {
   display: block !important;
   width: fit-content !important;
   margin: var(--cv-space-025) 0 0 !important;
+  box-shadow: none !important;
   opacity: 0 !important;
   pointer-events: none !important;
   animation: none !important;
@@ -153,7 +157,7 @@ convertili-slot.convertili-floating {
   width: min(320px, calc(100vw - 2 * var(--cv-space-200))) !important;
   padding: var(--cv-space-150) var(--cv-space-175) !important;
   border: var(--cv-border-width) solid var(--cv-edge) !important;
-  border-radius: var(--cv-r-panel) !important;
+  border-radius: var(--cv-r-media) !important;
   background: var(--cv-paper) !important;
   color: var(--cv-ink) !important;
   box-shadow: var(--cv-lift-window) !important;
@@ -215,7 +219,7 @@ convertili-slot.convertili-floating {
   margin: 0 0 var(--cv-space-050) !important;
   color: var(--cv-ink) !important;
   font-size: var(--cv-font-size-text) !important;
-  font-weight: var(--cv-font-weight-title) !important;
+  font-weight: var(--cv-font-weight-semibold) !important;
   font-variant-numeric: tabular-nums !important;
   overflow-wrap: anywhere !important;
 }
@@ -253,9 +257,10 @@ convertili-slot.convertili-floating {
   padding: var(--cv-space-075) var(--cv-space-150) !important;
   border-radius: var(--cv-r-full) !important;
   background: var(--cv-signal) !important;
+  box-shadow: var(--cv-gloss) !important;
   color: var(--cv-on-signal) !important;
   font-size: var(--cv-font-size-small) !important;
-  font-weight: var(--cv-font-weight-semibold) !important;
+  font-weight: var(--cv-font-weight-medium) !important;
 }
 
 @media (hover: hover) and (pointer: fine) {

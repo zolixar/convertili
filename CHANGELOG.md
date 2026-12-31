@@ -5,6 +5,29 @@ All notable changes to Convertili are documented here. The project follows
 
 ## [Unreleased]
 
+### Added
+
+- A **3D glass ring** shows how long the exchange rates stay fresh: around the
+  refresh button in the popup, and with their age on the welcome page.
+
+### Changed
+
+- **New look**: white, mist blue and charcoal, with a sky at the top of the
+  welcome page and a dark band for the shortcut. The red logo stays. See
+  `DESIGN.md`.
+- Controls have depth: buttons are raised and sink when pressed, the switch has
+  a glass knob, and choices rise out of a groove. Rate tiles are raised too,
+  accent colours and status marks are glass beads, currency signs and shop icons
+  sit on lenses, and the shortcut has sculpted keys.
+- The popup groups its settings in raised white cards. The welcome page's cards
+  are slabs of mist glass that lean a little towards a mouse. They stay still
+  for touch and for people who reduce motion.
+- Status marks use colour again, always next to words: green for active, amber
+  for a warning.
+- Accent colours match the new palette. Your choice is kept.
+- Conversions on shop pages take the new colours, with the same size and
+  position.
+
 ## [2.3.0] — 2026-12-31
 
 ### Added

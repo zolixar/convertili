@@ -4,6 +4,7 @@ import {
   CROSS_RATES,
   DEFAULT_CURRENCIES,
   MESSAGES,
+  RATE_FRESHNESS_LOW,
   REFERENCE_CURRENCIES,
   RATE_PROVIDER_STALE_MS,
   REPORT_ISSUE_URL,
@@ -11,6 +12,7 @@ import {
 } from '../shared/constants.js';
 import { currencyName } from '../shared/currencies.js';
 import { createElement, localizeDocument } from '../shared/dom.js';
+import { createGlassRing } from '../shared/glass-ring.js';
 import { createTranslator, detectLocale } from '../shared/i18n.js';
 import { parseAmountInput } from '../shared/price-parser.js';
 import {
@@ -21,6 +23,7 @@ import {
   formatAge,
   formatFee,
   formatMoney,
+  freshnessLeft,
   hasRates,
   isStale,
   rateCredit,
@@ -106,6 +109,10 @@ const state = {
   /** @type {ReturnType<typeof setTimeout>|undefined} */
   toastTimer: undefined,
 };
+
+// Around the refresh button: how long the rates stay fresh.
+const freshnessRing = createGlassRing(document, { size: 36, stroke: 4, small: true });
+elements.refresh.prepend(freshnessRing.element);
 
 void init();
 
@@ -258,6 +265,7 @@ function renderFreshness() {
   const publishedAt = ratesPublishedAt(state.rates);
 
   if (!Number.isFinite(publishedAt)) {
+    freshnessRing.set(0);
     label.textContent = t('rates.notDownloaded');
     label.removeAttribute('title');
     setTone(label, null);
@@ -265,6 +273,7 @@ function renderFreshness() {
   }
 
   const now = Date.now();
+  const left = freshnessLeft(state.rates, now);
   const stale = isStale(updatedAt, now) || isStale(publishedAt, now, RATE_PROVIDER_STALE_MS);
   const age = (timestamp) => formatAge(timestamp, now, locale, 'short');
   label.textContent = t('rates.updated', { age: age(publishedAt) }) + (stale ? ` · ${t('rates.stale')}` : '');
@@ -273,6 +282,7 @@ function renderFreshness() {
     source ? t('rates.source', { source }) : '',
   ].filter(Boolean).join(' · ');
   setTone(label, stale ? 'warning' : null);
+  freshnessRing.set(left, left < RATE_FRESHNESS_LOW ? 'warning' : 'success');
 }
 
 function renderQuickConvert() {

@@ -1234,8 +1234,8 @@
 
   // src/background/index.js
   var BADGE = Object.freeze({
-    on: { text: "ON", color: "#1d1d1f" },
-    off: { text: "OFF", color: "#5c5c61" },
+    on: { text: "ON", color: "#1f2025" },
+    off: { text: "OFF", color: "#5b5e66" },
     durationMs: 2e3
   });
   var rateService = createRateService({

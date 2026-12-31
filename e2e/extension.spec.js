@@ -222,8 +222,8 @@ test('Hepsiburada product page: the conversion hugs its text in a stretching col
   ]);
   expect(chipBox.width).toBeLessThan(columnBox.width);
   await expect(chip).not.toHaveClass(/convertili-ui--dark/);
-  await expect(chip).toHaveCSS('color', 'rgb(29, 29, 31)');
-  await expect(chip).toHaveCSS('background-color', 'rgb(238, 238, 240)');
+  await expect(chip).toHaveCSS('color', 'rgb(31, 32, 37)');
+  await expect(chip).toHaveCSS('background-color', 'rgb(235, 240, 248)');
 });
 
 test('Akakce search rows: offers never run into the brand line, rating or title', async ({ context, serveShop }) => {
@@ -298,8 +298,8 @@ test('conversions on a dark page use the dark theme', async ({ context, serveSho
 
   const chip = page.locator('.convertili-conversion');
   await expect(chip).toHaveClass(/convertili-ui--dark/);
-  await expect(chip).toHaveCSS('color', 'rgb(245, 245, 247)');
-  await expect(chip).toHaveCSS('background-color', 'rgb(42, 42, 45)');
+  await expect(chip).toHaveCSS('color', 'rgb(235, 240, 248)');
+  await expect(chip).toHaveCSS('background-color', 'rgb(35, 38, 48)');
 });
 
 test('the popup shows the cached rates and its switch updates open tabs live', async ({ context, extensionId, serveShop }) => {
@@ -327,31 +327,31 @@ test('an accent picked in the popup recolours open tabs without moving a chip', 
   const shop = await context.newPage();
   await shop.goto('https://www.hepsiburada.com/airfryer-p-HBCV00003MR845');
   const chip = shop.locator('.convertili-conversion');
-  await expect(chip).toHaveCSS('color', 'rgb(29, 29, 31)');
+  await expect(chip).toHaveCSS('color', 'rgb(31, 32, 37)');
   const before = await chip.boundingBox();
 
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   await popup.locator('.swatch:has([value="blue"])').click();
   await expect(popup.locator('#accentName')).toHaveText('Blue');
-  await expect(popup.locator('#enableToggle')).toHaveCSS('background-color', 'rgb(28, 92, 192)');
+  await expect(popup.locator('#enableToggle')).toHaveCSS('background-color', 'rgb(50, 79, 217)');
 
-  await expect(chip).toHaveCSS('color', 'rgb(28, 92, 192)');
-  await expect(chip).toHaveCSS('background-color', 'rgb(232, 239, 249)');
+  await expect(chip).toHaveCSS('color', 'rgb(50, 79, 217)');
+  await expect(chip).toHaveCSS('background-color', 'rgb(237, 239, 252)');
   expect(await chip.boundingBox()).toEqual(before);
 
   // It is a setting like the others: still there the next time.
   await popup.reload();
   await expect(popup.locator('[name="accent"][value="blue"]')).toBeChecked();
   await popup.locator('.swatch:has([value="graphite"])').click();
-  await expect(chip).toHaveCSS('color', 'rgb(29, 29, 31)');
+  await expect(chip).toHaveCSS('color', 'rgb(31, 32, 37)');
 });
 
 test('the popup and welcome page follow the light or dark system setting', async ({ context, extensionId }) => {
   const page = await context.newPage();
   for (const [name, light, dark] of [
-    ['popup', 'rgb(255, 255, 255)', 'rgb(26, 26, 28)'],
-    ['welcome', 'rgb(233, 233, 236)', 'rgb(11, 11, 12)'],
+    ['popup', 'rgb(244, 246, 250)', 'rgb(18, 19, 24)'],
+    ['welcome', 'rgb(255, 255, 255)', 'rgb(18, 19, 24)'],
   ]) {
     await page.goto(`chrome-extension://${extensionId}/${name}.html`);
     await page.emulateMedia({ colorScheme: 'light' });

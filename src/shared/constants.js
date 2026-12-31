@@ -35,6 +35,8 @@ export const RATE_STALE_MS = 24 * 60 * 60 * 1000;
 // The provider publishes daily, so its own timestamp is up to a day old even
 // when everything works. Older than this means it stopped publishing.
 export const RATE_PROVIDER_STALE_MS = 48 * 60 * 60 * 1000;
+// Below this share of their useful life, the freshness ring turns amber.
+export const RATE_FRESHNESS_LOW = 0.25;
 export const RATE_ALARM = 'convertili-rates';
 export const RATE_ALARM_PERIOD_MINUTES = 15;
 export const RATE_ENDPOINT = 'https://open.er-api.com/v6/latest/TRY';

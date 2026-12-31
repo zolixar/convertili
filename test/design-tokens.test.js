@@ -5,8 +5,8 @@ import { ACCENTS, DEFAULT_ACCENT } from '../src/shared/constants.js';
 
 /**
  * Guards for the design system (see DESIGN.md): components use tokens only,
- * every token they use exists, the interface is grey, glass stays on what
- * floats, and text colour pairs meet WCAG AA.
+ * every token they use exists, the interface has no colour of its own, frosted
+ * glass stays on what floats, and text colour pairs meet WCAG AA.
  */
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -119,19 +119,29 @@ test('the dark theme gives new values to existing tokens, and "auto" repeats it 
   assert.ok(dark, 'tokens.css must declare the dark theme');
   for (const name of Object.keys(dark)) assert.ok(name in base, `${name} is dark only`);
   assert.deepEqual(auto, dark, 'the system-setting block must match .convertili-ui--dark');
-  // Everything that holds a colour changes with the theme, except a mask.
+  // Everything that holds a colour changes with the theme, except an accent,
   const coloured = Object.keys(base).filter((name) => /#[0-9a-f]{3,8}\b/i.test(base[name]));
-  assert.deepEqual(coloured.filter((name) => !(name in dark) && !/^--cv-(?:rim-mask|lift-chosen|accent-)/.test(name)), []);
+  // or a value that is the same light or colour in both.
+  const SHARED = /^--cv-(?:accent-|charcoal|bead$|wash-mint|sig-good|ring-(?:good|warn)-|spec-)/;
+  assert.deepEqual(coloured.filter((name) => !(name in dark) && !SHARED.test(name)), []);
 });
 
-test('the interface is grey unless the user picks an accent: only the error colour has a hue', () => {
+test('the interface is white, mist and charcoal: colour is only a signal, a wash, the sky or an error', () => {
+  const COLOURED = /^--cv-(?:alert|marked|sky|sig-|wash-|ring-(?:good|warn)-)/;
   for (const [themeName, theme] of Object.entries({ light: base, dark: { ...base, ...dark } })) {
     for (const [name, value] of Object.entries(theme)) {
-      if (name === '--cv-alert') continue;
+      if (COLOURED.test(name)) continue;
       for (const [, digits] of value.matchAll(/#([0-9a-f]{6})(?:[0-9a-f]{2})?\b/gi)) {
         const parts = digits.match(/../g).map((part) => parseInt(part, 16));
-        assert.ok(Math.max(...parts) - Math.min(...parts) <= 6, `${themeName}: ${name} is not a grey`);
+        assert.ok(Math.max(...parts) - Math.min(...parts) <= 36, `${themeName}: ${name} is not a neutral`);
       }
+    }
+  }
+  // Signals mark a status or fill a ring. They never paint a control or a surface.
+  for (const [file, css] of Object.entries(COMPONENTS)) {
+    for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/var\(--cv-(?:sig|ring-(?:good|warn))-/.test(body)) continue;
+      assert.match(selector, /\.(?:status|caption|glass-ring)/, `${file}: ${selector.trim()} uses a signal colour`);
     }
   }
 });
@@ -146,7 +156,7 @@ test('every accent the popup offers has its colours, a swatch and nothing more',
 });
 
 test('text meets WCAG AA (4.5:1) and control borders 3:1 in every theme', () => {
-  const surfaces = ['--cv-canvas', '--cv-paper', '--cv-surface', '--cv-fill', '--cv-mat'];
+  const surfaces = ['--cv-canvas', '--cv-canvas-app', '--cv-paper', '--cv-surface', '--cv-cloud'];
   const TEXT = [
     ...surfaces.flatMap((surface) => ['--cv-ink', '--cv-ink-muted', '--cv-alert'].map((ink) => [ink, [surface]])),
     ['--cv-on-signal', ['--cv-signal']],
@@ -158,8 +168,11 @@ test('text meets WCAG AA (4.5:1) and control borders 3:1 in every theme', () => 
     ['--cv-ink-muted', ['--cv-paper', '--cv-selection']],
     ['--cv-ink', ['--cv-canvas', '--cv-selection']],
     ['--cv-ink-muted', ['--cv-canvas', '--cv-tint']],
+    ['--cv-ink-muted', ['--cv-paper', '--cv-tint']],
     ['--cv-ink-muted', ['--cv-surface', '--cv-tint']],
     ['--cv-ink', ['--cv-paper', '--cv-selection', '--cv-tint']],
+    ['--cv-ink', ['--cv-cloud', '--cv-tint']],
+    ['--cv-ink', ['--cv-thumb']],
   ];
   const BORDERS = [
     ['--cv-control', ['--cv-paper']],
@@ -168,12 +181,38 @@ test('text meets WCAG AA (4.5:1) and control borders 3:1 in every theme', () => 
     ['--cv-focus', ['--cv-paper']],
     ['--cv-focus', ['--cv-canvas']],
     ['--cv-focus', ['--cv-surface']],
+    ['--cv-focus', ['--cv-cloud']],
+    ['--cv-sig-warn', ['--cv-paper']],
   ];
   for (const [themeName, theme] of Object.entries(THEMES)) {
     for (const [minimum, pairs] of [[4.5, TEXT], [3, BORDERS]]) {
       for (const [fg, layers] of pairs) {
         const value = ratio(theme, fg, layers);
         assert.ok(value >= minimum, `${themeName}: ${fg} on ${layers.join(' + ')} is ${value.toFixed(2)}:1`);
+      }
+    }
+  }
+});
+
+test('text stays readable on raised surfaces, from their lit edge to their lip', () => {
+  const stops = (value) => [...value.matchAll(/#(?:[0-9a-f]{2}){3,4}\b/g)].map(([colour]) => colour);
+  for (const [themeName, theme] of Object.entries(THEMES)) {
+    for (const surface of ['--cv-raised', '--cv-raised-hover', '--cv-slab', '--cv-key', '--cv-key-dish', '--cv-lens']) {
+      // A lens only ever holds a sign or an icon in ink.
+      const inks = surface === '--cv-lens' ? ['--cv-ink'] : ['--cv-ink', '--cv-ink-muted'];
+      for (const colour of stops(theme[surface])) {
+        for (const ink of inks) {
+          const value = contrast(rgba(resolve(theme, ink)).slice(0, 3), rgba(colour).slice(0, 3));
+          assert.ok(value >= 4.5, `${themeName}: ${ink} on ${colour} of ${surface} is ${value.toFixed(2)}:1`);
+        }
+      }
+    }
+    // A filled button's words sit in its middle third, away from both edges.
+    for (const signal of ['--cv-signal', '--cv-signal-hover']) {
+      for (const colour of stops(theme['--cv-convex']).slice(1, -1)) {
+        const below = composite(colour, resolve(theme, signal));
+        const value = contrast(rgba(resolve(theme, '--cv-on-signal')).slice(0, 3), below);
+        assert.ok(value >= 4.5, `${themeName}: button text over ${colour} on ${signal} is ${value.toFixed(2)}:1`);
       }
     }
   }
@@ -190,7 +229,7 @@ test('components use only tokens that exist', () => {
 test('people who ask for solid surfaces, more contrast or less motion get them', () => {
   const solid = [...blocks].find(([key]) => key.includes('prefers-reduced-transparency'));
   assert.match(solid[0], /prefers-contrast: more/);
-  for (const name of ['--cv-glass-page', '--cv-glass-panel']) assert.equal(solid[1][name], 'var(--cv-paper)');
+  for (const name of ['--cv-glass-nav', '--cv-glass-panel', '--cv-ring-housing']) assert.equal(solid[1][name], 'var(--cv-paper)');
   for (const name of ['--cv-glass-blur', '--cv-glass-lift']) assert.equal(solid[1][name], 'none');
   for (const file of ['src/styles/components.css', 'src/styles/content.css']) {
     assert.match(COMPONENTS[file], /@media \(prefers-reduced-motion: reduce\)/, file);
@@ -198,7 +237,7 @@ test('people who ask for solid surfaces, more contrast or less motion get them',
   }
 });
 
-test('glass stays on what floats, and never on injected UI', () => {
+test('frosted glass stays on what floats, and never on injected UI', () => {
   const uses = Object.entries(COMPONENTS).flatMap(([file, css]) =>
     [...css.matchAll(/backdrop-filter:\s*var/g)].map(() => file));
   assert.deepEqual(uses, ['src/styles/components.css', 'src/styles/components.css'], 'the bar and the panel');

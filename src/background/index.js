@@ -15,8 +15,8 @@ import { createSiteAccess } from './site-access.js';
 // These mirror the light --cv-signal and --cv-ink-muted design tokens;
 // chrome.action cannot read CSS, and picks white text for them by itself.
 const BADGE = Object.freeze({
-  on: { text: 'ON', color: '#1d1d1f' },
-  off: { text: 'OFF', color: '#5c5c61' },
+  on: { text: 'ON', color: '#1f2025' },
+  off: { text: 'OFF', color: '#5b5e66' },
   durationMs: 2000,
 });
 

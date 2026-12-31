@@ -94,7 +94,7 @@ function rateRows(document) {
 
 test('popup orders sections, lists selected currencies first, and has no site switches', async (t) => {
   const { document } = await openPopup(t);
-  assert.deepEqual([...document.querySelectorAll('main > section')].map((section) => section.getAttribute('aria-labelledby')), [
+  assert.deepEqual([...document.querySelectorAll('main section')].map((section) => section.getAttribute('aria-labelledby')), [
     'convert-heading', 'rates-heading', 'currencies-heading', 'fee-heading', 'display-heading', 'accent-heading',
     'remembered-heading',
   ]);

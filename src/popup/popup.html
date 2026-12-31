@@ -39,172 +39,178 @@
       </div>
 
       <main class="app-main">
-        <section class="section" aria-labelledby="convert-heading">
-          <h2 id="convert-heading" class="visually-hidden" data-i18n="quick.heading">Quick convert</h2>
-          <label class="visually-hidden" for="amountInput" data-i18n="quick.amountLabel">
-            Amount in Turkish Lira
-          </label>
-          <div class="field">
-            <span class="field__prefix" aria-hidden="true">₺</span>
-            <input
-              id="amountInput"
-              class="field__input"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="1.000,00"
-              aria-describedby="amountHint"
-            >
-          </div>
-          <p id="amountHint" class="field__hint caption" data-i18n="quick.hint">1.234,56 or 1,234.56</p>
-          <div id="quickResults" class="quick-results" aria-live="polite"></div>
-        </section>
-
-        <section class="section" aria-labelledby="rates-heading">
-          <div class="section__head">
-            <div class="section__title">
-              <h2 id="rates-heading" class="heading" data-i18n="rates.heading">Rates</h2>
-              <span id="lastUpdated" class="caption truncate" data-i18n="rates.loading">Loading rates…</span>
+        <div class="paper-card">
+          <section class="section" aria-labelledby="convert-heading">
+            <h2 id="convert-heading" class="visually-hidden" data-i18n="quick.heading">Quick convert</h2>
+            <label class="visually-hidden" for="amountInput" data-i18n="quick.amountLabel">
+              Amount in Turkish Lira
+            </label>
+            <div class="field">
+              <span class="field__prefix" aria-hidden="true">₺</span>
+              <input
+                id="amountInput"
+                class="field__input"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="1.000,00"
+                aria-describedby="amountHint"
+              >
             </div>
-            <button
-              id="refreshRates"
-              class="btn btn--icon"
-              type="button"
-              aria-label="Refresh exchange rates"
-              data-i18n-aria-label="rates.refreshLabel"
-              data-i18n-title="rates.refresh"
-            >
-              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-          </div>
-          <div id="exchangeRates" class="rate-tiles"></div>
-          <a id="rateCredit" class="caption credit" target="_blank" rel="noopener"></a>
-        </section>
+            <p id="amountHint" class="field__hint caption" data-i18n="quick.hint">1.234,56 or 1,234.56</p>
+            <div id="quickResults" class="quick-results" aria-live="polite"></div>
+          </section>
+        </div>
 
-        <section class="section" aria-labelledby="currencies-heading">
-          <div class="section__head">
-            <div class="section__title">
-              <h2 id="currencies-heading" class="heading" data-i18n="currencies.heading">Currencies</h2>
-              <span id="currencyCount" class="caption truncate" aria-hidden="true"></span>
+        <div class="paper-card">
+          <section class="section" aria-labelledby="rates-heading">
+            <div class="section__head">
+              <div class="section__title">
+                <h2 id="rates-heading" class="heading" data-i18n="rates.heading">Rates</h2>
+                <span id="lastUpdated" class="caption truncate" data-i18n="rates.loading">Loading rates…</span>
+              </div>
+              <button
+                id="refreshRates"
+                class="btn btn--icon ring-button"
+                type="button"
+                aria-label="Refresh exchange rates"
+                data-i18n-aria-label="rates.refreshLabel"
+                data-i18n-title="rates.refresh"
+              >
+                <svg class="btn__icon" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
+                  <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
             </div>
-            <button
-              id="addCurrency"
-              class="btn btn--small"
-              type="button"
-              aria-expanded="false"
-              aria-controls="currencyPicker"
-              data-i18n-aria-label="currencies.addLabel"
-            >
-              <span aria-hidden="true">+</span><span data-i18n="currencies.add">Add</span>
-            </button>
-          </div>
-          <div id="currencyChips" class="chip-group chip-group--wrap" aria-describedby="currencyHint"></div>
-          <div id="currencyPicker" class="picker" hidden>
-            <input
-              id="currencySearch"
-              class="picker__search"
-              type="search"
-              autocomplete="off"
-              spellcheck="false"
-              data-i18n-placeholder="currencies.search"
-              data-i18n-aria-label="currencies.search"
-            >
-            <div
-              id="currencyOptions"
-              class="picker__list"
-              role="group"
-              aria-labelledby="currencies-heading"
-              aria-describedby="currencyHint"
-            ></div>
-            <p id="currencyNoMatch" class="notice" data-i18n="currencies.noMatch" hidden>No currency matches.</p>
-          </div>
-          <p id="currencyHint" class="visually-hidden" data-i18n="currencies.hint">
-            Pick at least one. Changes apply to open tabs immediately.
-          </p>
-        </section>
+            <div id="exchangeRates" class="rate-tiles"></div>
+            <a id="rateCredit" class="caption credit" target="_blank" rel="noopener"></a>
+          </section>
+        </div>
 
-        <section class="section section--row" aria-labelledby="fee-heading">
-          <div class="section__label">
-            <h2 id="fee-heading" class="heading" data-i18n="fee.heading">Card fee</h2>
-            <span class="caption truncate" data-i18n="fee.hint">Added to every conversion</span>
-          </div>
-          <label class="field field--compact">
-            <input
-              id="feeInput"
-              class="field__input"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              maxlength="4"
-              placeholder="0"
-              data-i18n-aria-label="fee.label"
-            >
-            <span class="field__suffix" aria-hidden="true">%</span>
-          </label>
-        </section>
-
-        <section class="section section--row" aria-labelledby="display-heading">
-          <div class="section__label">
-            <h2 id="display-heading" class="heading" data-i18n="display.heading">Display</h2>
-            <span class="caption truncate" aria-hidden="true" data-i18n="display.cards">Product cards</span>
-          </div>
-          <fieldset class="fieldset">
-            <legend class="visually-hidden" data-i18n="display.cards">Product cards</legend>
-            <div class="segmented">
-              <label class="segmented__option">
-                <input class="visually-hidden" type="radio" name="displayMode" value="compact" checked>
-                <span data-i18n="display.compact">Compact</span>
-              </label>
-              <label class="segmented__option">
-                <input class="visually-hidden" type="radio" name="displayMode" value="full">
-                <span data-i18n="display.full">All</span>
-              </label>
+        <div class="paper-card">
+          <section class="section" aria-labelledby="currencies-heading">
+            <div class="section__head">
+              <div class="section__title">
+                <h2 id="currencies-heading" class="heading" data-i18n="currencies.heading">Currencies</h2>
+                <span id="currencyCount" class="caption truncate" aria-hidden="true"></span>
+              </div>
+              <button
+                id="addCurrency"
+                class="btn btn--small"
+                type="button"
+                aria-expanded="false"
+                aria-controls="currencyPicker"
+                data-i18n-aria-label="currencies.addLabel"
+              >
+                <span aria-hidden="true">+</span><span data-i18n="currencies.add">Add</span>
+              </button>
             </div>
-          </fieldset>
-        </section>
-
-        <section class="section section--row" aria-labelledby="accent-heading">
-          <div class="section__label">
-            <h2 id="accent-heading" class="heading" data-i18n="accent.heading">Accent colour</h2>
-            <span id="accentName" class="caption truncate" aria-hidden="true" data-i18n="accent.graphite">Graphite</span>
-          </div>
-          <fieldset class="fieldset">
-            <legend class="visually-hidden" data-i18n="accent.heading">Accent colour</legend>
-            <div class="swatches">
-              <label class="swatch convertili-ui convertili-ui--auto" data-i18n-title="accent.graphite">
-                <input class="visually-hidden" type="radio" name="accent" value="graphite" data-i18n-aria-label="accent.graphite" checked>
-              </label>
-              <label class="swatch convertili-ui convertili-ui--auto convertili-ui--accent-blue" data-i18n-title="accent.blue">
-                <input class="visually-hidden" type="radio" name="accent" value="blue" data-i18n-aria-label="accent.blue">
-              </label>
-              <label class="swatch convertili-ui convertili-ui--auto convertili-ui--accent-green" data-i18n-title="accent.green">
-                <input class="visually-hidden" type="radio" name="accent" value="green" data-i18n-aria-label="accent.green">
-              </label>
-              <label class="swatch convertili-ui convertili-ui--auto convertili-ui--accent-purple" data-i18n-title="accent.purple">
-                <input class="visually-hidden" type="radio" name="accent" value="purple" data-i18n-aria-label="accent.purple">
-              </label>
-              <label class="swatch convertili-ui convertili-ui--auto convertili-ui--accent-pink" data-i18n-title="accent.pink">
-                <input class="visually-hidden" type="radio" name="accent" value="pink" data-i18n-aria-label="accent.pink">
-              </label>
-              <label class="swatch convertili-ui convertili-ui--auto convertili-ui--accent-orange" data-i18n-title="accent.orange">
-                <input class="visually-hidden" type="radio" name="accent" value="orange" data-i18n-aria-label="accent.orange">
-              </label>
+            <div id="currencyChips" class="chip-group chip-group--wrap" aria-describedby="currencyHint"></div>
+            <div id="currencyPicker" class="picker" hidden>
+              <input
+                id="currencySearch"
+                class="picker__search"
+                type="search"
+                autocomplete="off"
+                spellcheck="false"
+                data-i18n-placeholder="currencies.search"
+                data-i18n-aria-label="currencies.search"
+              >
+              <div
+                id="currencyOptions"
+                class="picker__list"
+                role="group"
+                aria-labelledby="currencies-heading"
+                aria-describedby="currencyHint"
+              ></div>
+              <p id="currencyNoMatch" class="notice" data-i18n="currencies.noMatch" hidden>No currency matches.</p>
             </div>
-          </fieldset>
-        </section>
+            <p id="currencyHint" class="visually-hidden" data-i18n="currencies.hint">
+              Pick at least one. Changes apply to open tabs immediately.
+            </p>
+          </section>
 
-        <section id="sitesSection" class="section" aria-labelledby="remembered-heading" hidden>
-          <details class="disclosure">
-            <summary class="disclosure__summary">
-              <h2 id="remembered-heading" class="heading" data-i18n="sites.heading">Always converted</h2>
-              <span id="sitesCount" class="caption"></span>
-            </summary>
-            <ul id="sitesList" class="site-list"></ul>
-          </details>
-        </section>
+          <section class="section section--row" aria-labelledby="fee-heading">
+            <div class="section__label">
+              <h2 id="fee-heading" class="heading" data-i18n="fee.heading">Card fee</h2>
+              <span class="caption truncate" data-i18n="fee.hint">Added to every conversion</span>
+            </div>
+            <label class="field field--compact">
+              <input
+                id="feeInput"
+                class="field__input"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                maxlength="4"
+                placeholder="0"
+                data-i18n-aria-label="fee.label"
+              >
+              <span class="field__suffix" aria-hidden="true">%</span>
+            </label>
+          </section>
+
+          <section class="section section--row" aria-labelledby="display-heading">
+            <div class="section__label">
+              <h2 id="display-heading" class="heading" data-i18n="display.heading">Display</h2>
+              <span class="caption truncate" aria-hidden="true" data-i18n="display.cards">Product cards</span>
+            </div>
+            <fieldset class="fieldset">
+              <legend class="visually-hidden" data-i18n="display.cards">Product cards</legend>
+              <div class="segmented">
+                <label class="segmented__option">
+                  <input class="visually-hidden" type="radio" name="displayMode" value="compact" checked>
+                  <span data-i18n="display.compact">Compact</span>
+                </label>
+                <label class="segmented__option">
+                  <input class="visually-hidden" type="radio" name="displayMode" value="full">
+                  <span data-i18n="display.full">All</span>
+                </label>
+              </div>
+            </fieldset>
+          </section>
+
+          <section class="section section--row" aria-labelledby="accent-heading">
+            <div class="section__label">
+              <h2 id="accent-heading" class="heading" data-i18n="accent.heading">Accent colour</h2>
+              <span id="accentName" class="caption truncate" aria-hidden="true" data-i18n="accent.graphite">Graphite</span>
+            </div>
+            <fieldset class="fieldset">
+              <legend class="visually-hidden" data-i18n="accent.heading">Accent colour</legend>
+              <div class="swatches">
+                <label class="swatch convertili-ui convertili-ui--auto" data-i18n-title="accent.graphite">
+                  <input class="visually-hidden" type="radio" name="accent" value="graphite" data-i18n-aria-label="accent.graphite" checked>
+                </label>
+                <label class="swatch convertili-ui convertili-ui--auto convertili-ui--accent-blue" data-i18n-title="accent.blue">
+                  <input class="visually-hidden" type="radio" name="accent" value="blue" data-i18n-aria-label="accent.blue">
+                </label>
+                <label class="swatch convertili-ui convertili-ui--auto convertili-ui--accent-green" data-i18n-title="accent.green">
+                  <input class="visually-hidden" type="radio" name="accent" value="green" data-i18n-aria-label="accent.green">
+                </label>
+                <label class="swatch convertili-ui convertili-ui--auto convertili-ui--accent-purple" data-i18n-title="accent.purple">
+                  <input class="visually-hidden" type="radio" name="accent" value="purple" data-i18n-aria-label="accent.purple">
+                </label>
+                <label class="swatch convertili-ui convertili-ui--auto convertili-ui--accent-pink" data-i18n-title="accent.pink">
+                  <input class="visually-hidden" type="radio" name="accent" value="pink" data-i18n-aria-label="accent.pink">
+                </label>
+                <label class="swatch convertili-ui convertili-ui--auto convertili-ui--accent-orange" data-i18n-title="accent.orange">
+                  <input class="visually-hidden" type="radio" name="accent" value="orange" data-i18n-aria-label="accent.orange">
+                </label>
+              </div>
+            </fieldset>
+          </section>
+
+          <section id="sitesSection" class="section" aria-labelledby="remembered-heading" hidden>
+            <details class="disclosure">
+              <summary class="disclosure__summary">
+                <h2 id="remembered-heading" class="heading" data-i18n="sites.heading">Always converted</h2>
+                <span id="sitesCount" class="caption"></span>
+              </summary>
+              <ul id="sitesList" class="site-list"></ul>
+            </details>
+          </section>
+        </div>
       </main>
 
       <footer class="app-footer">

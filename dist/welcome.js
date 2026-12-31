@@ -21,6 +21,7 @@
   var RATE_CACHE_MS = 60 * 60 * 1e3;
   var RATE_STALE_MS = 24 * 60 * 60 * 1e3;
   var RATE_PROVIDER_STALE_MS = 48 * 60 * 60 * 1e3;
+  var RATE_FRESHNESS_LOW = 0.25;
   var RATE_SOURCE = "open.er-api.com";
   var FALLBACK_RATE_SOURCE = "currency-api (jsDelivr)";
   var RATE_CREDITS = Object.freeze({
@@ -85,6 +86,95 @@
     for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
     element.append(...children);
     return element;
+  }
+
+  // src/shared/glass-ring.js
+  var SVG = "http://www.w3.org/2000/svg";
+  var count = 0;
+  function createGlassRing(document2, { size, stroke, small = false }) {
+    const id = `glass-ring-${count += 1}`;
+    const centre = size / 2;
+    const radius = centre - stroke * 1.15;
+    const groove = stroke * 1.18;
+    const hubInset = centre - (radius - groove / 2 - stroke * 0.22);
+    const cap = stroke / 2 / (2 * Math.PI * radius) * 100;
+    const round = (value) => String(Math.round(value * 100) / 100);
+    const node = (tag, attrs, children = []) => {
+      const element2 = document2.createElementNS(SVG, tag);
+      for (const [name, value] of Object.entries(attrs)) {
+        element2.setAttribute(name, typeof value === "number" ? round(value) : value);
+      }
+      element2.append(...children);
+      return element2;
+    };
+    const gradient = (name, [x1, y1, x2, y2], stops) => node("linearGradient", {
+      id: `${id}-${name}`,
+      gradientUnits: "userSpaceOnUse",
+      x1: x1 * size,
+      y1: y1 * size,
+      x2: x2 * size,
+      y2: y2 * size
+    }, stops.map(([offset, className]) => node("stop", { offset, class: `glass-ring__${className}` })));
+    const paint = (name) => `url(#${id}-${name})`;
+    const circle = (r, attrs) => node("circle", { cx: centre, cy: centre, r, fill: "none", ...attrs });
+    const start = cap / 100 * 2 * Math.PI;
+    const arc = (r, attrs) => {
+      const x = Math.sin(start) * r;
+      const y = -Math.cos(start) * r;
+      const half = (toX, toY) => `A${round(r)} ${round(r)} 0 0 1 ${round(centre + toX)} ${round(centre + toY)}`;
+      return node("path", {
+        d: `M${round(centre + x)} ${round(centre + y)}${half(-x, -y)}${half(x, y)}`,
+        pathLength: "100",
+        fill: "none",
+        "stroke-linecap": "round",
+        ...attrs,
+        class: `glass-ring__arc ${attrs.class ?? ""}`.trim()
+      });
+    };
+    const svg = node("svg", { viewBox: `0 0 ${size} ${size}`, class: "glass-ring__drawing" }, [
+      node("defs", {}, [
+        gradient("groove", [0.5, 0, 0.5, 1], [["0", "groove-top"], ["1", "groove-bottom"]]),
+        gradient("tube", [0.12, 0.08, 0.88, 0.92], [["0", "high"], ["1", "low"]]),
+        gradient("shine", [0.19, 0.08, 0.81, 0.92], [
+          ["0", "bright"],
+          [".45", "soft"],
+          [".78", "shade"],
+          ["1", "back"]
+        ]),
+        node("filter", { id: `${id}-cast`, x: "-30%", y: "-30%", width: "160%", height: "160%" }, [
+          node("feGaussianBlur", { stdDeviation: stroke * 0.24 }),
+          node("feOffset", { dy: stroke * 0.18 })
+        ])
+      ]),
+      circle(radius, { stroke: paint("groove"), "stroke-width": groove }),
+      circle(radius - groove / 2, { class: "glass-ring__line", "stroke-width": 0.8 }),
+      circle(radius + groove / 2, { class: "glass-ring__rim", "stroke-width": 0.9 }),
+      node("g", { class: "glass-ring__tube" }, [
+        arc(radius, { class: "glass-ring__cast", "stroke-width": stroke * 0.92, filter: paint("cast") }),
+        arc(radius, { stroke: paint("tube"), "stroke-width": stroke, "stroke-opacity": ".92" }),
+        arc(radius, { stroke: paint("shine"), "stroke-width": stroke * 0.54 }),
+        arc(radius + stroke * 0.3, { stroke: paint("shine"), "stroke-width": Math.max(0.6, stroke * 0.07) })
+      ])
+    ]);
+    const hub = createElement(document2, "span", { className: "glass-ring__hub" });
+    hub.style.inset = `${round(hubInset / size * 100)}%`;
+    const element = createElement(document2, "span", {
+      className: `glass-ring${small ? " glass-ring--small" : ""}`,
+      attrs: { "aria-hidden": "true", "data-empty": "" }
+    });
+    element.style.width = `${size}px`;
+    element.style.height = `${size}px`;
+    element.append(svg, hub);
+    return {
+      element,
+      hub,
+      set(share, tone = "success") {
+        const filled = Math.min(1, Math.max(0, Number.isFinite(share) ? share : 0));
+        element.toggleAttribute("data-empty", filled === 0);
+        element.dataset.tone = tone;
+        element.style.setProperty("--_rest", round(100 - Math.max(0.01, filled * 100 - 2 * cap)));
+      }
+    };
   }
 
   // src/shared/locales/ar.js
@@ -911,6 +1001,13 @@
     if (fromRate === null || toRate === null) return null;
     return fromRate / toRate;
   }
+  function freshnessLeft(snapshot2, now = Date.now()) {
+    const left = (timestamp, maxAge) => Number.isFinite(timestamp) ? 1 - (now - Number(timestamp)) / maxAge : 0;
+    return Math.min(1, Math.max(0, Math.min(
+      left(snapshot2.updatedAt, RATE_STALE_MS),
+      left(ratesPublishedAt(snapshot2), RATE_PROVIDER_STALE_MS)
+    )));
+  }
   var decimalsByCurrency = /* @__PURE__ */ new Map();
   function currencyDecimals(code) {
     let decimals = decimalsByCurrency.get(code);
@@ -951,6 +1048,12 @@
     if (hours < 24) return relative.format(-hours, "hour");
     const days = Math.floor(hours / 24);
     return relative.format(-days, "day");
+  }
+  function formatShortAge(timestamp, now = Date.now(), locale2 = "en-US") {
+    if (!Number.isFinite(timestamp)) return "";
+    const minutes = Math.floor(Math.max(0, now - Number(timestamp)) / 6e4);
+    const [value, unit] = minutes < 60 ? [minutes, "minute"] : minutes < 24 * 60 ? [Math.floor(minutes / 60), "hour"] : [Math.floor(minutes / (24 * 60)), "day"];
+    return new Intl.NumberFormat(locale2, { style: "unit", unit, unitDisplay: "narrow" }).format(value);
   }
 
   // src/shared/settings.js
@@ -1222,7 +1325,7 @@
           className: `launcher__row${index === active ? " is-active" : ""}`,
           attrs: { id: `launcher-option-${index}`, role: "option", "aria-selected": String(index === active) }
         }, [
-          el2("span", { className: "launcher__icon", text: row.icon, attrs: { "aria-hidden": "true" } }),
+          el2("span", { className: "launcher__icon medallion", text: row.icon, attrs: { "aria-hidden": "true" } }),
           el2("span", { className: "launcher__label" }, [
             el2("span", { text: row.label }),
             ...row.sub ? [el2("span", { className: "launcher__sub", text: row.sub })] : []
@@ -1290,8 +1393,32 @@
     return { render, setTab };
   }
 
+  // src/welcome/nav-tone.js
+  function observeNavTone(document2, nav) {
+    const window2 = document2.defaultView;
+    const darkSurfaces = [...document2.querySelectorAll(".band, .bento__card--privacy")];
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const bar = nav.getBoundingClientRect();
+      const middle = bar.top + bar.height / 2;
+      nav.classList.toggle(UI_DARK_CLASS, darkSurfaces.some((surface) => {
+        const { top, bottom } = surface.getBoundingClientRect();
+        return bottom > top && top <= middle && bottom >= middle;
+      }));
+    };
+    const queue = () => {
+      if (queued) return;
+      queued = true;
+      window2.requestAnimationFrame(update);
+    };
+    update();
+    window2.addEventListener("scroll", queue, { passive: true });
+    window2.addEventListener("resize", queue, { passive: true });
+  }
+
   // src/welcome/icons.js
-  var SVG = "http://www.w3.org/2000/svg";
+  var SVG2 = "http://www.w3.org/2000/svg";
   var ICONS = {
     bag: {
       paths: ["M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z", "M3 6h18", "M16 10a4 4 0 0 1-8 0"]
@@ -1316,24 +1443,24 @@
   };
   function createIcon(document2, name, className = "") {
     const icon = ICONS[name] ?? ICONS.globe;
-    const svg = document2.createElementNS(SVG, "svg");
+    const svg = document2.createElementNS(SVG2, "svg");
     for (const [key, value] of Object.entries({
       viewBox: "0 0 24 24",
       fill: "none",
       stroke: "currentColor",
-      "stroke-width": "1.65",
+      "stroke-width": "1.75",
       "stroke-linecap": "round",
       "stroke-linejoin": "round",
       "aria-hidden": "true"
     })) svg.setAttribute(key, value);
     if (className) svg.setAttribute("class", className);
     for (const d of icon.paths ?? []) {
-      const path = document2.createElementNS(SVG, "path");
+      const path = document2.createElementNS(SVG2, "path");
       path.setAttribute("d", d);
       svg.append(path);
     }
     for (const [cx, cy, r] of icon.circles ?? []) {
-      const circle = document2.createElementNS(SVG, "circle");
+      const circle = document2.createElementNS(SVG2, "circle");
       circle.setAttribute("cx", String(cx));
       circle.setAttribute("cy", String(cy));
       circle.setAttribute("r", String(r));
@@ -1392,8 +1519,8 @@
         button.setAttribute("aria-pressed", String(button.dataset.category === active));
       }
       const visible = entries.filter((entry) => active === "all" || entry.category === active);
-      grid.replaceChildren(...visible.map((entry) => el2("li", { className: "shop-card card", attrs: { "data-shop": entry.id } }, [
-        createIcon(document2, entry.icon, "shop-card__icon"),
+      grid.replaceChildren(...visible.map((entry) => el2("li", { className: "shop-card cloud-card tilt", attrs: { "data-shop": entry.id } }, [
+        el2("span", { className: "medallion tilt__front" }, [createIcon(document2, entry.icon, "shop-card__icon")]),
         el2("div", { className: "shop-card__body" }, [
           el2("span", { className: "shop-card__name", text: entry.name }),
           el2("span", { className: "shop-card__text", text: entry.detail }),
@@ -1403,6 +1530,44 @@
     }
     render();
     return { render };
+  }
+
+  // src/welcome/tilt.js
+  var SELECTOR = ".tilt";
+  var MAX_DEGREES = 3.5;
+  var ALLOWED = "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
+  function tiltCards(document2) {
+    const allowed = document2.defaultView.matchMedia?.(ALLOWED);
+    if (!allowed) return;
+    let current = null;
+    const release = () => {
+      current?.classList.remove("is-tilted");
+      current = null;
+    };
+    document2.addEventListener("pointermove", (event) => {
+      const target = (
+        /** @type {Element} */
+        event.target
+      );
+      const card = allowed.matches ? (
+        /** @type {HTMLElement|null} */
+        target.closest?.(SELECTOR) ?? null
+      ) : null;
+      if (card !== current) release();
+      if (!card) return;
+      current = card;
+      const { left, top, width, height } = card.getBoundingClientRect();
+      const x = Math.min(1, Math.max(0, (event.clientX - left) / width));
+      const y = Math.min(1, Math.max(0, (event.clientY - top) / height));
+      const set = (name, value) => card.style.setProperty(name, value);
+      set("--_tilt-x", `${((0.5 - y) * 2 * MAX_DEGREES).toFixed(2)}deg`);
+      set("--_tilt-y", `${((x - 0.5) * 2 * MAX_DEGREES).toFixed(2)}deg`);
+      set("--_light-x", `${(x * 100).toFixed(1)}%`);
+      set("--_light-y", `${(y * 100).toFixed(1)}%`);
+      card.classList.add("is-tilted");
+    }, { passive: true });
+    document2.documentElement.addEventListener("pointerleave", release);
+    document2.addEventListener("scroll", release, { passive: true });
   }
 
   // src/welcome/welcome.js
@@ -1447,6 +1612,10 @@
   });
   renderShops({ document, filters: byId("shopFilters"), grid: byId("shopGrid"), entries: shops, t });
   renderDemos();
+  var freshnessRing = createGlassRing(document, { size: 112, stroke: 13 });
+  byId("freshnessRing").replaceWith(freshnessRing.element);
+  observeNavTone(document, byId("nav"));
+  tiltCards(document);
   byId("tryLauncher").addEventListener("click", () => byId("launcherInput").focus({ preventScroll: true }));
   void init();
   async function init() {
@@ -1536,11 +1705,16 @@
     if (!hasRates(snapshot) || !Number.isFinite(publishedAt)) {
       badge.textContent = t("welcome.launcher.example");
       badge.dataset.tone = "warning";
+      freshnessRing.set(0);
+      freshnessRing.hub.textContent = "";
       return;
     }
     const age = formatAge(publishedAt, Date.now(), locale, "short");
     badge.textContent = [t("rates.updated", { age }), snapshot.source].filter(Boolean).join(" · ");
     badge.dataset.tone = "success";
+    const left = freshnessLeft(snapshot);
+    freshnessRing.set(left, left < RATE_FRESHNESS_LOW ? "warning" : "success");
+    freshnessRing.hub.textContent = formatShortAge(publishedAt, Date.now(), locale);
   }
   async function copyText(text) {
     try {

@@ -6,12 +6,13 @@ Convertili has three surfaces:
 - the **welcome page**, a landing page opened once after install,
 - the **injected UI** it adds to shop pages: conversion chips and the floating product/selection panel.
 
-All three share one set of design tokens and one look, **Monochrome Glass**: black, white and grey, solid paper for what is read, glass only for what floats. The popup and welcome page follow the system's light or dark setting. Injected UI matches whatever page it lands on.
+All three share one set of design tokens and one look, **Cloudlight**: white, mist blue and charcoal, frosted glass for what floats, and sculpted 3D glass for controls, medallions and the ring. The popup and welcome page follow the system's light or dark setting. Injected UI matches whatever page it lands on.
 
 ```text
 src/styles/tokens.css      colour, glass, type, spacing, shape and motion, and the themes
 src/styles/fonts.css       bundled Inter, for devices without San Francisco
 src/styles/components.css  shared extension-page components (imports fonts.css)
+src/shared/glass-ring.js   draws the 3D ring
 src/popup/popup.css        popup layout and controls      (tokens + components)
 src/welcome/welcome.css    landing page                   (tokens + components)
 src/styles/content.css     injected UI                    (tokens only, system font)
@@ -25,24 +26,45 @@ src/styles/content.css     injected UI                    (tokens only, system f
 
 | Principle | How |
 |---|---|
-| Grey by default | Importance comes from size, weight, position, then ink against grey |
-| Colour has three places | The red logo, `--cv-alert` for error text, and an accent if the user picks one |
-| Paper for what is read | The popup, cards, the launcher, chips and the injected panel are solid |
-| Glass for what floats | Only the welcome page's top bar (`.glass-bar`) and the popup's toast (`.glass-panel`) |
-| One filled button per view | "Convert this page", "Try the converter", "Copy". Everything beside it is a quiet `--cv-tint` capsule |
-| Capsules and soft rectangles | What you press is fully round. What holds things has a radius of 12 to 20px, and inner corners are smaller than outer ones |
-| Type | San Francisco on Apple devices, Inter elsewhere. No monospace: amounts use tabular figures |
-| Motion | Presses give way (`scale(.97)`, 160ms), hover changes colour only and needs a mouse, chips fade in without moving. Nothing animates from the keyboard |
+| The interface has no colour | Surfaces, text, bars and buttons are white, mist and charcoal |
+| Colour means something | A status, the freshness ring, a wash on a feature card, an error, or the accent the user picked. The logo keeps its red |
+| Mist behind, white in front | The popup is white cards (`.paper-card`) on `canvas-app`. The welcome page is mist cards (`.cloud-card`) on white |
+| Frosted glass for what floats | Only the welcome page's bar (`.glass-bar`) and the popup's toast (`.glass-panel`) |
+| Sculpted glass for what you touch or read off | See below |
+| One filled button per view | "Convert this page", "Try the converter", "Copy". Everything beside it is a light raised capsule |
+| Large, calm type | San Francisco on Apple devices, Inter elsewhere. Headings are 600 at most, tracked at -0.03em. Amounts use tabular figures |
+| Motion | Presses push in (160ms), the filled button rises a little with light inside it, the ring fills once (520ms). Hover needs a mouse, and chips fade in without moving |
 
-### Status without colour
+### Depth
+
+Light always comes from the top left. Six building blocks, all made of tokens:
+
+| Block | Tokens | Used for |
+|---|---|---|
+| Slab: a card with a lit edge and a lip | `slab*` (white), `mist-lift*`, `band-lift` | `.paper-card`, `.cloud-card`, the privacy card, the launcher (`lift-launcher`) |
+| Raised: stands up, sinks when pressed | `raised*`, `tile-lift`; `convex*` for a filled one | `.btn`, shop filters, rate tiles, the chosen launcher row |
+| Groove: pressed in | `groove`, `groove-deep`, `well` | Switch track, segmented control, currency chips, badges, fields |
+| Lens: lies on top | `lens`, `lens-lift`, `knob`, `thumb` | `.medallion` (currency signs, shop icons), the switch's knob, the chosen segment, the ring's hub |
+| Bead: a solid colour with light on it | `bead`, `bead-lift` | Accent swatches, status marks |
+| Key: a dish in a cap on a lip | `key`, `key-dish`, `key-lift`, `key-down` | `.keycap`, `.kbd` |
+
+**The ring** (`createGlassRing()`, `.glass-ring`) is a glass tube in a groove, in six layers: housing, groove, the light the tube casts, the tube with round ends, its shine, and the hub. It shows one real value: how much of their useful life the exchange rates have left (`freshnessLeft()` in `src/shared/rates.js`), full when just published and empty when stale, amber in the last quarter. In the popup it surrounds the refresh button; on the welcome page its hub shows the age. The words beside it say the same, so it is hidden from screen readers. There is no donut chart, because Convertili has no value that splits into parts.
+
+**The tilt** (`tiltCards()` in `src/welcome/tilt.js`): a `.tilt` card on the welcome page leans up to 3.5° towards a mouse, light follows the pointer, and `.tilt__front` stands out in front. Touch, keyboard and reduced motion leave it still. The popup has none: it is a tool, not a showcase.
+
+The design system keeps mist cards flat. Here they are raised, because the owner asked for more depth.
+
+Chips on shop pages get theirs from light along the edges and a soft shadow. Neither takes any room.
+
+### Status
 
 The words carry the meaning. The mark in front of them helps.
 
 | Mark | `data-tone` | Used for |
 |---|---|---|
-| Filled dot | `success` | Active, ready, fresh rates |
-| Hollow dot | none | Paused, not active, checking |
-| Triangle | `warning` | No lira prices found, stale rates, a toast that needs a look |
+| Green bead | `success` | Active, ready, fresh rates |
+| Empty socket | none | Paused, not active, checking |
+| Amber triangle | `warning` | No lira prices found, stale rates, a toast that needs a look |
 | Check | `success` on a toast | Something was done |
 | `--cv-alert` text | `danger` | Something failed |
 
@@ -52,7 +74,7 @@ The toolbar badge says ON or OFF, in ink or grey.
 
 The design system has no accent colour. Convertili offers one as a setting, and starts with none (Graphite): Blue, Green, Purple, Pink and Orange. Red is left out, because it belongs to the logo and to errors.
 
-An accent colours conversions, the filled button, the on switch and checked boxes, in the popup, on the welcome page and on shop pages. Text, icons, status marks, focus rings and surfaces stay grey. `applyAccent()` (`src/content/ui.js`) adds `.convertili-ui--accent-<name>` to an element that has `.convertili-ui`. The choice is stored as `convertili_accent`, and open tabs follow it without redrawing a chip.
+The colours are the design system's own readable twins of its signals, except orange, whose twin is the error colour. An accent colours conversions, the filled button, the chosen shop filter, the on switch and checked boxes, in the popup, on the welcome page and on shop pages. Text, icons, status marks, focus rings and surfaces keep their colour. `applyAccent()` (`src/content/ui.js`) adds `.convertili-ui--accent-<name>` to an element that has `.convertili-ui`. The choice is stored as `convertili_accent`, and open tabs follow it without redrawing a chip.
 
 ### Logo
 
@@ -74,19 +96,21 @@ All tokens use the `--cv-` prefix and live in `tokens.css`, the only file with r
 
 | Group | Tokens |
 |---|---|
-| Surfaces, back to front | `canvas`, `paper`, `surface`, `fill`, `mat` |
+| Surfaces | `canvas` (welcome page), `canvas-app` (popup), `paper`, `cloud`, `surface`, `charcoal` (the dark band, in both themes), `sky` (behind the hero) |
 | Ink | `ink`, `ink-muted`, `ink-muted-on-glass`, `alert`. There is no third grey: make it smaller or leave it out |
 | Accent | `accent-{light,dark}` and their `-hover`, `-chip`, `-chip-hover`, `-edge`, `-line`: the only tokens an accent sets. Each theme takes its half as `signal`, `signal-hover` and `chip*` |
-| Chips | `chip`, `chip-hover`, `chip-edge`, `chip-line` (border on hover). Their text is `signal` |
-| Controls | `signal`, `signal-hover`, `on-signal` (filled button, switch), `tint` (quiet button), `selection` (chosen row or tab), `control` (field borders) |
-| Lines | `hairline` (between rows), `frame`, `edge` (cards), `underline` (links), `focus`, `focus-halo` |
-| Glass | `glass-page`, `glass-panel`, `glass-blur`, `glass-lift`, `glass-rim`, `rim-light`, `rim-mask` |
-| Shadows | `lift-card`, `lift-glass`, `lift-window`, and `lift-chosen` for a segmented control |
-| Marks | `icon-check`, `icon-warning`: masks painted in ink |
-| Type | `font-sans` (extension pages), `font-system` (injected UI); `font-size-{label,detail,small,row,text,card,amount,intro,title,headline}`; weights; line heights; `tracking-*` |
-| Spacing | `space-px` (1), `025` (2), `050` (4), `075` (6), `100` (8), `125` (10), `150` (12), `175` (14), `200` (16), `250` (20), `300` (24), `400` (32), `500` (40), `600` (48), `800` (64), `1200` (96) |
-| Corners | `r-{small,tile,row,card,list,panel,window,toast,bar,full}` (6–26px, and a capsule) |
-| Motion | `duration-{hover,press,leave,arrive,spin}`, `ease-out`, `ease-window` |
+| Chips | `chip`, `chip-hover`, `chip-edge`, `chip-line` (border on hover), `chip-sheen`, `chip-lift`. Their text is `signal` |
+| Controls | `signal`, `signal-hover`, `on-signal` (filled button, switch), `tint` (quiet button), `selection` (chosen row), `control` (field borders) |
+| Signals | `sig-good`, `sig-warn`, `ring-{good,warn}-{high,low}`: status marks and the ring only. `wash-*`: feature cards only |
+| Lines | `hairline` (between rows), `edge` (white cards), `underline` (links), `focus`, `focus-halo` |
+| Frosted glass | `glass-nav`, `glass-panel`, `glass-blur`, `glass-lift`, `glass-rim` |
+| Sculpted glass | `slab*`, `mist-lift*`, `band-lift`, `raised*`, `tile-lift`, `convex*`, `shine`, `groove*`, `well`, `lens*`, `knob*`, `thumb*`, `bead*`, `key*`, `gloss` (filled chip), `sheen` (light in the filled button), `ring-*`, `spec-*` (the ring's shine) |
+| Shadows | `lift-float`, `lift-window`, `lift-launcher` |
+| Marks | `icon-check`, `icon-warning`: masks |
+| Type | `font-sans` (extension pages), `font-system` (injected UI); `font-size-{label,detail,small,row,text,body,amount,metric,lead,card,title,headline}`; weights; line heights; `tracking-*` |
+| Spacing | `space-px` (1), `025` (2), `050` (4), `075` (6), `100` (8), `125` (10), `150` (12), `175` (14), `200` (16), `250` (20), `300` (24), `400` (32), `500` (40), `600` (48), `800` (64), `hero`, `section` |
+| Corners | `r-{small,row,key,media,toast,card,nav,full}` (6–32px, and a capsule) |
+| Motion | `duration-{press,hover,leave,tone,arrive,fill,sheen,spin}`, `ease-{out,sheen,drawer,window}` |
 | Stacking | `z-{raised,sticky,toast,overlay}` |
 
 Shares of ink such as `focus` are written out, because `color-mix()` needs Chrome 111 and Convertili supports 105.
@@ -105,8 +129,8 @@ Fallbacks:
 
 | Someone has | They get |
 |---|---|
-| Reduce transparency | Solid paper instead of glass |
-| More contrast | The same, plus ink for muted text and `control` for every line |
+| Reduce transparency | Solid paper instead of frosted glass, and no washes |
+| More contrast | The same, plus ink for muted text, `control` for every line and a border on mist cards |
 | Reduce motion | No travel, no smooth scrolling |
 | Forced colours | System colours, real borders, an outline on what is chosen |
 
@@ -124,21 +148,23 @@ Injected roots reset host styles with `all: initial`, which keeps custom propert
 | Utilities | `.visually-hidden`, `.truncate` |
 | Glass | `.glass-bar`, `.glass-panel` |
 | Type | `.heading`, `.caption`, `.credit`, `.notice` |
-| Key | `.kbd` (small), `.keycap` on the welcome page (large, gives way while the key is held) |
+| Key | `.kbd` (small), `.keycap` on the welcome page (large, sinks while the key is held) |
+| Medallion, ring | `.medallion`, `.glass-ring` |
+| Segmented control | `.segmented`, `.segmented__option`: a radio label or a tab |
 | Fact | `.badge` (a capsule, not clickable) |
 | Status | `.status` and `.caption` with `data-tone` |
 | Brand | `.brand`, `.brand__mark/__name/__tagline` |
 | Button | `.btn` + `--primary`, `--small`, `--block`, `--icon` |
 | Check row | `.check-row`, `.check-row__input` |
-| Card | `.card` |
+| Card | `.paper-card`, `.cloud-card` |
 
 ### Popup (`popup.css`)
 
-Layout (`.app-*`, `.section`), `.switch`, amount field and `.field--compact` (card fee), rate rows and tiles, currency chips (`.chip`, `.chip__remove`) with the searchable picker (`.picker`), segmented control, accent swatches (`.swatch`), remembered-sites disclosure, toast. Selection always comes from native inputs. Chrome cuts popups off at 600px, so controls are smaller than on the welcome page.
+Layout (`.app-*`, `.section` in three white cards), `.switch`, `.ring-button` (refresh), amount field and `.field--compact` (card fee), rate rows and tiles, currency chips (`.chip`, `.chip__remove`) with the searchable picker (`.picker`), accent swatches (`.swatch`), remembered-sites disclosure, toast. Selection always comes from native inputs. Chrome cuts popups off at 600px, so controls are smaller than on the welcome page.
 
 ### Welcome page (`welcome.css`)
 
-Floating `.nav` (edge to edge up to 860px), `.hero`, the `.launcher` (a working converter in the style of a search panel: combobox input, tabs, options with an `↵` key), the `.bento` feature grid, `.keyboard` with `.keycap`s, `.filters` and `.shop-grid`, and a minimal `.footer`. There are no testimonials or newsletter form: Convertili has neither, and the page does not invent them. There is no wallpaper either.
+Floating `.nav` (dark glass over dark surfaces, see `nav-tone.js`), `.hero` on its sky, the `.launcher` (a working converter in the style of a search panel: combobox input, tabs, options with an `↵` key), the `.bento` feature grid with one charcoal card for privacy, the charcoal `.band` with `.keyboard` and its `.keycap`s, `.filters` and `.shop-grid`, and a minimal `.footer`. There are no testimonials or newsletter form: Convertili has neither, and the page does not invent them.
 
 ### Injected UI (`content.css`)
 
@@ -159,9 +185,9 @@ Chips are opaque, so their text is readable on any shop's background, and use `w
 2. Component CSS uses **only tokens that exist**.
 3. Spacing, type, radius, z-index, transitions and animations use tokens (`0` allowed). Component-specific `width`/`height` may be literal.
 4. Every colour has a light and a dark value, and the auto theme matches the dark one.
-5. Every colour is a **grey**, except `--cv-alert` and the accents, and each accent sets exactly the accent tokens.
+5. The interface is **neutral**: only the error colour, signals, washes, the sky and the accents have a hue. Signals paint only status marks and the ring, and each accent sets exactly the accent tokens.
 6. Text pairs meet **WCAG AA (4.5:1)** in both themes and with every accent, including translucent tints painted over the background. Control borders and focus rings reach 3:1.
-7. Glass is used by the top bar and the toast, and never by injected UI.
+7. Frosted glass is used by the top bar and the toast, and never by injected UI.
 8. Extension pages follow the system theme and import `tokens.css` then `components.css`; injected UI imports tokens only.
 
 The end-to-end tests also check rendered colours, both themes, the chip width in a stretching column, sideways overflow, and that the bundled font loads.

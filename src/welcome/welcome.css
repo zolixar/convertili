@@ -1,15 +1,15 @@
 /*
- * Convertili welcome page: opened once after install. Paper cards on the grey
- * canvas, a floating bar, a working converter ("launcher"), a feature grid,
- * flat keys and a filterable shop grid. Uses the shared components and tokens
- * only (see DESIGN.md).
+ * Convertili welcome page: opened once after install. A sky at the top with a
+ * floating glass bar and a working converter ("launcher"), mist feature cards,
+ * a dark band with sculpted keys, and a filterable shop grid. Uses the shared
+ * components and tokens only (see DESIGN.md).
  */
 
 @import '../styles/tokens.css';
 @import '../styles/components.css';
 
 html {
-  scroll-padding-top: 84px;
+  scroll-padding-top: 96px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -19,61 +19,81 @@ html {
 }
 
 body {
-  font-size: var(--cv-font-size-row);
+  font-size: var(--cv-font-size-text);
   line-height: var(--cv-line-height-relaxed);
 }
 
 .container {
-  width: min(1080px, 100% - 2 * var(--cv-space-300));
+  width: min(1200px, 100% - 2 * var(--cv-space-300));
   margin-inline: auto;
 }
 
-/* Top bar. Its text lines up with the page below: 1080px plus its padding. */
+/* Floating bar: a capsule of frosted glass. It turns dark over the dark band
+   (nav-tone.js). */
 
 .nav {
-  position: sticky;
-  top: var(--cv-space-175);
+  position: fixed;
+  top: 16px;
+  left: 50%;
   z-index: var(--cv-z-sticky);
-  width: min(1108px, 100% - 2 * var(--cv-space-125));
-  margin: var(--cv-space-175) auto 0;
-  border-radius: var(--cv-r-bar);
+  max-width: calc(100% - 2 * var(--cv-space-200));
+  border-radius: var(--cv-r-nav);
+  transform: translateX(-50%);
+  transition: color var(--cv-duration-tone);
 }
 
 .nav__inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--cv-space-300);
-  height: 52px;
-  padding: 0 var(--cv-space-175);
+  gap: var(--cv-space-400);
+  height: 54px;
+  padding: 0 var(--cv-space-100) 0 var(--cv-space-150);
+}
+
+[dir='rtl'] .nav__inner {
+  padding: 0 var(--cv-space-150) 0 var(--cv-space-100);
+}
+
+.nav .brand__name {
+  font-size: var(--cv-font-size-body);
+  font-weight: var(--cv-font-weight-medium);
 }
 
 .nav__links {
   display: flex;
-  gap: var(--cv-space-025);
+  gap: var(--cv-space-050);
 }
 
 .nav__link {
   display: inline-flex;
   align-items: center;
-  height: 34px;
-  padding: 0 var(--cv-space-175);
+  height: 38px;
+  padding: 0 var(--cv-space-150);
   border-radius: var(--cv-r-full);
+  color: var(--cv-ink-muted-on-glass);
   font-weight: var(--cv-font-weight-medium);
+  white-space: nowrap;
 }
 
 .nav__cta {
-  min-height: 34px;
+  min-height: 38px;
+  padding: 0 var(--cv-space-200);
+  white-space: nowrap;
 }
 
-/* Hero */
+/* Hero: a field of sky, inset from the window's edges. */
 
 .hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--cv-space-200);
-  padding: var(--cv-space-1200) 0 var(--cv-space-800);
+  gap: var(--cv-space-250);
+  width: calc(100% - 2 * var(--cv-space-100));
+  margin: var(--cv-space-100) auto 0;
+  padding: var(--cv-space-hero) var(--cv-space-200) var(--cv-space-800);
+  border-radius: var(--cv-r-card);
+  background: var(--cv-sky);
   text-align: center;
 }
 
@@ -81,21 +101,26 @@ body {
   display: block;
   width: 96px;
   height: 96px;
-  margin-bottom: var(--cv-space-100);
+}
+
+.hero .status {
+  color: var(--cv-ink);
+  font-weight: var(--cv-font-weight-medium);
 }
 
 .hero__title {
-  max-width: 15ch;
+  max-width: 13ch;
   font-size: var(--cv-font-size-headline);
-  font-weight: var(--cv-font-weight-headline);
-  line-height: var(--cv-line-height-headline);
-  letter-spacing: var(--cv-tracking-headline);
+  font-weight: var(--cv-font-weight-semibold);
+  line-height: var(--cv-line-height-display);
+  letter-spacing: var(--cv-tracking-display);
 }
 
 .hero__intro {
-  max-width: 560px;
+  max-width: 34ch;
   color: var(--cv-ink-muted);
-  font-size: var(--cv-font-size-intro);
+  font-size: var(--cv-font-size-lead);
+  line-height: var(--cv-line-height-lead);
   text-wrap: balance;
 }
 
@@ -120,22 +145,22 @@ body {
   gap: var(--cv-space-050);
 }
 
-/* Launcher: a working converter styled like a search panel, on paper. */
+/* Launcher: a working converter in the style of a search panel, on paper. */
 
 .launcher {
   width: min(680px, 100%);
   margin-top: var(--cv-space-500);
   overflow: hidden;
   border: var(--cv-border-width) solid var(--cv-edge);
-  border-radius: var(--cv-r-window);
+  border-radius: var(--cv-r-card);
   background: var(--cv-paper);
-  box-shadow: var(--cv-lift-window);
+  box-shadow: var(--cv-lift-launcher);
   text-align: start;
 }
 
 .launcher:has(.launcher__input:focus-visible) {
   border-color: var(--cv-ink);
-  box-shadow: var(--cv-focus-field), var(--cv-lift-window);
+  box-shadow: var(--cv-focus-field), var(--cv-lift-launcher);
 }
 
 .launcher__search {
@@ -172,33 +197,17 @@ body {
 }
 
 .launcher__tabs {
-  display: flex;
-  gap: var(--cv-space-025);
-  padding: var(--cv-space-100) var(--cv-space-150);
-  border-bottom: var(--cv-border-width) solid var(--cv-hairline);
+  margin: var(--cv-space-150) var(--cv-space-150) var(--cv-space-025);
 }
 
 .launcher__tab {
-  min-height: 28px;
-  padding: 0 var(--cv-space-150);
-  border: 0;
-  border-radius: var(--cv-r-full);
-  background: transparent;
-  color: var(--cv-ink-muted);
-  font: inherit;
-  font-size: var(--cv-font-size-small);
-  font-weight: var(--cv-font-weight-medium);
-  cursor: pointer;
-}
-
-.launcher__tab[aria-selected='true'] {
-  background: var(--cv-selection);
-  color: var(--cv-ink);
+  min-height: 30px;
+  padding: 0 var(--cv-space-200);
 }
 
 .launcher__list {
-  min-height: 236px;
-  max-height: 300px;
+  min-height: 220px;
+  max-height: 320px;
   margin: 0;
   padding: var(--cv-space-100);
   overflow-y: auto;
@@ -217,20 +226,8 @@ body {
 }
 
 .launcher__row.is-active {
-  background: var(--cv-selection);
-}
-
-.launcher__icon {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--cv-r-tile);
-  background: var(--cv-tint);
-  color: var(--cv-ink);
-  font-size: var(--cv-font-size-detail);
-  font-weight: var(--cv-font-weight-semibold);
+  background: var(--cv-raised);
+  box-shadow: var(--cv-tile-lift);
 }
 
 .launcher__label {
@@ -248,7 +245,7 @@ body {
 }
 
 .launcher__value {
-  font-weight: var(--cv-font-weight-medium);
+  font-weight: var(--cv-font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -273,9 +270,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: var(--cv-space-150);
-  padding: var(--cv-space-125) var(--cv-space-200);
+  padding: var(--cv-space-125) var(--cv-space-200) var(--cv-space-175);
   border-top: var(--cv-border-width) solid var(--cv-hairline);
-  background: var(--cv-surface);
 }
 
 .launcher__hints {
@@ -294,72 +290,93 @@ body {
 /* Sections */
 
 .section {
-  padding: var(--cv-space-1200) 0;
+  padding: var(--cv-space-section) 0;
 }
 
 .section__title {
   font-size: var(--cv-font-size-title);
   font-weight: var(--cv-font-weight-semibold);
-  line-height: var(--cv-line-height-title);
-  letter-spacing: var(--cv-tracking-title);
+  line-height: var(--cv-line-height-display);
+  letter-spacing: var(--cv-tracking-display);
 }
 
 .section__intro {
   max-width: 560px;
-  margin-top: var(--cv-space-100);
+  margin-top: var(--cv-space-200);
   color: var(--cv-ink-muted);
-  font-size: var(--cv-font-size-text);
+  font-size: var(--cv-font-size-body);
+  line-height: var(--cv-line-height-lead);
 }
 
-/* Feature grid */
+.section.container {
+  text-align: center;
+}
+
+.section.container .section__intro {
+  margin-inline: auto;
+}
+
+/* Feature grid: mist cards, each with a wash of its own along the lower edge. */
 
 .bento {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--cv-space-200);
-  margin-top: var(--cv-space-400);
+  gap: var(--cv-space-250);
+  margin-top: var(--cv-space-600);
+  text-align: start;
 }
 
 .bento__card {
   display: flex;
   flex-direction: column;
-  gap: var(--cv-space-100);
-  min-height: 220px;
-  padding: var(--cv-space-300);
+  gap: var(--cv-space-150);
+  min-height: 320px;
+  padding: var(--cv-space-400);
 }
+
+.bento__card--inline { background: var(--cv-wash-blue), var(--cv-cloud); }
+.bento__card--copy { background: var(--cv-wash-lilac), var(--cv-cloud); }
+.bento__card--always { background: var(--cv-wash-coral), var(--cv-cloud); }
+.bento__card--theme { background: var(--cv-wash-cyan), var(--cv-cloud); }
+.bento__card--rates { background: var(--cv-wash-green), var(--cv-cloud); }
 
 .bento__card--wide {
   grid-column: span 2;
 }
 
-.bento__card--full {
+/* The promise that matters most stands on charcoal, in both themes. */
+.bento__card--privacy {
   grid-column: 1 / -1;
-  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+  border-radius: var(--cv-r-card);
+  background: var(--cv-wash-mint), var(--cv-charcoal);
+  box-shadow: var(--cv-band-lift);
+  color: var(--cv-ink);
+  text-align: center;
 }
 
 .bento__title {
   font-size: var(--cv-font-size-card);
-  font-weight: var(--cv-font-weight-title);
+  font-weight: var(--cv-font-weight-semibold);
   line-height: var(--cv-line-height-card);
   letter-spacing: var(--cv-tracking-card);
 }
 
 .bento__text {
   color: var(--cv-ink-muted);
+  font-size: var(--cv-font-size-body);
+  line-height: var(--cv-line-height-lead);
+}
+
+.bento__card--wide .bento__text {
+  max-width: 30ch;
 }
 
 .bento__demo {
   align-self: flex-start;
   margin-top: auto;
-}
-
-/* The demos are flat, so a card never holds another card: small shop pages are
-   an outline, the popup's controls lie on a grey panel. */
-.product-mock,
-.theme-demo__page {
-  border: var(--cv-border-width) solid var(--cv-edge);
-  border-radius: var(--cv-r-row);
-  background: var(--cv-paper);
 }
 
 /* On a shop page a chip keeps its distance from the price. Here it starts the
@@ -374,7 +391,7 @@ body {
   gap: var(--cv-space-050);
   align-self: flex-start;
   margin-top: auto;
-  padding: var(--cv-space-175) var(--cv-space-200);
+  padding: var(--cv-space-200) var(--cv-space-250);
 }
 
 .product-mock__name {
@@ -383,23 +400,22 @@ body {
 }
 
 .product-mock__price {
-  font-size: var(--cv-font-size-amount);
+  font-size: var(--cv-font-size-metric);
   font-weight: var(--cv-font-weight-semibold);
   font-variant-numeric: tabular-nums;
+  letter-spacing: var(--cv-tracking-metric);
 }
 
 .mini-popup {
   display: flex;
   flex-direction: column;
-  gap: var(--cv-space-100);
+  gap: var(--cv-space-125);
   width: 100%;
-  padding: var(--cv-space-150);
-  border-radius: var(--cv-r-row);
-  background: var(--cv-fill);
+  padding: var(--cv-space-175);
 }
 
 .mini-popup .btn {
-  min-height: 34px;
+  min-height: 36px;
   font-size: var(--cv-font-size-small);
 }
 
@@ -407,23 +423,52 @@ body {
 .theme-demo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--cv-space-100);
+  gap: var(--cv-space-125);
   width: 100%;
 }
 
 .theme-demo__page {
   display: grid;
   place-items: center;
-  padding: var(--cv-space-200) var(--cv-space-100);
+  padding: var(--cv-space-400) var(--cv-space-050);
+  border-radius: var(--cv-r-media);
+  background: var(--cv-slab), var(--cv-paper);
+  box-shadow: var(--cv-slab-lift);
 }
 
-/* Keyboard section */
+/* The ring shows how long the rates stay fresh, its hub how old they are. */
+.freshness {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cv-space-200);
+}
+
+.freshness .glass-ring__hub {
+  font-size: var(--cv-font-size-amount);
+  font-weight: var(--cv-font-weight-semibold);
+  letter-spacing: var(--cv-tracking-card);
+}
+
+.freshness .status {
+  flex: 1 1 150px;
+  align-items: baseline;
+  font-size: var(--cv-font-size-row);
+}
+
+/* Keyboard section: a charcoal band across the page, in both themes, with one
+   bright card. */
+
+.band {
+  background: var(--cv-charcoal);
+  color: var(--cv-ink);
+}
 
 .keyboard-section {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: var(--cv-space-600);
+  gap: var(--cv-space-800);
 }
 
 .callouts {
@@ -455,39 +500,55 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--cv-space-300);
-  padding: var(--cv-space-500) var(--cv-space-300);
+  gap: var(--cv-space-500);
+  padding: var(--cv-space-800) var(--cv-space-400);
+  border-radius: var(--cv-r-card);
+  background: var(--cv-wash-blue), var(--cv-cloud);
+  box-shadow: var(--cv-mist-lift);
+  color: var(--cv-ink);
 }
 
 .keyboard__row {
   display: flex;
   justify-content: center;
-  gap: var(--cv-space-150);
+  gap: var(--cv-space-200);
 }
 
-/* A flat key that gives way while the real key is held. */
+/* A sculpted key: a dish in a cap that stands on a lip. It sinks while the real
+   key is held, at once, like the key does. */
 .keycap {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 76px;
-  height: 76px;
-  padding: 0 var(--cv-space-200);
-  border: var(--cv-border-width) solid var(--cv-edge);
-  border-radius: var(--cv-r-card);
-  background: var(--cv-paper);
-  box-shadow: var(--cv-lift-card);
+  min-width: 96px;
+  height: 96px;
+  padding: 0 var(--cv-space-250) var(--cv-space-075);
+  border-radius: var(--cv-r-key);
+  background: var(--cv-key);
+  box-shadow: var(--cv-key-lift);
+}
+
+.keycap::before {
+  content: '';
+  position: absolute;
+  inset: 6px 8px 13px;
+  border-radius: var(--cv-r-row);
+  background: var(--cv-key-dish);
+}
+
+.keycap > * {
+  position: relative;
 }
 
 .keycap.is-pressed {
-  background: var(--cv-mat);
-  box-shadow: none;
-  transform: scale(0.97);
+  box-shadow: var(--cv-key-down);
+  transform: translateY(3px);
 }
 
 .keycap__symbol {
-  font-size: var(--cv-font-size-amount);
+  font-size: var(--cv-font-size-metric);
   font-weight: var(--cv-font-weight-medium);
   line-height: var(--cv-line-height-none);
 }
@@ -495,7 +556,7 @@ body {
 .keycap__name {
   margin-top: var(--cv-space-075);
   color: var(--cv-ink-muted);
-  font-size: var(--cv-font-size-label);
+  font-size: var(--cv-font-size-detail);
 }
 
 .keyboard__pin {
@@ -512,45 +573,54 @@ body {
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--cv-space-050);
-  margin-top: var(--cv-space-300);
+  justify-content: center;
+  gap: var(--cv-space-075);
+  margin-top: var(--cv-space-400);
 }
 
 .filter {
-  min-height: 34px;
-  padding: 0 var(--cv-space-175);
+  min-height: 36px;
+  padding: 0 var(--cv-space-200);
   border: 0;
   border-radius: var(--cv-r-full);
-  background: transparent;
+  background: var(--cv-raised);
+  box-shadow: var(--cv-raised-lift);
   color: var(--cv-ink-muted);
   font: inherit;
+  font-size: var(--cv-font-size-row);
   font-weight: var(--cv-font-weight-medium);
   cursor: pointer;
 }
 
 .filter[aria-pressed='true'] {
-  background: var(--cv-selection);
-  color: var(--cv-ink);
+  background: var(--cv-convex), var(--cv-signal);
+  box-shadow: var(--cv-convex-lift);
+  color: var(--cv-on-signal);
 }
 
 .shop-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--cv-space-200);
-  margin: var(--cv-space-200) 0 0;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--cv-space-250);
+  margin: var(--cv-space-400) 0 0;
   padding: 0;
   list-style: none;
+  text-align: start;
 }
 
 .shop-card {
   display: flex;
   align-items: flex-start;
-  gap: var(--cv-space-150);
-  padding: var(--cv-space-250);
+  gap: var(--cv-space-200);
+  padding: var(--cv-space-300);
+}
+
+.shop-card .medallion {
+  width: 48px;
+  height: 48px;
 }
 
 .shop-card__icon {
-  flex: 0 0 auto;
   width: 22px;
   height: 22px;
 }
@@ -563,23 +633,24 @@ body {
 }
 
 .shop-card__name {
+  font-size: var(--cv-font-size-body);
   font-weight: var(--cv-font-weight-semibold);
 }
 
 .shop-card__text {
   color: var(--cv-ink-muted);
-  font-size: var(--cv-font-size-small);
+  font-size: var(--cv-font-size-row);
 }
 
 .shop-card .badge {
   align-self: flex-start;
-  margin-top: var(--cv-space-050);
+  margin-top: var(--cv-space-075);
 }
 
 /* Footer */
 
 .footer {
-  padding: var(--cv-space-600) 0 var(--cv-space-400);
+  padding: var(--cv-space-800) 0 var(--cv-space-400);
   border-top: var(--cv-border-width) solid var(--cv-hairline);
 }
 
@@ -617,7 +688,6 @@ body {
    are chosen with the arrow keys too, so they change at once. */
 
 .nav__link,
-.launcher__tab,
 .filter {
   transition:
     background-color var(--cv-duration-hover),
@@ -625,10 +695,17 @@ body {
     transform var(--cv-duration-press) var(--cv-ease-out);
 }
 
-.nav__link:active,
-.launcher__tab:active,
-.filter:active {
+.nav__link:active {
   transform: scale(0.97);
+}
+
+.filter:active {
+  box-shadow: var(--cv-raised-down);
+  transform: translateY(1px) scale(0.98);
+}
+
+.filter[aria-pressed='true']:active {
+  box-shadow: var(--cv-convex-down);
 }
 
 /* Hover, for a mouse only */
@@ -636,10 +713,11 @@ body {
 @media (hover: hover) and (pointer: fine) {
   .nav__link:hover {
     background: var(--cv-tint);
+    color: var(--cv-ink);
   }
 
-  .launcher__tab:hover,
-  .filter:hover {
+  .filter:not([aria-pressed='true']):hover {
+    background: var(--cv-raised-hover);
     color: var(--cv-ink);
   }
 
@@ -670,31 +748,52 @@ body {
   }
 }
 
-/* Small screens: the bar covers the page edge to edge, and grids stack. */
+/* Two columns of cards on a tablet. */
+
+@media (max-width: 1024px) {
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Small screens: the bar spans the page, and grids stack. */
 
 @media (max-width: 860px) {
   .nav {
-    top: 0;
-    width: 100%;
-    margin-top: 0;
-    border-radius: 0;
-  }
-
-  .nav::before {
-    box-shadow: 0 var(--cv-border-width) 0 var(--cv-hairline);
-  }
-
-  .nav::after {
-    display: none;
-  }
-
-  .nav__inner {
-    height: 60px;
-    padding: 0 var(--cv-space-300);
+    width: calc(100% - 2 * var(--cv-space-200));
+    border-radius: var(--cv-r-key);
   }
 
   .nav__links {
     display: none;
+  }
+
+  .hero {
+    padding-inline: var(--cv-space-150);
+  }
+
+  .bento__card {
+    min-height: 0;
+    padding: var(--cv-space-300);
+  }
+
+  .bento__demo,
+  .product-mock {
+    margin-top: var(--cv-space-200);
+  }
+
+  .bento__card--privacy {
+    padding-block: var(--cv-space-600);
+  }
+
+  .keyboard {
+    padding: var(--cv-space-600) var(--cv-space-200);
+  }
+
+  .keycap {
+    min-width: 80px;
+    height: 88px;
+    padding-inline: var(--cv-space-150);
   }
 
   .bento,
@@ -705,14 +804,14 @@ body {
   }
 
   .bento__card--wide,
-  .bento__card--full {
+  .bento__card--privacy {
     grid-column: auto;
   }
 }
 
 /* With more contrast all text is ink, so the choice gets an outline. */
 @media (prefers-contrast: more) {
-  .launcher__tab[aria-selected='true'],
+  .launcher__row.is-active,
   .filter[aria-pressed='true'] {
     outline: 2px solid var(--cv-ink);
     outline-offset: -2px;
@@ -721,14 +820,15 @@ body {
 
 @media (forced-colors: active) {
   .launcher__row.is-active,
-  .launcher__tab[aria-selected='true'],
   .filter[aria-pressed='true'],
   .keycap.is-pressed {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
 
-  .badge {
+  .badge,
+  .keycap,
+  .bento__card--privacy {
     border: 1px solid CanvasText;
   }
 }
