@@ -1354,11 +1354,33 @@
     return element.closest(PRICE_BLOCK_SELECTOR) ?? element;
   }
   var CHIP_ANCHORS = Object.freeze({
-    hepsiburada: '[data-test-id^="add-to-cart-button"]'
+    // The listing price box is a 40px, overflow-hidden add-to-cart control:
+    // anything added inside it squeezes the final price out of view.
+    hepsiburada: (price) => {
+      const box = price.closest('[data-test-id^="add-to-cart-button"]');
+      return box && { before: box, floating: false };
+    },
+    // Home page cards have a fixed height. A card with a line under its price
+    // (shipping or a unit price) is full, and one more line pushes that text
+    // past the clipped edge. The picture above the title is the only spare room.
+    akakce: (price) => {
+      const below = price.nextElementSibling;
+      if (below?.localName !== "b") return null;
+      const title = price.parentElement.querySelector(":scope > b");
+      return title === below ? null : { before: title, floating: true };
+    }
   });
   function chipAnchor(element, site) {
-    const selector = CHIP_ANCHORS[site];
-    return selector ? element.closest(selector) : null;
+    return CHIP_ANCHORS[site]?.(element) ?? null;
+  }
+  var HANGING_OFFERS = Object.freeze({
+    akakce: { offers: ".p_w_v9", row: "li", above: ".w_v8 > *" }
+  });
+  function hangingOffers(slot, site) {
+    const layout = HANGING_OFFERS[site];
+    const offers = layout && slot.closest(layout.offers);
+    const row = offers?.closest(layout.row);
+    return row ? { offers, above: Array.from(row.querySelectorAll(layout.above)) } : null;
   }
   var CROSSED_OUT_SELECTOR = "del, s, strike";
   var MAX_STRIKE_DEPTH = 3;
@@ -1389,6 +1411,8 @@
 
   // src/content/linked-conversions.js
   var COMPACT_CLASS = "convertili-conversion--compact";
+  var COLLAPSED_CLASS = "convertili-slot--collapsed";
+  var TUCKED_CLASS = "convertili-slot--tucked";
   var ON_SCREEN_MARGIN = "200px";
   var LinkedConversions = class {
     /**
@@ -1407,6 +1431,7 @@
       this.intersectionObserver = null;
       this.onScreen = /* @__PURE__ */ new Set();
       this.schedule = () => this.scheduleLayout();
+      this.reflow = () => this.resetSlots();
     }
     /**
      * @param {Element} element
@@ -1439,8 +1464,9 @@
       button.style.setProperty("visibility", "hidden", "important");
       this.layer.appendChild(button);
       this.entries.set(button, { element, slot, fallback, visible: false });
+      this.syncCollapsed(this.entries.get(button));
       this.resizeObserver?.observe(slot);
-      this.intersectionObserver?.observe(slot);
+      this.intersectionObserver?.observe(element);
       this.scheduleLayout();
       return slot;
     }
@@ -1451,7 +1477,7 @@
       this.document.body.appendChild(layer);
       this.layer = layer;
       this.window.addEventListener("scroll", this.schedule, true);
-      this.window.addEventListener("resize", this.schedule);
+      this.window.addEventListener("resize", this.reflow);
       this.document.addEventListener("load", this.schedule, true);
       if (this.window.ResizeObserver) {
         this.resizeObserver = new this.window.ResizeObserver(this.schedule);
@@ -1463,6 +1489,10 @@
             for (const record of records) {
               if (record.isIntersecting) this.onScreen.add(record.target);
               else this.onScreen.delete(record.target);
+            }
+            const changed = new Set(records.map((record) => record.target));
+            for (const entry of this.entries.values()) {
+              if (changed.has(entry.element)) this.syncCollapsed(entry);
             }
             this.scheduleLayout();
           },
@@ -1477,12 +1507,30 @@
         this.layout();
       });
     }
-    /** @param {HTMLElement} slot */
-    isNearViewport(slot) {
-      return !this.intersectionObserver || this.onScreen.has(slot);
+    /** @param {Element} element a price */
+    isNearViewport(element) {
+      return !this.intersectionObserver || this.onScreen.has(element);
+    }
+    /**
+     * Shops keep a second copy of a price for another screen size and hide it.
+     * Its slot must not take up room next to it.
+     *
+     * @param {LinkedEntry} entry
+     */
+    syncCollapsed({ element, slot }) {
+      slot.classList.toggle(COLLAPSED_CLASS, element.checkVisibility?.() === false);
+    }
+    /** A new window width can show other prices and rewrap the text above them. */
+    resetSlots() {
+      for (const entry of this.entries.values()) {
+        this.syncCollapsed(entry);
+        entry.slot.classList.remove(TUCKED_CLASS);
+      }
+      this.scheduleLayout();
     }
     layout() {
       const positions = [];
+      const crowded = /* @__PURE__ */ new Map();
       let relayout = false;
       for (const [button, entry] of this.entries) {
         const { element, slot } = entry;
@@ -1491,9 +1539,13 @@
           button.remove();
           continue;
         }
-        if (!this.isNearViewport(slot)) {
+        if (!this.isNearViewport(element)) {
           positions.push({ button, entry, rect: null, visible: false });
           continue;
+        }
+        const hanging = hangingOffers(slot, this.site);
+        if (hanging && !crowded.has(hanging.offers)) {
+          crowded.set(hanging.offers, this.reachesText(hanging));
         }
         const rect = slot.getBoundingClientRect();
         const sourceStyle = this.window.getComputedStyle(element);
@@ -1535,7 +1587,39 @@
         button.style.setProperty("width", `${rect.width}px`, "important");
         button.style.setProperty("height", `${rect.height}px`, "important");
       }
+      for (const [offers, reached] of crowded) {
+        if (reached && this.makeRoom(offers)) relayout = true;
+      }
       if (relayout) this.scheduleLayout();
+    }
+    /**
+     * @param {{ offers: Element, above: Element[] }} hanging
+     * @returns {boolean} whether the offers run into the text above them
+     */
+    reachesText({ offers, above }) {
+      const { top } = offers.getBoundingClientRect();
+      return above.some((node) => {
+        const rect = node.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && rect.bottom > top && this.window.getComputedStyle(node).position === "static";
+      });
+    }
+    /**
+     * Shorten labels that wrapped; if there are none, take the slots out of the
+     * flow. The whole row changes together, so its prices stay level.
+     *
+     * @param {Element} offers
+     * @returns {boolean} whether anything changed
+     */
+    makeRoom(offers) {
+      const row = Array.from(this.entries).filter(([, { slot }]) => offers.contains(slot));
+      const wrapped = row.filter(([, { slot, fallback }]) => fallback && this.lineCount(slot) > 1);
+      if (wrapped.length > 0) {
+        for (const [button, entry] of wrapped) this.useFallback(button, entry);
+        return true;
+      }
+      const inFlow = row.filter(([, { slot }]) => !slot.classList.contains(TUCKED_CLASS));
+      for (const [, { slot }] of inFlow) slot.classList.add(TUCKED_CLASS);
+      return inFlow.length > 0;
     }
     /** @param {Element} slot */
     lineCount(slot) {
@@ -1566,8 +1650,8 @@
       const entry = this.entries.get(button);
       if (!entry) return;
       this.resizeObserver?.unobserve(entry.slot);
-      this.intersectionObserver?.unobserve(entry.slot);
-      this.onScreen.delete(entry.slot);
+      this.intersectionObserver?.unobserve(entry.element);
+      this.onScreen.delete(entry.element);
       entry.slot.remove();
       this.entries.delete(button);
       if (this.entries.size === 0) this.destroy();
@@ -1585,7 +1669,7 @@
       this.intersectionObserver = null;
       this.onScreen.clear();
       this.window.removeEventListener("scroll", this.schedule, true);
-      this.window.removeEventListener("resize", this.schedule);
+      this.window.removeEventListener("resize", this.reflow);
       this.document.removeEventListener("load", this.schedule, true);
     }
   };
@@ -1675,6 +1759,7 @@
 
   // src/content/converter.js
   var LIVE_REGION_SELECTOR = "[data-convertili-live]";
+  var FLOATING_CLASS = "convertili-floating";
   var PriceConverter = class {
     /**
      * @param {{
@@ -1821,11 +1906,11 @@
      * @param {{ code: string, value: number, formatted: string }[]} conversions
      */
     insert(element, text, conversions) {
-      const before = chipAnchor(element, this.site);
+      const { before = null, floating = false } = chipAnchor(element, this.site) ?? {};
       const interactive = (before?.parentElement ?? element).closest(INTERACTIVE_SELECTOR);
       const anchor = before ?? interactive ?? element.closest(PRICE_BLOCK_SELECTOR) ?? element;
       if (!anchor.parentNode) return;
-      const compact = this.settings.displayMode !== "full" && Boolean(element.closest(COMPACT_CONTAINER_SELECTOR));
+      const compact = floating || this.settings.displayMode !== "full" && Boolean(element.closest(COMPACT_CONTAINER_SELECTOR));
       const label = joinConversions(conversions, " | ");
       const button = this.document.createElement("button");
       button.type = "button";
@@ -1847,8 +1932,10 @@
       if (interactive) {
         const summary = this.displayText(conversions, true);
         const fallback = summary === button.dataset.convertiliLabel ? null : summary;
-        this.linked.add(element, button, fallback, before);
+        const slot = this.linked.add(element, button, fallback, before);
+        slot.classList.toggle(FLOATING_CLASS, floating);
       } else if (before) {
+        button.classList.toggle(FLOATING_CLASS, floating);
         before.before(button);
       } else {
         anchor.after(button);

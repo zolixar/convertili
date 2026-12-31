@@ -23,6 +23,7 @@ import { findTextPriceElements } from './text-prices.js';
 import { ANNOUNCE_CLEAR_MS, COPY_FEEDBACK_MS, UI_CLASS, UI_DARK_CLASS, applyAccent } from './ui.js';
 
 const LIVE_REGION_SELECTOR = '[data-convertili-live]';
+const FLOATING_CLASS = 'convertili-floating';
 
 /**
  * DOM-level converter. Intentionally has no chrome.* dependency so it can be
@@ -204,13 +205,14 @@ export class PriceConverter {
     // chipAnchor). Otherwise linked prices get a slot plus a detached button
     // (see LinkedConversions), and unlinked prices insert after the price
     // block so a discounted/original pair stays together.
-    const before = chipAnchor(element, this.site);
+    const { before = null, floating = false } = chipAnchor(element, this.site) ?? {};
     const interactive = (before?.parentElement ?? element).closest(INTERACTIVE_SELECTOR);
     const anchor = before ?? interactive ?? element.closest(PRICE_BLOCK_SELECTOR) ?? element;
     if (!anchor.parentNode) return;
 
-    const compact =
-      this.settings.displayMode !== 'full' && Boolean(element.closest(COMPACT_CONTAINER_SELECTOR));
+    // A floating conversion covers part of the card, so it stays on one line.
+    const compact = floating ||
+      (this.settings.displayMode !== 'full' && Boolean(element.closest(COMPACT_CONTAINER_SELECTOR)));
     const label = joinConversions(conversions, ' | ');
     const button = this.document.createElement('button');
     button.type = 'button';
@@ -234,8 +236,10 @@ export class PriceConverter {
     if (interactive) {
       const summary = this.displayText(conversions, true);
       const fallback = summary === button.dataset.convertiliLabel ? null : summary;
-      this.linked.add(element, button, fallback, before);
+      const slot = this.linked.add(element, button, fallback, before);
+      slot.classList.toggle(FLOATING_CLASS, floating);
     } else if (before) {
+      button.classList.toggle(FLOATING_CLASS, floating);
       before.before(button);
     } else {
       anchor.after(button);

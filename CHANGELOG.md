@@ -33,6 +33,12 @@ All notable changes to Convertili are documented here. The project follows
 
 ### Fixed
 
+- **Akakce search results**: conversions pushed the price up over the brand
+  line ("Yetkili Satıcılı"), rating or title. The hidden copy of the lowest
+  price no longer takes up room, and a row with no line to spare shows its
+  conversions under the shop buttons without moving anything.
+- **Akakce home page**: cards with a shipping or unit price line lost that line
+  below the card. Their conversion now sits on the picture, above the title.
 - The welcome page no longer scrolls sideways.
 - The welcome page jumps instead of gliding between sections when reduced
   motion is on.

@@ -100,6 +100,25 @@ convertili-slot::after {
   content: none !important;
 }
 
+/* The page hides this price at the current width. */
+convertili-slot.convertili-slot--collapsed {
+  display: none !important;
+}
+
+/* No line to spare in the row: use the padding at the bottom of the offer. */
+convertili-slot.convertili-slot--tucked {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+}
+
+/* No line to spare in the card: sit on the picture, right above the title. */
+.convertili-conversion.convertili-floating,
+convertili-slot.convertili-floating {
+  position: absolute !important;
+  translate: 0 calc(-100% - var(--cv-space-050)) !important;
+}
+
 /* Fixed layer holding the copy buttons of linked prices */
 
 .convertili-layer {

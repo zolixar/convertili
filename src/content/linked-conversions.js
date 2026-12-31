@@ -1,8 +1,10 @@
-import { INTERACTIVE_SELECTOR, linkedPriceBlock } from './selectors.js';
+import { INTERACTIVE_SELECTOR, hangingOffers, linkedPriceBlock } from './selectors.js';
 import { UI_CLASS } from './ui.js';
 
 const COMPACT_CLASS = 'convertili-conversion--compact';
-// Start measuring slightly before a slot scrolls into view.
+const COLLAPSED_CLASS = 'convertili-slot--collapsed';
+const TUCKED_CLASS = 'convertili-slot--tucked';
+// Start measuring slightly before a price scrolls into view.
 const ON_SCREEN_MARGIN = '200px';
 
 /**
@@ -19,9 +21,12 @@ const ON_SCREEN_MARGIN = '200px';
  * button lives in a separate, fixed layer, aligned with that slot. This keeps
  * buttons out of links without inserting new items into merchant/card grids.
  *
- * Layout runs on every scroll frame, so it only measures slots that an
- * IntersectionObserver reports as near the viewport. Without that API (jsdom)
- * every slot is measured.
+ * Layout runs on every scroll frame, so it only measures the slots of prices
+ * that an IntersectionObserver reports as near the viewport. Without that API
+ * (jsdom) every slot is measured.
+ *
+ * A slot must not disturb the page: it collapses while the page hides its
+ * price, and leaves the flow in rows that have no line to spare.
  */
 export class LinkedConversions {
   /**
@@ -45,6 +50,7 @@ export class LinkedConversions {
     /** @type {Set<Element>} */
     this.onScreen = new Set();
     this.schedule = () => this.scheduleLayout();
+    this.reflow = () => this.resetSlots();
   }
 
   /**
@@ -80,8 +86,9 @@ export class LinkedConversions {
     button.style.setProperty('visibility', 'hidden', 'important');
     this.layer.appendChild(button);
     this.entries.set(button, { element, slot, fallback, visible: false });
+    this.syncCollapsed(this.entries.get(button));
     this.resizeObserver?.observe(slot);
-    this.intersectionObserver?.observe(slot);
+    this.intersectionObserver?.observe(element);
     this.scheduleLayout();
     return slot;
   }
@@ -93,7 +100,7 @@ export class LinkedConversions {
     this.document.body.appendChild(layer);
     this.layer = layer;
     this.window.addEventListener('scroll', this.schedule, true);
-    this.window.addEventListener('resize', this.schedule);
+    this.window.addEventListener('resize', this.reflow);
     this.document.addEventListener('load', this.schedule, true);
     if (this.window.ResizeObserver) {
       this.resizeObserver = new this.window.ResizeObserver(this.schedule);
@@ -105,6 +112,11 @@ export class LinkedConversions {
           for (const record of records) {
             if (record.isIntersecting) this.onScreen.add(record.target);
             else this.onScreen.delete(record.target);
+          }
+          // A price that the page shows or hides also reports here.
+          const changed = new Set(records.map((record) => record.target));
+          for (const entry of this.entries.values()) {
+            if (changed.has(entry.element)) this.syncCollapsed(entry);
           }
           this.scheduleLayout();
         },
@@ -121,15 +133,36 @@ export class LinkedConversions {
     });
   }
 
-  /** @param {HTMLElement} slot */
-  isNearViewport(slot) {
-    return !this.intersectionObserver || this.onScreen.has(slot);
+  /** @param {Element} element a price */
+  isNearViewport(element) {
+    return !this.intersectionObserver || this.onScreen.has(element);
+  }
+
+  /**
+   * Shops keep a second copy of a price for another screen size and hide it.
+   * Its slot must not take up room next to it.
+   *
+   * @param {LinkedEntry} entry
+   */
+  syncCollapsed({ element, slot }) {
+    slot.classList.toggle(COLLAPSED_CLASS, element.checkVisibility?.() === false);
+  }
+
+  /** A new window width can show other prices and rewrap the text above them. */
+  resetSlots() {
+    for (const entry of this.entries.values()) {
+      this.syncCollapsed(entry);
+      entry.slot.classList.remove(TUCKED_CLASS);
+    }
+    this.scheduleLayout();
   }
 
   layout() {
     // Measure everything before writing styles to avoid repeated layout work.
     /** @type {{ button: HTMLButtonElement, entry: LinkedEntry, rect: DOMRect|null, visible: boolean }[]} */
     const positions = [];
+    /** @type {Map<Element, boolean>} */
+    const crowded = new Map();
     let relayout = false;
     for (const [button, entry] of this.entries) {
       const { element, slot } = entry;
@@ -138,9 +171,13 @@ export class LinkedConversions {
         button.remove();
         continue;
       }
-      if (!this.isNearViewport(slot)) {
+      if (!this.isNearViewport(element)) {
         positions.push({ button, entry, rect: null, visible: false });
         continue;
+      }
+      const hanging = hangingOffers(slot, this.site);
+      if (hanging && !crowded.has(hanging.offers)) {
+        crowded.set(hanging.offers, this.reachesText(hanging));
       }
       const rect = slot.getBoundingClientRect();
       const sourceStyle = this.window.getComputedStyle(element);
@@ -198,7 +235,42 @@ export class LinkedConversions {
       button.style.setProperty('width', `${rect.width}px`, 'important');
       button.style.setProperty('height', `${rect.height}px`, 'important');
     }
+    for (const [offers, reached] of crowded) {
+      if (reached && this.makeRoom(offers)) relayout = true;
+    }
     if (relayout) this.scheduleLayout();
+  }
+
+  /**
+   * @param {{ offers: Element, above: Element[] }} hanging
+   * @returns {boolean} whether the offers run into the text above them
+   */
+  reachesText({ offers, above }) {
+    const { top } = offers.getBoundingClientRect();
+    return above.some((node) => {
+      const rect = node.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && rect.bottom > top &&
+        this.window.getComputedStyle(node).position === 'static';
+    });
+  }
+
+  /**
+   * Shorten labels that wrapped; if there are none, take the slots out of the
+   * flow. The whole row changes together, so its prices stay level.
+   *
+   * @param {Element} offers
+   * @returns {boolean} whether anything changed
+   */
+  makeRoom(offers) {
+    const row = Array.from(this.entries).filter(([, { slot }]) => offers.contains(slot));
+    const wrapped = row.filter(([, { slot, fallback }]) => fallback && this.lineCount(slot) > 1);
+    if (wrapped.length > 0) {
+      for (const [button, entry] of wrapped) this.useFallback(button, entry);
+      return true;
+    }
+    const inFlow = row.filter(([, { slot }]) => !slot.classList.contains(TUCKED_CLASS));
+    for (const [, { slot }] of inFlow) slot.classList.add(TUCKED_CLASS);
+    return inFlow.length > 0;
   }
 
   /** @param {Element} slot */
@@ -233,8 +305,8 @@ export class LinkedConversions {
     const entry = this.entries.get(button);
     if (!entry) return;
     this.resizeObserver?.unobserve(entry.slot);
-    this.intersectionObserver?.unobserve(entry.slot);
-    this.onScreen.delete(entry.slot);
+    this.intersectionObserver?.unobserve(entry.element);
+    this.onScreen.delete(entry.element);
     entry.slot.remove();
     this.entries.delete(button);
     if (this.entries.size === 0) this.destroy();
@@ -253,7 +325,7 @@ export class LinkedConversions {
     this.intersectionObserver = null;
     this.onScreen.clear();
     this.window.removeEventListener('scroll', this.schedule, true);
-    this.window.removeEventListener('resize', this.schedule);
+    this.window.removeEventListener('resize', this.reflow);
     this.document.removeEventListener('load', this.schedule, true);
   }
 }

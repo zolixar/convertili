@@ -179,22 +179,59 @@ export function linkedPriceBlock(element, site) {
   return element.closest(PRICE_BLOCK_SELECTOR) ?? element;
 }
 
-// Where a site's fixed-height price box can't take a conversion, the
-// conversion goes right before this ancestor instead. Hepsiburada's listing
-// price box is a 40px, overflow-hidden add-to-cart control: anything added
-// inside it squeezes the final price out of view.
+/**
+ * Where a site's fixed-height price box can't take a conversion, the
+ * conversion goes right before another element instead. A `floating` one sits
+ * on top of what comes before that element and takes no room of its own.
+ *
+ * @typedef {{ before: Element, floating: boolean }} ChipAnchor
+ * @type {Readonly<Record<string, (price: Element) => ChipAnchor|null>>}
+ */
 const CHIP_ANCHORS = Object.freeze({
-  hepsiburada: '[data-test-id^="add-to-cart-button"]',
+  // The listing price box is a 40px, overflow-hidden add-to-cart control:
+  // anything added inside it squeezes the final price out of view.
+  hepsiburada: (price) => {
+    const box = price.closest('[data-test-id^="add-to-cart-button"]');
+    return box && { before: box, floating: false };
+  },
+  // Home page cards have a fixed height. A card with a line under its price
+  // (shipping or a unit price) is full, and one more line pushes that text
+  // past the clipped edge. The picture above the title is the only spare room.
+  akakce: (price) => {
+    const below = price.nextElementSibling;
+    if (below?.localName !== 'b') return null;
+    const title = price.parentElement.querySelector(':scope > b');
+    return title === below ? null : { before: title, floating: true };
+  },
 });
 
 /**
  * @param {Element} element a matched price element
  * @param {string} site
- * @returns {Element|null} the element the conversion must precede, if any
+ * @returns {ChipAnchor|null} the element the conversion must precede, if any
  */
 export function chipAnchor(element, site) {
-  const selector = CHIP_ANCHORS[site];
-  return selector ? element.closest(selector) : null;
+  return CHIP_ANCHORS[site]?.(element) ?? null;
+}
+
+// Akakce's search rows have a fixed height and their offers hang from the
+// bottom edge, so whatever a conversion adds lifts every offer toward the
+// title, rating and brand line above.
+const HANGING_OFFERS = Object.freeze({
+  akakce: { offers: '.p_w_v9', row: 'li', above: '.w_v8 > *' },
+});
+
+/**
+ * @param {Element} slot a linked conversion's sizing slot
+ * @param {string} site
+ * @returns {{ offers: Element, above: Element[] }|null} the offers the slot
+ *   lifts and the elements they must stay clear of
+ */
+export function hangingOffers(slot, site) {
+  const layout = HANGING_OFFERS[site];
+  const offers = layout && slot.closest(layout.offers);
+  const row = offers?.closest(layout.row);
+  return row ? { offers, above: Array.from(row.querySelectorAll(layout.above)) } : null;
 }
 
 const CROSSED_OUT_SELECTOR = 'del, s, strike';

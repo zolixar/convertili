@@ -424,6 +424,19 @@ convertili-slot::before,
 convertili-slot::after {
   content: none !important;
 }
+convertili-slot.convertili-slot--collapsed {
+  display: none !important;
+}
+convertili-slot.convertili-slot--tucked {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+}
+.convertili-conversion.convertili-floating,
+convertili-slot.convertili-floating {
+  position: absolute !important;
+  translate: 0 calc(-100% - var(--cv-space-050)) !important;
+}
 .convertili-layer {
   all: initial !important;
   position: fixed !important;

@@ -25,6 +25,113 @@ const HEPSIBURADA_DETAIL_CSS = `
   .PO95DoKzLwH3oI6s8acH { display: flex; flex-direction: column; width: 600px; }
   [data-test-id="default-price"] { display: flex; align-items: center; gap: 8px; }
 `;
+const AKAKCE_CSS = `
+  * { margin: 0; padding: 0; }
+  body { font: 14px/20px Arial, sans-serif; }
+  ul { list-style: none; }
+  em, i { font-style: normal; }
+  .pt_v8 { display: block; font-weight: 700; line-height: 21px; }
+  .pt_v8 i { font-size: 14px; }
+`;
+const AKAKCE_SEARCH_CSS = `${AKAKCE_CSS}
+  #APL { width: calc(100vw - 246px); }
+  /* The trap: a fixed-height row whose offers hang from the bottom edge. */
+  li { position: relative; height: 234px; margin-bottom: 10px; }
+  .pw_v8 { display: block; position: relative; min-height: 110px; padding: 20px 225px 104px 252px; line-height: normal; }
+  figure { float: left; width: 212px; height: 175px; margin-left: -232px; }
+  h3 { max-height: 35px; margin-bottom: 5px; overflow: hidden; font-size: 14px; font-weight: 400; line-height: 125.69%; }
+  .sc_v9 { display: block; width: 55px; height: 11px; }
+  .bro_inline_v9 { display: flex; align-items: center; margin: 25px 0 30px; font-size: 12px; }
+  .ys_v9 { display: flex; align-items: center; height: 20px; }
+  .bt_v8 { position: absolute; right: 25px; bottom: 20px; width: 150px; height: 34px; }
+  .db_v9 { display: none; }
+  /* The second trap: a copy of the lowest price for narrow windows. */
+  .w_v8 > .pb_v8 .pt_v9 { display: none; }
+  .p_w_v9 { position: absolute; right: 201px; bottom: 0; left: 250px; padding-left: 5px; }
+  .p_w_v9 a { display: inline-block; position: relative; box-sizing: border-box; width: 45%; padding-bottom: 20px; }
+  .p_w_v9 a:first-child { width: 55%; }
+  .cam_w { display: inline-block; margin-bottom: 3px; padding: 2px 5px; vertical-align: top; font-size: 12px; }
+  .pb_v8 > b { display: block; height: 12px; margin: 1px 0; font-size: 10.2px; line-height: 14px; }
+  .p_w_v9 .pt_v8 { margin-bottom: 3px; font-size: 20px; }
+  .p_w_v9 em { display: block; margin: -1px 0 10px; font-size: 12px; line-height: 17px; }
+  .l { display: block; width: 85%; height: 36px; margin: 7px 0 0 -5px; }
+  .l i { display: inline-block; position: relative; width: 100%; height: 36px; overflow: hidden; }
+  @media (max-width: 767px) {
+    #APL { width: calc(100vw - 20px); }
+    li { height: auto; }
+    .pw_v8 { padding: 16px 15px 16px 158px; }
+    figure { width: 130px; height: 130px; margin-left: -143px; }
+    .pt_v9 span { float: right; font-size: 10.2px; }
+    .p_w_v9 { display: none; }
+    .w_v8 > .pb_v8 .pt_v9 { display: block; height: 23px; font-size: 20px; line-height: 23px; }
+  }
+`;
+const AKAKCE_HOME_CSS = `${AKAKCE_CSS}
+  /* The trap: fixed-height cards in a carousel that clips what sticks out. */
+  ul { overflow: hidden; height: 310px; margin-bottom: 20px; white-space: nowrap; }
+  li { display: inline-block; position: relative; box-sizing: border-box; width: 210px; height: 310px;
+    padding: 20px 15px 15px; vertical-align: middle; white-space: normal; }
+  img { display: block; width: 180px; height: 165px; margin-bottom: 10px; }
+  li b { display: block; height: 35px; margin-bottom: 8px; overflow: hidden; font-size: 14px; font-weight: 400; line-height: 125.69%; }
+  .hpl_badge { position: absolute; top: 8px; left: 0; }
+  .ps_v9 { display: block; height: 14px; margin-bottom: 2px; font-size: 11px; line-height: 12px; }
+  .pt_v8 { font-size: 18px; }
+  .pt_v8 span { float: right; font-size: 10px; }
+  .pt_v8 + b { height: 14px; margin: 4px 0 0; font-size: 12px; }
+  .bn_hpl li b { margin-bottom: 10px; }
+  .bn_hpl .vdn_v9 { display: block; height: 14px; margin-bottom: 7px; font-size: 12px; }
+  .bn_hpl .pt_v8 + b { margin: 4px 0 0; }
+  .alert_v9, .fav_v9 { position: absolute; top: 5px; right: 5px; width: 40px; overflow: hidden; }
+`;
+
+/**
+ * Where each line of visible page text sits, by card or row. Conversions are
+ * listed apart, so the page's own text can be compared with and without them.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+function textLayout(page) {
+  return page.evaluate(() => Array.from(document.querySelectorAll('li'), (item) => {
+    const origin = item.getBoundingClientRect();
+    const box = (rect) => ({
+      x: Math.round(rect.left - origin.left), y: Math.round(rect.top - origin.top),
+      right: Math.round(rect.right - origin.left), bottom: Math.round(rect.bottom - origin.top),
+    });
+    const lines = [];
+    const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (!node.data.trim() || node.parentElement.closest('.convertili-ui')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      // Titles clip a third line.
+      const clip = node.parentElement.closest('h3, b')?.getBoundingClientRect();
+      for (const rect of range.getClientRects()) {
+        if (rect.width > 1 && !(clip && rect.top >= clip.bottom - 1)) lines.push({ text: node.data.trim(), ...box(rect) });
+      }
+    }
+    const chips = Array.from(item.querySelectorAll('convertili-slot, .convertili-conversion'),
+      (chip) => ({ text: chip.textContent, ...box(chip.getBoundingClientRect()) }))
+      .filter((chip) => chip.right > chip.x);
+    return { height: Math.round(origin.height), lines, chips };
+  }));
+}
+
+/** Pairs of texts in one card or row that cover each other. */
+function overlaps({ lines, chips }) {
+  const all = [...lines, ...chips];
+  return all.flatMap((a, index) => all.slice(index + 1)
+    .filter((b) => Math.min(a.right, b.right) - Math.max(a.x, b.x) > 1 &&
+      Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y) > 3)
+    .map((b) => `${a.text} / ${b.text}`));
+}
+
+/** Stop the extension on the page and measure what the shop drew itself. */
+async function layoutWithoutConversions(page) {
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('convertili:takeover')));
+  await expect(page.locator('.convertili-ui')).toHaveCount(0);
+  return textLayout(page);
+}
 
 test('the welcome page opens on install with a working example', async ({ context, serviceWorker }) => {
   void serviceWorker;
@@ -117,6 +224,69 @@ test('Hepsiburada product page: the conversion hugs its text in a stretching col
   await expect(chip).not.toHaveClass(/convertili-ui--dark/);
   await expect(chip).toHaveCSS('color', 'rgb(29, 29, 31)');
   await expect(chip).toHaveCSS('background-color', 'rgb(238, 238, 240)');
+});
+
+test('Akakce search rows: offers never run into the brand line, rating or title', async ({ context, serveShop }) => {
+  await serveShop('https://www.akakce.com/arama/**', shopPage('akakce-search', { css: AKAKCE_SEARCH_CSS }));
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await page.goto('https://www.akakce.com/arama/?q=airfryer');
+
+  const chips = page.locator('.convertili-layer .convertili-conversion');
+  const shown = chips.filter({ visible: true });
+  await expect(shown).toHaveText(['(≈ 624.97 EUR +2)', '(≈ 640.59 EUR +2)', '(≈ 237.47 EUR +2)', '(≈ 238.09 EUR +2)']);
+  // The copy of the lowest price is hidden here, and so is its slot.
+  await expect(page.locator('.w_v8 convertili-slot').filter({ visible: true })).toHaveCount(0);
+  // Only the second row, with its two-line title, is out of room.
+  await expect(page.locator('li:nth-child(1) .convertili-slot--tucked')).toHaveCount(0);
+  await expect(page.locator('li:nth-child(2) .convertili-slot--tucked')).toHaveCount(2);
+  const [brandRow, fullRow] = await textLayout(page);
+
+  // With a one-line title there is room again; the chips return to the price.
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await expect(page.locator('.convertili-slot--tucked')).toHaveCount(0);
+  await expect(shown).toHaveCount(4);
+  const wide = await textLayout(page);
+
+  // Narrow windows show the copy instead of the offers.
+  await page.setViewportSize({ width: 600, height: 900 });
+  await expect(shown).toHaveText(['(≈ 624.97 EUR +2)', '(≈ 237.47 EUR +2)']);
+  const narrow = await textLayout(page);
+
+  for (const row of [brandRow, fullRow, ...wide, ...narrow]) expect(overlaps(row)).toEqual([]);
+  for (const row of [brandRow, fullRow, ...wide]) {
+    expect(row.height).toBe(234);
+    // The offers' prices stay level, and chips stay inside the row.
+    const prices = row.lines.filter((line) => /^[\d.]+$/.test(line.text));
+    expect(new Set(prices.map((line) => line.bottom)).size).toBe(1);
+    for (const chip of row.chips) expect(chip.bottom).toBeLessThanOrEqual(row.height);
+  }
+
+  await page.setViewportSize({ width: 1000, height: 900 });
+  const [brandRowBefore, fullRowBefore] = await layoutWithoutConversions(page);
+  const lineOf = (row, text) => row.lines.find((line) => line.text === text);
+  expect(lineOf(brandRow, 'Yetkili Satıcılı')).toEqual(lineOf(brandRowBefore, 'Yetkili Satıcılı'));
+  expect(fullRow.lines).toEqual(fullRowBefore.lines);
+});
+
+test('Akakce home cards keep every line of text in place', async ({ context, serveShop }) => {
+  await serveShop('https://www.akakce.com/', shopPage('akakce-home', { css: AKAKCE_HOME_CSS }));
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1700, height: 900 });
+  await page.goto('https://www.akakce.com/');
+
+  // Three cards have a line under the price; one of them is not a link.
+  await expect(page.locator('.convertili-floating')).toHaveCount(3);
+  await expect(page.locator('.convertili-conversion').filter({ visible: true })).toHaveCount(8);
+  const cards = await textLayout(page);
+  for (const card of cards) {
+    expect(overlaps(card)).toEqual([]);
+    expect(card.chips).toHaveLength(1);
+    expect(card.chips[0].bottom).toBeLessThanOrEqual(card.height);
+  }
+
+  const before = await layoutWithoutConversions(page);
+  expect(cards.map(({ height, lines }) => ({ height, lines }))).toEqual(before.map(({ height, lines }) => ({ height, lines })));
 });
 
 test('conversions on a dark page use the dark theme', async ({ context, serveShop }) => {

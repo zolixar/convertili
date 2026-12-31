@@ -310,18 +310,63 @@ test('Akakce home lists ignore the offer counter, unit prices and savings badges
   converter.enable();
 
   const items = [...document.querySelectorAll('li[data-pr]')];
-  assert.equal(converter.conversionCount, items.length);
+  assert.equal(converter.conversionCount, document.querySelectorAll('li').length);
   const expected = {
     232516433: 36000, 431828371: 767.04, 299214625: 26600, 4103874: 1536.54,
     1121694207: 3683.82, 1000186179: 89999, 547420663: 1963,
   };
   for (const item of items) {
-    const slot = item.querySelector('.pt_v8 + convertili-slot');
+    const slot = item.querySelector('convertili-slot');
     const eur = (expected[item.dataset.pr] / RATES.EUR).toLocaleString('en-US', {
       minimumFractionDigits: 2, maximumFractionDigits: 2,
     });
     assert.equal(slot?.textContent, `(≈ ${eur} EUR +2)`, item.dataset.pr);
   }
+});
+
+test('Akakce home cards with a line under the price float the conversion above the title', () => {
+  const { document, converter } = setup(fixture('akakce-home'), {
+    site: 'akakce', settings: { ...SETTINGS, displayMode: 'full' },
+  });
+  const full = [...document.querySelectorAll('.pt_v8 + b')];
+  assert.equal(full.length, 3);
+  converter.enable();
+
+  // The line keeps its place (and its styling) right after the price.
+  assert.deepEqual([...document.querySelectorAll('.pt_v8 + b')], full);
+  const floating = [...document.querySelectorAll('.convertili-floating')];
+  assert.equal(floating.length, full.length);
+  floating.forEach((chip, index) => {
+    const title = chip.nextElementSibling;
+    assert.equal(title.localName, 'b');
+    assert.equal(title.closest('li'), full[index].closest('li'));
+    assert.notEqual(title, full[index]);
+    // One line at most, whatever the display mode.
+    assert.match(chip.textContent, /^\(≈ [\d.,]+ EUR \+2\)$/);
+  });
+  // Coupon cards are not links, so theirs is the button itself.
+  assert.deepEqual(floating.map((chip) => chip.localName), ['convertili-slot', 'convertili-slot', 'button']);
+  // Cards with room keep the conversion under the price.
+  const roomy = document.querySelectorAll('.pt_v8 + convertili-slot:not(.convertili-floating)');
+  assert.equal(roomy.length, document.querySelectorAll('li').length - full.length);
+});
+
+test('a price the page hides takes no room until the page shows it', () => {
+  const { dom, document, converter } = setup(fixture('akakce-search'), { site: 'akakce' });
+  let wide = true;
+  dom.window.Element.prototype.checkVisibility = function () {
+    return !(wide && this.matches('.w_v8 > .pb_v8 .pt_v9'));
+  };
+  converter.enable();
+
+  const collapsed = () => [...document.querySelectorAll('.convertili-slot--collapsed')]
+    .map((slot) => slot.previousElementSibling.className);
+  assert.equal(document.querySelectorAll('convertili-slot').length, 6);
+  assert.deepEqual(collapsed(), ['pt_v9', 'pt_v9 vdcamp']);
+
+  wide = false;
+  dom.window.dispatchEvent(new dom.window.Event('resize'));
+  assert.deepEqual(collapsed(), []);
 });
 
 test('linked conversions update, copy without navigation, and clean up on disable', async (t) => {
@@ -691,10 +736,11 @@ test('linked layout measures only slots near the viewport', () => {
   converter.enable();
   flush();
   const [first, second] = document.querySelectorAll('convertili-slot');
-  assert.equal(observed.size, 2);
+  const [firstPrice, secondPrice] = document.querySelectorAll('.pt_v8');
+  assert.deepEqual([...observed], [firstPrice, secondPrice]);
   assert.deepEqual(measured, [], 'nothing is measured before the observer reports');
 
-  notify(first, true);
+  notify(firstPrice, true);
   flush();
   assert.deepEqual(measured, [first.textContent]);
   const buttons = [...document.querySelectorAll('.convertili-conversion')];
@@ -702,8 +748,8 @@ test('linked layout measures only slots near the viewport', () => {
   assert.equal(buttons[1].style.getPropertyValue('visibility'), 'hidden');
 
   measured.length = 0;
-  notify(first, false);
-  notify(second, true);
+  notify(firstPrice, false);
+  notify(secondPrice, true);
   flush();
   assert.deepEqual(measured, [second.textContent]);
   assert.equal(buttons[0].style.getPropertyValue('visibility'), 'hidden');
