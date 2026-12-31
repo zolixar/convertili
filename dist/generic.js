@@ -1179,6 +1179,63 @@
     }
   }
 
+  // src/content/hidden-prices.js
+  var COLLAPSED_CLASS = "convertili-collapsed";
+  var ON_SCREEN_MARGIN = "200px";
+  function isHidden(price) {
+    const { defaultView } = price.ownerDocument;
+    let box = price;
+    while (box.parentElement && defaultView.getComputedStyle(box).display === "contents") box = box.parentElement;
+    return box.checkVisibility?.() === false;
+  }
+  function syncCollapsed(price, conversion) {
+    conversion.classList.toggle(COLLAPSED_CLASS, isHidden(price));
+  }
+  var HiddenPrices = class {
+    /** @param {Document} document */
+    constructor(document2) {
+      this.window = /** @type {Window & typeof globalThis} */
+      document2.defaultView;
+      this.conversions = /* @__PURE__ */ new Map();
+      this.observer = null;
+      this.sync = () => {
+        for (const [price, conversion] of this.conversions) syncCollapsed(price, conversion);
+      };
+    }
+    /**
+     * @param {Element} price
+     * @param {Element} conversion
+     */
+    add(price, conversion) {
+      if (this.conversions.size === 0) this.start();
+      this.conversions.set(price, conversion);
+      syncCollapsed(price, conversion);
+      this.observer?.observe(price);
+    }
+    /** @param {Element} price */
+    remove(price) {
+      if (!this.conversions.delete(price)) return;
+      this.observer?.unobserve(price);
+      if (this.conversions.size === 0) this.stop();
+    }
+    start() {
+      this.window.addEventListener("resize", this.sync);
+      if (!this.window.IntersectionObserver) return;
+      this.observer = new this.window.IntersectionObserver((records) => {
+        for (const { target } of records) {
+          const conversion = this.conversions.get(target);
+          if (conversion) syncCollapsed(target, conversion);
+        }
+      }, { rootMargin: ON_SCREEN_MARGIN });
+    }
+    stop() {
+      this.conversions.clear();
+      this.observer?.disconnect();
+      this.observer = null;
+      this.window.removeEventListener("resize", this.sync);
+    }
+  };
+
   // src/content/ui.js
   var UI_CLASS = "convertili-ui";
   var UI_SELECTOR = `.${UI_CLASS}`;
@@ -1360,13 +1417,14 @@
       const box = price.closest('[data-test-id^="add-to-cart-button"]');
       return box && { before: box, floating: false };
     },
-    // Home page cards have a fixed height. A card with a line under its price
-    // (shipping or a unit price) is full, and one more line pushes that text
-    // past the clipped edge. The picture above the title is the only spare room.
+    // Cards on the home page and in lists have a fixed height. A card with a line
+    // under its price (shipping or a unit price) is full, and one more line
+    // pushes that text past the edge. The picture above the title is the only
+    // spare room. The title is a <b> on the home page and an <h3> in lists.
     akakce: (price) => {
       const below = price.nextElementSibling;
       if (below?.localName !== "b") return null;
-      const title = price.parentElement.querySelector(":scope > b");
+      const title = price.parentElement.querySelector(":scope > b, :scope > h3");
       return title === below ? null : { before: title, floating: true };
     }
   });
@@ -1411,9 +1469,7 @@
 
   // src/content/linked-conversions.js
   var COMPACT_CLASS = "convertili-conversion--compact";
-  var COLLAPSED_CLASS = "convertili-slot--collapsed";
   var TUCKED_CLASS = "convertili-slot--tucked";
-  var ON_SCREEN_MARGIN = "200px";
   var LinkedConversions = class {
     /**
      * @param {Document} document
@@ -1464,7 +1520,7 @@
       button.style.setProperty("visibility", "hidden", "important");
       this.layer.appendChild(button);
       this.entries.set(button, { element, slot, fallback, visible: false });
-      this.syncCollapsed(this.entries.get(button));
+      syncCollapsed(element, slot);
       this.resizeObserver?.observe(slot);
       this.intersectionObserver?.observe(element);
       this.scheduleLayout();
@@ -1492,7 +1548,7 @@
             }
             const changed = new Set(records.map((record) => record.target));
             for (const entry of this.entries.values()) {
-              if (changed.has(entry.element)) this.syncCollapsed(entry);
+              if (changed.has(entry.element)) syncCollapsed(entry.element, entry.slot);
             }
             this.scheduleLayout();
           },
@@ -1511,19 +1567,10 @@
     isNearViewport(element) {
       return !this.intersectionObserver || this.onScreen.has(element);
     }
-    /**
-     * Shops keep a second copy of a price for another screen size and hide it.
-     * Its slot must not take up room next to it.
-     *
-     * @param {LinkedEntry} entry
-     */
-    syncCollapsed({ element, slot }) {
-      slot.classList.toggle(COLLAPSED_CLASS, element.checkVisibility?.() === false);
-    }
     /** A new window width can show other prices and rewrap the text above them. */
     resetSlots() {
       for (const entry of this.entries.values()) {
-        this.syncCollapsed(entry);
+        syncCollapsed(entry.element, entry.slot);
         entry.slot.classList.remove(TUCKED_CLASS);
       }
       this.scheduleLayout();
@@ -1570,7 +1617,8 @@
           const x = Math.max(0, Math.min(this.window.innerWidth - 1, rect.left + rect.width / 2));
           const y = Math.max(0, Math.min(this.window.innerHeight - 1, rect.top + rect.height / 2));
           const target = this.document.elementsFromPoint(x, y).find((node) => !this.layer.contains(node));
-          visible = Boolean(target && slot.closest(INTERACTIVE_SELECTOR)?.contains(target));
+          const link = slot.closest(INTERACTIVE_SELECTOR);
+          visible = Boolean(target && link && (link.contains(target) || target.contains(link)));
         }
         positions.push({ button, entry, rect, visible });
       }
@@ -1790,6 +1838,7 @@
       this.states = /* @__PURE__ */ new Map();
       this.spans = /* @__PURE__ */ new Set();
       this.linked = new LinkedConversions(this.document, this.site);
+      this.hidden = new HiddenPrices(this.document);
       this.liveRegion = null;
       this.liveTimer = null;
       this.copyTimers = /* @__PURE__ */ new WeakMap();
@@ -1851,6 +1900,7 @@
         if (this.hasMatchedDescendant(element)) continue;
         this.processElement(element);
       }
+      this.hidden.sync();
       this.linked.scheduleLayout();
       return this.spans.size;
     }
@@ -1940,6 +1990,7 @@
       } else {
         anchor.after(button);
       }
+      if (!interactive) this.hidden.add(element, button);
       this.states.set(element, { text, span: button });
       this.spans.add(button);
     }
@@ -2030,12 +2081,14 @@
       const state = this.states.get(element);
       if (!state) return;
       this.linked.remove(state.span);
+      this.hidden.remove(element);
       state.span.remove();
       this.spans.delete(state.span);
       this.states.delete(element);
     }
     removeAll() {
       this.linked.destroy();
+      this.hidden.stop();
       for (const span of this.spans) span.remove();
       this.spans.clear();
       this.states.clear();

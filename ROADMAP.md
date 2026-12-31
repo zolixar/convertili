@@ -6,7 +6,7 @@ Ideas that are not planned yet.
 
 - **Amazon.com.tr**: not supported yet. It needs real page markup, selectors and a live layout check. The full price usually sits in a hidden `.a-offscreen` element.
 - **Sahibinden**: check the live listing, search and favourites pages.
-- **Akakce**: on some search pages, a second conversion shows under the title without its price. Also check the favourites page, which needs a login.
+- **Akakce**: check the favourites page, which needs a login.
 - **N11 "other sellers"**: not converted, because a conversion would break those fixed-height cards.
 - **Other shops**: try the text scan on more sites to find wrong matches, such as free-shipping limits.
 

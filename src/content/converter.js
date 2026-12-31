@@ -8,6 +8,7 @@ import {
 import { createTranslator } from '../shared/i18n.js';
 import { buildConversions, formatAge, formatFee, joinConversions } from '../shared/rates.js';
 import { copyToClipboard } from './clipboard.js';
+import { HiddenPrices } from './hidden-prices.js';
 import { LinkedConversions } from './linked-conversions.js';
 import {
   COMPACT_CONTAINER_SELECTOR,
@@ -60,6 +61,7 @@ export class PriceConverter {
     this.states = new Map();
     this.spans = new Set();
     this.linked = new LinkedConversions(this.document, this.site);
+    this.hidden = new HiddenPrices(this.document);
     this.liveRegion = null;
     this.liveTimer = null;
     this.copyTimers = new WeakMap();
@@ -141,6 +143,7 @@ export class PriceConverter {
       this.processElement(element);
     }
 
+    this.hidden.sync();
     this.linked.scheduleLayout();
     return this.spans.size;
   }
@@ -244,6 +247,7 @@ export class PriceConverter {
     } else {
       anchor.after(button);
     }
+    if (!interactive) this.hidden.add(element, button);
     this.states.set(element, { text, span: button });
     this.spans.add(button);
   }
@@ -345,6 +349,7 @@ export class PriceConverter {
     const state = this.states.get(element);
     if (!state) return;
     this.linked.remove(state.span);
+    this.hidden.remove(element);
     state.span.remove();
     this.spans.delete(state.span);
     this.states.delete(element);
@@ -352,6 +357,7 @@ export class PriceConverter {
 
   removeAll() {
     this.linked.destroy();
+    this.hidden.stop();
     for (const span of this.spans) span.remove();
     this.spans.clear();
     this.states.clear();

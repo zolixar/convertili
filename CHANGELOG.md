@@ -26,6 +26,13 @@ Notable changes to Convertili. Versions follow
 - Accent colours match the new palette. Your choice is kept.
 - Conversions on shop pages have new colours, with the same size and position.
 
+### Fixed
+
+- **Akakce search**: a second conversion could show under the title with no
+  price beside it. A conversion now hides whenever its price is hidden.
+- **Akakce lists**: cards with a unit price keep that line inside the card. Their
+  conversion sits on the picture, as on the home page.
+
 ## [2.3.0] — 2026-12-31
 
 ### Added

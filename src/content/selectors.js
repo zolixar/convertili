@@ -194,13 +194,14 @@ const CHIP_ANCHORS = Object.freeze({
     const box = price.closest('[data-test-id^="add-to-cart-button"]');
     return box && { before: box, floating: false };
   },
-  // Home page cards have a fixed height. A card with a line under its price
-  // (shipping or a unit price) is full, and one more line pushes that text
-  // past the clipped edge. The picture above the title is the only spare room.
+  // Cards on the home page and in lists have a fixed height. A card with a line
+  // under its price (shipping or a unit price) is full, and one more line
+  // pushes that text past the edge. The picture above the title is the only
+  // spare room. The title is a <b> on the home page and an <h3> in lists.
   akakce: (price) => {
     const below = price.nextElementSibling;
     if (below?.localName !== 'b') return null;
-    const title = price.parentElement.querySelector(':scope > b');
+    const title = price.parentElement.querySelector(':scope > b, :scope > h3');
     return title === below ? null : { before: title, floating: true };
   },
 });

@@ -1,11 +1,9 @@
+import { ON_SCREEN_MARGIN, syncCollapsed } from './hidden-prices.js';
 import { INTERACTIVE_SELECTOR, hangingOffers, linkedPriceBlock } from './selectors.js';
 import { UI_CLASS } from './ui.js';
 
 const COMPACT_CLASS = 'convertili-conversion--compact';
-const COLLAPSED_CLASS = 'convertili-slot--collapsed';
 const TUCKED_CLASS = 'convertili-slot--tucked';
-// Start measuring slightly before a price scrolls into view.
-const ON_SCREEN_MARGIN = '200px';
 
 /**
  * @typedef {{
@@ -86,7 +84,7 @@ export class LinkedConversions {
     button.style.setProperty('visibility', 'hidden', 'important');
     this.layer.appendChild(button);
     this.entries.set(button, { element, slot, fallback, visible: false });
-    this.syncCollapsed(this.entries.get(button));
+    syncCollapsed(element, slot);
     this.resizeObserver?.observe(slot);
     this.intersectionObserver?.observe(element);
     this.scheduleLayout();
@@ -116,7 +114,7 @@ export class LinkedConversions {
           // A price that the page shows or hides also reports here.
           const changed = new Set(records.map((record) => record.target));
           for (const entry of this.entries.values()) {
-            if (changed.has(entry.element)) this.syncCollapsed(entry);
+            if (changed.has(entry.element)) syncCollapsed(entry.element, entry.slot);
           }
           this.scheduleLayout();
         },
@@ -138,20 +136,10 @@ export class LinkedConversions {
     return !this.intersectionObserver || this.onScreen.has(element);
   }
 
-  /**
-   * Shops keep a second copy of a price for another screen size and hide it.
-   * Its slot must not take up room next to it.
-   *
-   * @param {LinkedEntry} entry
-   */
-  syncCollapsed({ element, slot }) {
-    slot.classList.toggle(COLLAPSED_CLASS, element.checkVisibility?.() === false);
-  }
-
   /** A new window width can show other prices and rewrap the text above them. */
   resetSlots() {
     for (const entry of this.entries.values()) {
-      this.syncCollapsed(entry);
+      syncCollapsed(entry.element, entry.slot);
       entry.slot.classList.remove(TUCKED_CLASS);
     }
     this.scheduleLayout();
@@ -217,7 +205,10 @@ export class LinkedConversions {
         const y = Math.max(0, Math.min(this.window.innerHeight - 1, rect.top + rect.height / 2));
         const target = this.document.elementsFromPoint(x, y)
           .find((node) => !this.layer.contains(node));
-        visible = Boolean(target && slot.closest(INTERACTIVE_SELECTOR)?.contains(target));
+        const link = slot.closest(INTERACTIVE_SELECTOR);
+        // Between two blocks of an inline link the card itself is hit, which
+        // covers nothing.
+        visible = Boolean(target && link && (link.contains(target) || target.contains(link)));
       }
       positions.push({ button, entry, rect, visible });
     }

@@ -1015,7 +1015,8 @@ convertili-slot::before,
 convertili-slot::after {
   content: none !important;
 }
-convertili-slot.convertili-slot--collapsed {
+.convertili-conversion.convertili-collapsed,
+convertili-slot.convertili-collapsed {
   display: none !important;
 }
 convertili-slot.convertili-slot--tucked {

@@ -351,6 +351,15 @@ test('Akakce home cards with a line under the price float the conversion above t
   assert.equal(roomy.length, document.querySelectorAll('li').length - full.length);
 });
 
+test('Akakce list cards with a unit price show the conversion on the picture', () => {
+  const { document, converter } = setup(fixture('akakce-list'), { site: 'akakce' });
+  converter.enable();
+  const [roomy, full] = document.querySelectorAll('li');
+  assert.equal(roomy.querySelector('.convertili-floating'), null);
+  assert.equal(full.querySelector('convertili-slot.convertili-floating').nextElementSibling.localName, 'h3');
+  assert.equal(document.querySelectorAll('convertili-slot').length, 2);
+});
+
 test('a price the page hides takes no room until the page shows it', () => {
   const { dom, document, converter } = setup(fixture('akakce-search'), { site: 'akakce' });
   let wide = true;
@@ -359,7 +368,7 @@ test('a price the page hides takes no room until the page shows it', () => {
   };
   converter.enable();
 
-  const collapsed = () => [...document.querySelectorAll('.convertili-slot--collapsed')]
+  const collapsed = () => [...document.querySelectorAll('.convertili-collapsed')]
     .map((slot) => slot.previousElementSibling.className);
   assert.equal(document.querySelectorAll('convertili-slot').length, 6);
   assert.deepEqual(collapsed(), ['pt_v9', 'pt_v9 vdcamp']);
@@ -367,6 +376,33 @@ test('a price the page hides takes no room until the page shows it', () => {
   wide = false;
   dom.window.dispatchEvent(new dom.window.Event('resize'));
   assert.deepEqual(collapsed(), []);
+});
+
+test('a conversion next to a hidden price hides with it, linked or not', () => {
+  const { dom, document, converter } = setup(
+    '<div id="a" class="pt_v8">1.234 TL</div><div id="b" class="pt_v8">2.345 TL</div>'
+    + '<div id="c" class="pt_v8" style="display: contents">3.456 TL</div>', { site: 'akakce' },
+  );
+  let hidden = '#a, #c';
+  dom.window.Element.prototype.checkVisibility = function () { return !this.matches(hidden); };
+  const collapsed = () => [...document.querySelectorAll('button.convertili-collapsed')]
+    .map((button) => button.previousElementSibling.id);
+
+  converter.enable();
+  assert.equal(document.querySelectorAll('.convertili-conversion').length, 3);
+  // The third has no box of its own, but its text shows.
+  assert.deepEqual(collapsed(), ['a']);
+
+  hidden = '#b';
+  dom.window.dispatchEvent(new dom.window.Event('resize'));
+  assert.deepEqual(collapsed(), ['b']);
+  hidden = '#a, #b';
+  converter.scan();
+  assert.deepEqual(collapsed(), ['a', 'b']);
+
+  converter.disable();
+  assert.equal(converter.hidden.conversions.size, 0);
+  assert.equal(document.querySelectorAll('.convertili-conversion').length, 0);
 });
 
 test('linked conversions update, copy without navigation, and clean up on disable', async (t) => {

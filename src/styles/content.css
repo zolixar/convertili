@@ -104,8 +104,9 @@ convertili-slot::after {
   content: none !important;
 }
 
-/* The page hides this price at the current width. */
-convertili-slot.convertili-slot--collapsed {
+/* The page hides this price, for example its copy for another width. */
+.convertili-conversion.convertili-collapsed,
+convertili-slot.convertili-collapsed {
   display: none !important;
 }
 

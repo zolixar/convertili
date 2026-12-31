@@ -83,6 +83,18 @@ const AKAKCE_HOME_CSS = `${AKAKCE_CSS}
   .bn_hpl .pt_v8 + b { margin: 4px 0 0; }
   .alert_v9, .fav_v9 { position: absolute; top: 5px; right: 5px; width: 40px; overflow: hidden; }
 `;
+const AKAKCE_LIST_CSS = `${AKAKCE_CSS}
+  /* The trap: a fixed-height card whose unit price ends right at the edge. */
+  li { display: inline-block; position: relative; box-sizing: border-box; width: 233px; height: 347px; margin-right: 10px;
+    padding: 20px; vertical-align: top; }
+  figure { width: 193px; height: 193px; margin-bottom: 15px; }
+  h3 { height: 36px; margin-bottom: 7px; overflow: hidden; font-size: 14px; font-weight: 400; line-height: 125.69%; }
+  .hpl_badge { position: absolute; top: 8px; left: 0; }
+  .ps_v9 { display: block; height: 14px; margin-bottom: 2px; font-size: 11px; line-height: 14px; }
+  .pt_v8 { height: 23px; font-size: 18px; }
+  .pt_v8 span { float: right; font-size: 10px; }
+  .up_v8 { display: block; height: 26px; margin: 4px 0 0 5px; font-size: 14px; font-weight: 400; line-height: 26px; }
+`;
 
 /**
  * Where each line of visible page text sits, by card or row. Conversions are
@@ -269,6 +281,29 @@ test('Akakce search rows: offers never run into the brand line, rating or title'
   expect(fullRow.lines).toEqual(fullRowBefore.lines);
 });
 
+test('Akakce search rows that are not links hide the conversion of the hidden price copy', async ({ context, serveShop }) => {
+  // Seen live on 31 December 2026: the price copy had no link around it.
+  const html = shopPage('akakce-search', { css: AKAKCE_SEARCH_CSS })
+    .replace(/<a ([^>]*class="pw_v8")>(.*?)<\/a>(?=<div class="p_w_v9")/g, '<div $1>$2</div>');
+  expect(html).toContain('<div href="#"');
+  await serveShop('https://www.akakce.com/arama/**', html);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.goto('https://www.akakce.com/arama/?q=airfryer');
+
+  const shown = page.locator('.convertili-conversion').filter({ visible: true });
+  const offers = ['(≈ 624.97 EUR +2)', '(≈ 640.59 EUR +2)', '(≈ 237.47 EUR +2)', '(≈ 238.09 EUR +2)'];
+  await expect(page.locator('.p_w_v9 convertili-slot')).toHaveCount(4);
+  await expect(shown).toHaveText(offers);
+  await expect(page.locator('.convertili-slot--tucked')).toHaveCount(0);
+
+  // Narrow windows show the copy instead of the offers, and the other way round.
+  await page.setViewportSize({ width: 600, height: 900 });
+  await expect(shown).toHaveText(['(≈ 624.97 EUR +2)', '(≈ 237.47 EUR +2)']);
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await expect(shown).toHaveText(offers);
+});
+
 test('Akakce home cards keep every line of text in place', async ({ context, serveShop }) => {
   await serveShop('https://www.akakce.com/', shopPage('akakce-home', { css: AKAKCE_HOME_CSS }));
   const page = await context.newPage();
@@ -287,6 +322,18 @@ test('Akakce home cards keep every line of text in place', async ({ context, ser
 
   const before = await layoutWithoutConversions(page);
   expect(cards.map(({ height, lines }) => ({ height, lines }))).toEqual(before.map(({ height, lines }) => ({ height, lines })));
+});
+
+test('Akakce lists keep the unit price inside the card', async ({ context, serveShop }) => {
+  await serveShop('https://www.akakce.com/sepette-indirimle-en-ucuz/', shopPage('akakce-list', { css: AKAKCE_LIST_CSS }));
+  const page = await context.newPage();
+  await page.goto('https://www.akakce.com/sepette-indirimle-en-ucuz/');
+  await expect(page.locator('.convertili-layer .convertili-conversion').filter({ visible: true })).toHaveCount(2);
+
+  const cards = await textLayout(page);
+  for (const card of cards) expect(overlaps(card)).toEqual([]);
+  const plain = await layoutWithoutConversions(page);
+  expect(cards.map((card) => card.lines)).toEqual(plain.map((card) => card.lines));
 });
 
 test('conversions on a dark page use the dark theme', async ({ context, serveShop }) => {
