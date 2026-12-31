@@ -6,7 +6,7 @@
 
 Convertili converts TL prices on Trendyol, Hepsiburada, N11, Akakce and Sahibinden automatically. On any other shop, convert a page with one click, or tell Convertili to always convert that site.
 
-[![Version](https://img.shields.io/badge/version-2.2.1-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.3.0-blue.svg)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Chrome](https://img.shields.io/badge/Chrome-105%2B-4285F4.svg)](https://www.google.com/chrome/)
 

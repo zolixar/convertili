@@ -5,6 +5,8 @@ All notable changes to Convertili are documented here. The project follows
 
 ## [Unreleased]
 
+## [2.3.0] — 2026-12-31
+
 ### Added
 
 - **Accent colour** setting in the popup: graphite (the default), blue, green,
